@@ -209,7 +209,7 @@ Em outra máquina, instale Godot 4.8 .NET e SDK .NET 10 seguindo o [roteiro de a
 
 - [Visão do jogo](docs/visao-do-jogo.md) — decisões, referências, prioridades e perguntas abertas.
 - [Ambiente e roteiro do Devlog 01](docs/devlogs/devlog-01.md) — preparação, exercício e tomadas.
-- [Orientações de mentoria](CLAUDE.md) — o desenvolvedor programa e o Claude ajuda com arquitetura, aprendizado e revisão.
+- [Orientações de mentoria](CLAUDE.md) — o desenvolvedor programa e o Claude ou o Codex ajudam com arquitetura, aprendizado e revisão. O `AGENTS.md` é um link para o mesmo arquivo.
 
 ## Referências visuais
 
