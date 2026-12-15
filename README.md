@@ -1,6 +1,8 @@
-# Fazenda e pets
+# Gearberry
 
-Nome de trabalho para um jogo de automação, para um jogador, feito em Godot 4 com C#. O jogador conecta máquinas na grade, acompanha o fluxo de recursos pela fazenda e ajusta a produção para atender às necessidades dos pets.
+Em **Gearberry**, você automatiza uma fazenda para cuidar dos seus pets. Conecte máquinas na grade, ajuste a produção e passeie pela fazenda em primeira pessoa para acompanhar uma fruta do pomar até a tigela do Pingo.
+
+Jogo para um jogador, em desenvolvimento com Godot 4 e C#. Para rodar em outra máquina, instale o [Godot .NET e o SDK .NET](docs/devlogs/devlog-01.md), importe [game/project.godot](game/project.godot) no editor, compile e pressione **F5**.
 
 ## Jogar · Pomar livre · V7
 
@@ -189,10 +191,12 @@ Em outra máquina, instale Godot 4.8 .NET e SDK .NET 10 seguindo o [roteiro de a
 - [Ambiente e roteiro do Devlog 01](docs/devlogs/devlog-01.md) — preparação, exercício e tomadas.
 - [Orientações de mentoria](AGENTS.md) — o desenvolvedor programa e o Codex ajuda com arquitetura, aprendizado e revisão.
 
-## Referências trazidas pelo desenvolvedor
+## Referências visuais
+
+As imagens de estudo ficam em `docs/referencias/` apenas na máquina de desenvolvimento.
 
 | Imagem | O que observar |
 | --- | --- |
-| [Pets em um espaço compartilhado](docs/referencias/pets.png) | Como cor e comportamento diferenciam criaturas de uma mesma espécie. |
-| [Estrutura de vidro](docs/referencias/estrutura-de-vidro.png) | Como seguir o caminho de um recurso enquanto o mecanismo está fechado. |
-| [Oficina integrada à construção](docs/referencias/oficina.png) | Como combinar produção, paisagismo e arquitetura rural. |
+| Pets em um espaço compartilhado | Como cor e comportamento diferenciam criaturas de uma mesma espécie. |
+| Estrutura de vidro | Como seguir o caminho de um recurso enquanto o mecanismo está fechado. |
+| Oficina integrada à construção | Como combinar produção, paisagismo e arquitetura rural. |

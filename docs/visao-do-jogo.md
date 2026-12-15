@@ -1,4 +1,4 @@
-# Fazenda, automação e pets
+# Gearberry · Fazenda, automação e pets
 
 *Visão de jogo · 0.2 · Documento de trabalho*
 
