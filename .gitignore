@@ -1,0 +1,11 @@
+.DS_Store
+.godot/
+**/bin/
+**/obj/
+# Gravações brutas dos devlogs
+/gravacoes/
+# Capturas locais enviadas para estudo
+/docs/referencias/*.png
+
+# Ferramentas locais de desenvolvimento (Godot e .NET)
+/.tools/
