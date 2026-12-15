@@ -106,7 +106,7 @@ A V6 reabre a última montagem iniciada. O histórico em `user://montagens/V6` g
 
 ## Versões anteriores · Lanche do Pingo
 
-Use as teclas **1 a 7** para comparar os modos. Para executar o código arquivado de cada marco, consulte [Versões para comparação](versoes/README.md).
+Use as teclas **1 a 8** para comparar os modos. Para executar o código arquivado de cada marco, consulte [Versões para comparação](versoes/README.md).
 
 ![Na V5, o depósito já foi girado e o jogador escolhe onde pôr o alimentador](docs/varanda-maquinas.png)
 
