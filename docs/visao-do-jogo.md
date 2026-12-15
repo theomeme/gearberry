@@ -99,6 +99,14 @@ Na V3 o jogador monta o trajeto entre o depósito e a tigela. A câmera mostra a
 
 **Hipótese e tomada para o devlog.** O jogador identifica o que falta ao pet pela janela? Grave a tigela com comida e o bebedouro vazio. Corte para a ligação da caixa na grade e volte à janela para mostrar a primeira refeição.
 
+### Encerramento da prototipagem
+
+A V8 encerra esta fase. A experiência que queremos preservar é montar uma rede de produção no quintal, acompanhar as entregas pela janela e voltar à grade para ajustar o que estiver faltando ao pet.
+
+**Decisões.** A automação orienta o jogo. O jogador constrói na grade em terceira pessoa e observa a fazenda em primeira pessoa. As árvores nativas influenciam o traçado das linhas.
+
+**Limites dos testes.** A V8 mostrou que as duas linhas podem abastecer a mesma varanda e que o sistema espera quando falta um recurso. A receita única para as três frutas, o consumo simultâneo de comida e água e as taxas de produção continuam experimentais.
+
 ### Comparações anteriores
 
 **Tomada para o devlog.** Mostre a V4 com a saída fixa. Corte para a V5, gire o depósito, coloque a tigela em outra fileira e acompanhe a primeira maçã até o Pingo. Observe se a escolha do lugar ajuda a manter o pet e a fruta no mesmo enquadramento.
@@ -142,6 +150,6 @@ O desenvolvedor escreve o código. O assistente discute alternativas, ensina con
 
 ## Ainda em aberto
 
-- Comparar a montagem em primeira pessoa da V4 com a vista de cima da V3 antes de decidir a câmera e o espaçamento dos encaixes.
+- Espaçamento dos encaixes e facilidade de identificar gargalos durante o passeio.
 - Estilo das máquinas, grau de influência steampunk e aparência dos pets.
 - Participação dos pets na produção e forma de programar as máquinas.

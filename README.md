@@ -165,7 +165,7 @@ A tigela aceita uma maçã por vez. Na V2 e na V3, contorne os tubos para caminh
 
 ## Onde paramos
 
-**Direção da V8.** A casa é o ponto de observação das duas linhas do quintal. A automação continua sendo a mecânica principal. Ao montar o sistema, o jogador pode escolher um trajeto que deixe a fazenda bonita de observar e facilite acompanhar cada entrega.
+**Prototipagem concluída na V8.** A automação é a mecânica principal. O jogador monta as linhas na grade e passeia em primeira pessoa para acompanhar as entregas aos pets. As [oito versões](versoes/README.md) ficam disponíveis para comparação. A [visão do jogo](docs/visao-do-jogo.md#encerramento-da-prototipagem) registra as decisões e as questões em aberto.
 
 **Devlog 00 · Preparar o ambiente.** As oito versões do protótipo já rodam no Mac. O roteiro de aprendizado continua disponível para refazer o experimento em etapas.
 
@@ -183,7 +183,7 @@ A tigela aceita uma maçã por vez. Na V2 e na V3, contorne os tubos para caminh
 - [x] Testar a V8 com as duas linhas, falta de cada recurso, entrada da casa, vista pela janela e histórico separado.
 - [ ] Experimentar a edição de um script no Emacs e gravar a mudança no jogo.
 
-**Próximo experimento · Devlog 01.** Na V2, use **Tab** para tirar o painel e **R** para voltar à câmera inicial. Grave uma entrega com **E**. Troque de versão com **V**, reinicie e grave a mesma entrega. Em qual delas dá para acompanhar a fruta e ver o Pingo sem mover a câmera? Na V1, use **G** para comparar as três coberturas do roteiro original.
+**Comparação para o Devlog 01.** Na V2, use **Tab** para tirar o painel e **R** para voltar à câmera inicial. Grave uma entrega com **E**. Troque de versão com **V**, reinicie e grave a mesma entrega. Em qual delas dá para acompanhar a fruta e ver o Pingo sem mover a câmera? Na V1, use **G** para comparar as três coberturas do roteiro original.
 
 ## Código e testes
 
