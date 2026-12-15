@@ -11,7 +11,7 @@ public sealed class Transporte
     private readonly List<Vector3> _obstaculos = new();
     private readonly bool _esteira;
 
-    public Transporte(Node3D pai, Formas f, int[] casas, int tipo, System.Func<int,Vector3>? chao = null)
+    public Transporte(Node3D pai, Formas f, int[] casas, int tipo, System.Func<int,Vector3>? chao = null, bool agua = false)
     {
         _esteira = tipo == Ligacao.Esteira;
         _raiz = f.Grupo(pai, _esteira ? "Esteira" : "Tubo", Vector3.Zero);
@@ -103,7 +103,7 @@ public sealed class Transporte
                         Mesh = new TorusMesh { InnerRadius = .27f, OuterRadius = k == 0 ? .369f : .342f, Rings = 24, RingSegments = 10 },
                         Position = Vector3.Up * k * .065f,
                         Scale = new(1, k == 0 ? 1.7f : .85f, 1),
-                        MaterialOverride = f.Cor(k == 0 ? "1d595d" : "ffbc3d")
+                        MaterialOverride = f.Cor(agua ? (k == 0 ? "14568a" : "55d9ff") : k == 0 ? "1d595d" : "ffbc3d")
                     });
             }
         }

@@ -27,17 +27,23 @@ public partial class PainelRede : Painel
     private float _tempo, _duracao, _velocidade = 1;
     private string _aviso = "", _motivo = "";
     private int _mover = -1, _alvo = -1, _prever = -1;
-    private readonly int[] _quantidades = new int[5];
+    private readonly int[] _quantidades = new int[7];
+    private const int Poco = 10, Caixa = 11;
+    private bool _sitio;
+    private int Ferramenta(int i) => !_sitio ? i : i switch { 0 => Poco, 5 => Caixa, _ => i };
+    private static int TipoPeca(int ferramenta) => ferramenta switch { Poco => 5, Caixa => 6, < 5 => ferramenta, _ => -1 };
     private bool Ligando => _ferramenta == Esteira || _ferramenta == Tubo;
     private int TransporteEscolhido => _ferramenta == Esteira ? 1 : 2 + _nivel;
     public bool Ativa => _cenario.Raiz.Visible;
 
-    public void Preparar(Node3D raiz, Formas formas, Sons som, string pasta)
+    public void Preparar(Node3D raiz, Formas formas, Sons som, string pasta, bool sitio = false)
     {
-        _arquivo = new ArquivoRede(pasta);
+        _sitio = sitio;
+        if (sitio) { _rede = Rede.ExemploCasa(); _ferramenta = Mover; }
+        _arquivo = new ArquivoRede(pasta, sitio);
         _historico = _arquivo.Total;
         _som = som;
-        _cenario = new CenarioRede(raiz, formas);
+        _cenario = new CenarioRede(raiz, formas, sitio);
         raiz.AddChild(_mapa); raiz.AddChild(_olhos);
         _mapa.RotationDegrees = new(-55, 0, 0);
         _mapa.Position = new Vector3(0, .32f, .59f) + _mapa.Basis.Z * 26;
@@ -78,7 +84,7 @@ public partial class PainelRede : Painel
         if (!rede.Tracar(out var vias, out var erro)) { Avisar(erro); return; }
         _rede = rede;
         _cenario.Montar(rede, vias);
-        _potencial = rede.Potencial();
+        _potencial = rede.Sitio ? 0 : rede.Potencial();
         Array.Clear(_quantidades);
         foreach (var u in rede.Unidades) _quantidades[u.Tipo]++;
         _fluxo = null;
@@ -148,6 +154,13 @@ public partial class PainelRede : Painel
 
     private void ProximaVista()
     {
+        if (_sitio)
+        {
+            _vista = (_vista + 1) % 3;
+            _olhos.Position = _vista switch { 0 => new(3.75f, 1.74f, 9.22f), 1 => new(6.14f, 1.8f, 1.69f), _ => new(-3.2f, 1.74f, 8.5f) };
+            _olhos.LookAt(_vista switch { 0 => new Vector3(5.5f, 1.42f, 2.1f), 1 => new Vector3(1.58f, .59f, -.48f), _ => new Vector3(-1, .92f, 0) });
+            return;
+        }
         var alvos = _rede.Unidades.Where(u => u.Tipo == 4).OrderByDescending(u => u.Casa).ToArray();
         _vista = (_vista + 1) % (alvos.Length + 1);
         if (_vista == alvos.Length)
@@ -202,7 +215,7 @@ public partial class PainelRede : Painel
             foreach (var u in _rede.Unidades)
             {
                 Vector2 baseP = Tela(u.Casa);
-                bool alto = u.Casa == Rede.Nativa || Ligando || _ferramenta == Remover || _origem < 0 && _ferramenta == Mover;
+                bool alto = _rede.Fixa(u.Casa) || Ligando || _ferramenta == Remover || _origem < 0 && _ferramenta == Mover;
                 float raio = u.Tipo == 0 ? 37 : 29;
                 float h = u.Tipo switch { 0 => 91, 4 => 26, _ => 47 };
                 if (alto && new Rect2(baseP.X - raio, baseP.Y - h, 2 * raio, h + 24).HasPoint(mouse))
@@ -220,25 +233,25 @@ public partial class PainelRede : Painel
         _motivo = "";
         if (!_editar || _botao >= 0) return;
         int a = _rede.Tipo(_origem), b = _rede.Tipo(_sob);
-        bool ligar = _origem >= 0 && _sob >= 0 && _origem != _sob && (Ligando || _arrastando && Math.Abs(a - b) == 1 && _ferramenta != Mover);
+        bool ligar = _origem >= 0 && _sob >= 0 && _origem != _sob && (Ligando || _arrastando && Rede.PodemLigar(a, b) && _ferramenta != Mover);
         if (ligar)
         {
-            if (Math.Abs(a - b) != 1) { _motivo = "Ligue etapas vizinhas da cadeia. As opções válidas estão em verde."; return; }
+            if (!Rede.PodemLigar(a, b)) { _motivo = "Ligue etapas vizinhas da cadeia. As opções válidas estão em verde."; return; }
             _proposta = _rede.Ligar(_origem, _sob, TransporteEscolhido, _via);
             _alvo = _sob;
         }
         else if (_origem >= 0 && (_arrastando || _ferramenta == Mover))
         {
             if (!Rede.Dentro(_casa) || _origem == _casa) return;
-            if (_origem == Rede.Nativa) { _motivo = "A macieira nativa é fixa. Arraste até um coletor para conectá-la."; return; }
+            if (_rede.Fixa(_origem)) { _motivo = "Esta peça é fixa. Use T para conectá-la."; return; }
             _mover = _origem;
             _alvo = _casa;
             _proposta = _rede.Mover(_origem, _casa);
         }
-        else if (_origem < 0 && _ferramenta < 5 && Rede.Dentro(_casa) && _sob < 0)
+        else if (_origem < 0 && TipoPeca(_ferramenta) >= 0 && Rede.Dentro(_casa) && _sob < 0)
         {
-            _alvo = _casa; _prever = _ferramenta;
-            _proposta = _rede.Adicionar(_casa, _ferramenta);
+            _alvo = _casa; _prever = TipoPeca(_ferramenta);
+            _proposta = _rede.Adicionar(_casa, _prever);
         }
         if (_proposta != null && !_proposta.Tracar(out _rotas, out _motivo)) _proposta = null;
     }
@@ -261,7 +274,7 @@ public partial class PainelRede : Painel
 
     private void Apagar()
     {
-        if (_sob == Rede.Nativa) { Avisar("A macieira nativa faz parte do terreno."); return; }
+        if (_rede.Fixa(_sob)) { Avisar("Esta peça faz parte do terreno."); return; }
         if (_sob >= 0) Aplicar(_rede.Remover(_sob));
         else if (_removerCanal >= 0) Aplicar(_rede.Desligar(_removerCanal));
         else Avisar("Clique numa máquina ou no trajeto que deseja remover.");
@@ -295,7 +308,7 @@ public partial class PainelRede : Painel
         if (_arrastando) { Confirmar(repetir); _arrastando = false; }
         else
         {
-            if (_ferramenta < 5 || _pressionada == Rede.Nativa && _ferramenta == Mover) _ferramenta = Tubo;
+            if (TipoPeca(_ferramenta) >= 0 || _rede.Fixa(_pressionada) && _ferramenta == Mover) _ferramenta = Tubo;
             _origem = _pressionada;
             _som.Clicar();
         }
@@ -339,9 +352,9 @@ public partial class PainelRede : Painel
             case Key.Q: case Key.R: Escolher(Tubo); _nivel = (_nivel + (k == Key.R ? 1 : 2)) % 3; break;
             case Key.Z: Voltar(false); break;
             case Key.Y: Voltar(true); break;
-            case Key.X: Aplicar(Rede.Vazia()); Escolher(1); Avisar("Terreno livre. Z recupera a montagem anterior."); break;
+            case Key.X: Aplicar(_sitio ? Rede.Quintal() : Rede.Vazia()); Escolher(1); Avisar("Terreno livre. Z recupera a montagem anterior."); break;
             case Key.H: Historico(); break;
-            case Key.G: Aplicar(Rede.Exemplo()); Escolher(Tubo); Avisar("Exemplo equilibrado   •   E inicia a produção   •   Z volta à sua fazenda"); break;
+            case Key.G: Aplicar(_sitio ? Rede.ExemploCasa() : Rede.Exemplo()); Escolher(Tubo); Avisar("Exemplo pronto   •   E inicia a produção   •   Z volta à sua fazenda"); break;
             case Key.Enter: case Key.E: Iniciar(); break;
         }
     }
@@ -405,7 +418,12 @@ public partial class PainelRede : Painel
             int servidas = _fluxo.Servidas;
             if (!_pausa) _fluxo.Avancar(dt * _velocidade);
             _som.Producao(!_pausa && _rede.Canais.Length > 0, servidas != _fluxo.Servidas);
-            if (_passeio) Caminhar(dt);
+            if (_passeio)
+            {
+                // Subpassos evitam cruzar a parede da casa ao correr com poucos quadros.
+                int passos = Mathf.Max(1, Mathf.CeilToInt(dt * 30));
+                for (int passo = 0; passo < passos; passo++) Caminhar(dt / passos);
+            }
         }
         _cenario.Animar(_editar ? null : _fluxo, _tempo, _proposta == null ? -1 : _mover, _proposta == null ? -1 : _prever, _alvo);
         QueueRedraw();
@@ -435,7 +453,7 @@ public partial class PainelRede : Painel
     private void BotaoClicado(int i)
     {
         if (!_editar) Comando(Rodada[i]);
-        else if (i < 9) Escolher(i);
+        else if (i < 9) Escolher(Ferramenta(i));
         else if (i == 9) Iniciar();
         else Comando(Atalhos[i - 10]);
     }
@@ -445,11 +463,28 @@ public partial class PainelRede : Painel
         if (_duracao > 0) return _aviso;
         if (!_editar)
         {
+            if (_sitio) return _passeio ? "WASD andar   •   Clique para olhar   •   V alterna casa, janela e pomar   •   Tab oculta" : "C passeia pela casa   •   V muda a vista no passeio   •   B volta à grade";
             if (_passeio) return "WASD andar   •   Clique para olhar   •   V muda a vista   •   Esc libera   •   Tab oculta o painel";
             if (_potencial == 0) return "Sem rota completa até um pet. Observe os estoques ou use B para expandir.";
             return "O painel à direita mostra as últimas entregas.   •   C para passear   •   Tab oculta o painel";
         }
         if (_motivo != "" && _alvo >= 0) return _motivo;
+        if (_sitio)
+        {
+            if (_botao == 0) return "O poço fornece água. Use um tubo até a caixa d’água.";
+            if (_botao == 5) return "A caixa guarda quatro doses de água. Ligue a saída à tigela com um tubo.";
+            if (_botao == 15) return "Monte as duas linhas da varanda. Z recupera o projeto anterior.";
+            if (_botao == 1) return "O coletor aceita frutos de qualquer uma das três árvores.";
+            if (_botao == 2) return "O depósito guarda quatro frutas e libera até 15 por minuto.";
+            if (_botao == 3) return "Duas frutas rendem uma porção.";
+            if (_botao == 4) return "Cada pet precisa de uma porção de comida e uma dose de água.";
+            if (_sob == Rede.Varanda && _origem < 0) return "Tigela da varanda. Conecte um processador e uma caixa d’água.";
+            if (_rede.Tipo(_sob) == 0 && _origem < 0) return "Árvore nativa. Clique nela e em um coletor para colher frutas.";
+            if (_ferramenta == Poco) return "Clique no quintal para instalar um poço. Ligue-o à caixa d’água com T.";
+            if (_ferramenta == Caixa) return "Clique no quintal para instalar a caixa. Use T para ligar o poço e a tigela.";
+            if (_ferramenta == 1 && _rede.Canais.Length == 0) return "Coloque um coletor e ligue-o a uma árvore com T. M move as máquinas.";
+            if ((_ferramenta == 1 || _ferramenta == Mover && _origem < 0 && _mover < 0) && _sob < 0) return "E inicia a produção   •   C passeia pela fazenda   •   X limpa o quintal   •   M move peças";
+        }
         if (_botao >= 0 && _botao < 5) return _botao switch
         {
             0 => "Plante uma muda grátis. Cada macieira fornece até 60 maçãs por minuto.",
@@ -513,9 +548,20 @@ public partial class PainelRede : Painel
 
     private string Estado(Estacao u)
     {
+        if (_sitio && _editar)
+        {
+            if (u.Casa == Rede.Varanda) return "Tigela da casa";
+            if (u.Casa == Rede.Pereira) return "Pereira";
+            if (u.Casa == Rede.Laranjeira) return "Laranjeira";
+        }
         if (_editar) return u.Casa == Rede.Nativa ? "Macieira nativa" : Planta.Nomes[u.Tipo];
         var p = _fluxo!.Postos[u.Casa];
-        if (p.Bloqueado) return p.Saidas.Count == 0 ? "Sem saída" : "Bloqueado";
+        if (_sitio && u.Tipo == 4) return p.Agua == 0 ? "Sem água" : p.Estoque == 0 ? "Sem comida" : "Comendo";
+        if (_sitio && u.Tipo == 0 && p.Saidas.Count == 0) return "Livre";
+        if (p.Bloqueado) return p.Saidas.Count == 0 ? "Sem saída" : _sitio ? "Em espera" : "Bloqueado";
+        if (u.Tipo == 5) return "Bombeando";
+        if (u.Tipo == 6) return $"{p.Estoque + p.Prontas} / 4";
+        if (_sitio && u.Tipo == 0) return p.Total == 1 ? "1 fruta" : $"{p.Total} frutas";
         if (u.Tipo > 0 && p.Estoque == 0 && !_rede.Canais.Any(c => c.Para == u.Casa)) return "Sem entrada";
         return u.Tipo switch
         {
@@ -533,12 +579,12 @@ public partial class PainelRede : Painel
         {
             bool junto = _rede.Tipo(u.Casa - 1) >= 0 || _rede.Tipo(u.Casa + 1) >= 0;
             bool escolhido = _editar && (_origem == u.Casa || _sob == u.Casa);
-            bool proximo = _editar && _origem >= 0 && Math.Abs(_rede.Tipo(_origem) - u.Tipo) == 1 && _ferramenta != Mover;
+            bool proximo = _editar && _origem >= 0 && Rede.PodemLigar(_rede.Tipo(_origem), u.Tipo) && _ferramenta != Mover;
             if (_mover == u.Casa && _proposta != null) continue;
             if (proximo) CasaIluminada(u.Casa, Menta);
             var centro = Tela(u.Casa);
             string nome = Estado(u);
-            if (junto && _editar && nome.Length >= 10) nome = u.Tipo switch { 3 => "Preparo", 4 => "Tigela", 0 => "Macieira", _ => nome };
+            if (junto && _editar && nome.Length >= 10) nome = u.Tipo switch { 3 => "Preparo", 4 => "Tigela", 0 => "Árvore", 6 => "Caixa", _ => nome };
             if (junto && !_editar && nome.Length >= 10) nome = nome == "Sem entrada" ? "Sem fruta" : nome.Replace(" porções", " serv.");
             float largura = junto ? 65 : Mathf.Clamp(nome.Length * 7.6f + 15, 62, 128);
             var cor = escolhido ? Sol : proximo ? Menta : !_editar && _fluxo!.Postos[u.Casa].Bloqueado ? Coral : Fundo;
@@ -558,6 +604,13 @@ public partial class PainelRede : Painel
         var vermelho = new Color("ee5b34");
         switch (i)
         {
+            case Poco:
+                foreach (int lado in new[] { -1, 1 }) { Linha(lado * 12, -5, lado * 12, 10, ouro, 4); Linha(0, -16, lado * 18, -5, vermelho, 6); }
+                Bloco(p.X - 16, p.Y + 3, 32, 13, azul, 4); Linha(-17, 3, 17, 3, new Color("72d8ff"), 5); break;
+            case Caixa:
+                Bloco(p.X - 13, p.Y - 15, 26, 31, new Color("238acb"), 6);
+                foreach (int lado in new[] { -1, 1 }) Linha(-15, 13 * lado, 15, 13 * lado, new Color("8be5ff"), 5);
+                for (int j = -1; j <= 1; j++) Linha(-4, j * 5, 4, j * 5, Papel, 2); break;
             case 0:
                 Linha(0, 2, 0, 17, new Color("874b2c"), 7);
                 Disco(-8, 0, 10, new Color("4a9948")); Disco(7, 0, 11, new Color("60b14c")); Disco(0, -9, 11, new Color("90c94c"));
@@ -601,15 +654,29 @@ public partial class PainelRede : Painel
     {
         float x = t.X - 181;
         Bloco(x, 123, 167, 291, Sombra, 21); Bloco(x, 119, 167, 291, Papel, 21);
-        Texto("Por macieira", x, 151, 19, Tinta, 167);
-        Texto("60 maçãs / min", x, 173, 14, Verde, 167);
-        DrawLine(new(x + 15, 186), new(x + 152, 186), new Color("dbdcc5"), 2);
-        for (int i = 0; i < 4; i++)
+        if (_sitio)
         {
-            float y = 198 + i * 39;
-            Bloco(x + 12, y, 29, 28, Tinta, 9);
-            Texto(i == 1 ? "4" : "2", x + 12, y + 20, 16, Sol, 29);
-            Texto(new[] { "Coletores", "Depósitos", "Processadores", "Alimentadores" }[i], x + 47, y + 19, 14, Tinta);
+            Texto("Na varanda", x, 152, 19, Tinta, 167);
+            Texto("Comida", x, 187, 16, Verde, 167);
+            Texto("Fruta → Coletor", x, 210, 14, Tinta, 167);
+            Texto("↓ Depósito", x, 231, 14, Tinta, 167);
+            Texto("↓ Processador", x, 252, 14, Tinta, 167);
+            Texto("Água", x, 284, 16, new Color("116eaa"), 167);
+            Texto("Poço → Caixa", x, 306, 14, Tinta, 167);
+            Texto("Ambos → Tigela", x, 341, 15, Verde, 167);
+        }
+        else
+        {
+            Texto("Por macieira", x, 151, 19, Tinta, 167);
+            Texto("60 maçãs / min", x, 173, 14, Verde, 167);
+            DrawLine(new(x + 15, 186), new(x + 152, 186), new Color("dbdcc5"), 2);
+            for (int i = 0; i < 4; i++)
+            {
+                float y = 198 + i * 39;
+                Bloco(x + 12, y, 29, 28, Tinta, 9);
+                Texto(i == 1 ? "4" : "2", x + 12, y + 20, 16, Sol, 29);
+                Texto(new[] { "Coletores", "Depósitos", "Processadores", "Alimentadores" }[i], x + 47, y + 19, 14, Tinta);
+            }
         }
         var b = Botao(15);
         Bloco(b.Position.X, b.Position.Y, b.Size.X, b.Size.Y, _botao == 15 ? Verde : Tinta, 14);
@@ -625,16 +692,25 @@ public partial class PainelRede : Painel
     private void Topo(Vector2 t)
     {
         Bloco(20, 22, 264, 70, Sombra, 21); Bloco(20, 18, 264, 70, Papel, 21);
-        Bloco(32, 31, 46, 44, Tinta, 13); Texto("V7", 32, 60, 19, Sol, 46);
-        Texto("Pomar livre", 91, 48, 22, Tinta);
+        Bloco(32, 31, 46, 44, Tinta, 13); Texto(_sitio ? "V8" : "V7", 32, 60, 19, Sol, 46);
+        Texto(_sitio ? "Casa e pomar" : "Pomar livre", 91, 48, 22, Tinta);
         int maquinas = _rede.Unidades.Count(u => u.Tipo != 0);
         string legenda = _editar ? $"{maquinas} máq.  •  {_rede.Canais.Length} " + (_rede.Canais.Length == 1 ? "ligação" : "ligações")
             : _pausa ? "Pausado" : _fluxo!.Servidas == 1 ? "1 porção servida" : $"{_fluxo.Servidas} porções servidas";
         Texto(legenda, 92, 70, 14, Verde);
         float x = t.X - 286;
         Bloco(x, 18, 266, 70, Fundo, 21);
-        Texto(_editar ? "Potencial da rede" : $"Últimos 60 s    •    {_fluxo!.UltimoMinuto} porções", x, 44, 15, Papel, 266);
-        Texto($"Até {_potencial / 2f:0.#} porções / min".Replace('.', ','), x, 71, 19, Sol, 266);
+        if (_sitio)
+        {
+            Texto(_editar ? "Cada refeição do pet" : "Estoque da varanda", x, 44, 15, Papel, 266);
+            var prato = _fluxo?.Postos[Rede.Varanda];
+            Texto(_editar ? "1 porção + 1 dose de água" : $"Comida {prato!.Estoque}/2   •   Água {prato.Agua}/2", x, 71, 17, Sol, 266);
+        }
+        else
+        {
+            Texto(_editar ? "Potencial da rede" : $"Últimos 60 s    •    {_fluxo!.UltimoMinuto} porções", x, 44, 15, Papel, 266);
+            Texto($"Até {_potencial / 2f:0.#} porções / min".Replace('.', ','), x, 71, 19, Sol, 266);
+        }
         if (!_editar) return;
         PainelProporcao(t);
         string[] nomes = { "Z  Desfazer", "Y  Refazer", "S  Salvar", $"H  Histórico {_arquivo.Total}", "X  Nova" };
@@ -673,17 +749,18 @@ public partial class PainelRede : Painel
         for (int i = 0; i < 10; i++)
         {
             var r = Botao(i);
-            bool ativo = i == _ferramenta;
+            int ferramenta = Ferramenta(i), tipo = TipoPeca(ferramenta);
+            bool ativo = ferramenta == _ferramenta;
             var tinta = ativo || i == 9 ? Tinta : Papel;
             var cor = ativo ? Sol : i == 9 ? Menta : i == _botao ? Verde : new Color("36594f");
             Bloco(r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, cor, 15);
-            Icone(i, r.GetCenter() - Vector2.Down * 10, tinta);
-            Texto(i == 9 && _fluxo != null ? "Retomar" : Ferramentas[i], r.Position.X, r.End.Y - 9, 14, tinta, r.Size.X);
-            if (i < 5)
+            Icone(ferramenta, r.GetCenter() - Vector2.Down * 10, tinta);
+            Texto(i == 9 && _fluxo != null ? "Retomar" : tipo >= 0 ? Planta.Nomes[tipo] : Ferramentas[i], r.Position.X, r.End.Y - 9, 14, tinta, r.Size.X);
+            if (tipo >= 0)
             {
                 var p = r.Position + new Vector2(88, 15);
                 DrawCircle(p, 11, Tinta, true, -1, true);
-                Texto($"{_quantidades[i]}", p.X - 11, p.Y + 4, 12, Papel, 22);
+                Texto($"{_quantidades[tipo]}", p.X - 11, p.Y + 4, 12, Papel, 22);
             }
         }
     }

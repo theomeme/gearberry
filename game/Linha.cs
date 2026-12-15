@@ -15,7 +15,7 @@ public readonly record struct Ligacao(int Tipo, int Via = -1)
 public sealed record Planta(int[] Casas, Ligacao[] Ligacoes)
 {
     public const int Colunas = 11, Linhas = 6;
-    public static readonly string[] Nomes = { "Macieira", "Coletor", "Depósito", "Processador", "Alimentador" };
+    public static readonly string[] Nomes = { "Macieira", "Coletor", "Depósito", "Processador", "Alimentador", "Poço", "Caixa d’água" };
     public static int Casa(int x, int z) => x >= 0 && x < Colunas && z >= 0 && z < Linhas ? z * Colunas + x : -1;
     public static bool Dentro(int p) => p >= 0 && p < Colunas * Linhas;
     public int Pet => Casas[4] - Colunas;

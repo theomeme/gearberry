@@ -9,13 +9,31 @@ public readonly record struct Canal(int De, int Para, int Tipo, int Via = -1);
 
 // A coluna extra à esquerda dá espaço para a primeira árvore e seus ramais.
 // As casas são identificadores estáveis nas gravações. Mover atualiza os dois extremos.
-public sealed record Rede(Estacao[] Unidades, Canal[] Canais)
+public sealed record Rede(Estacao[] Unidades, Canal[] Canais, bool Sitio = false)
 {
     public const int Largura = 13, Altura = 8, Passo = Largura + 1;
     public const int Nativa = 3 * Passo;
     public static int Casa(int x, int z) => x >= -1 && x < Largura && z >= 0 && z < Altura ? x + 1 + z * Passo : -1;
     public static bool Dentro(int p) => p >= 0 && p < Passo * Altura && p % Passo != 0;
     public static Rede Vazia() => new(new[] { new Estacao(Nativa, 0) }, Array.Empty<Canal>());
+    public static readonly int Varanda = Casa(9, 4), Pereira = Casa(-1, 1), Laranjeira = Casa(-1, 6);
+    private static readonly Estacao[] Permanentes = { new(Pereira, 0), new(Nativa, 0), new(Laranjeira, 0), new(Varanda, 4) };
+    public static Rede Quintal() => new(Permanentes.ToArray(), Array.Empty<Canal>(), true);
+    public bool Fixa(int p) => p == Nativa || Sitio && Permanentes.Any(u => u.Casa == p);
+    // Reserva também a porta e a faixa que fica escondida pelo telhado na vista de cima.
+    public static bool AreaCasa(int p) => p % Passo >= 11 && p / Passo <= 6 || p == Casa(11, 7);
+    private static bool Sequencia(int a, int b) => a is >= 0 and < 4 && b == a + 1 || a == 5 && b == 6 || a == 6 && b == 4;
+    public static bool PodemLigar(int a, int b) => Sequencia(a, b) || Sequencia(b, a);
+    public static Rede ExemploCasa()
+    {
+        int coletor = Casa(1, 2), deposito = Casa(4, 2), preparo = Casa(7, 2);
+        int poco = Casa(1, 6), caixa = Casa(6, 6);
+        return Quintal().Adicionar(coletor, 1).Adicionar(deposito, 2).Adicionar(preparo, 3)
+            .Adicionar(poco, 5).Adicionar(caixa, 6)
+            .Ligar(Nativa, coletor, 2).Ligar(coletor, deposito, 1).Ligar(deposito, preparo, 3).Ligar(preparo, Varanda, 2)
+            .Ligar(poco, caixa, 3).Ligar(caixa, Varanda, 2);
+    }
+
     public int Tipo(int casa)
     {
         foreach (var u in Unidades) if (u.Casa == casa) return u.Tipo;
@@ -35,7 +53,7 @@ public sealed record Rede(Estacao[] Unidades, Canal[] Canais)
     public Rede Desligar(int i) => this with { Canais = Canais.Where((c, j) => j != i).ToArray() };
     public Rede Ligar(int a, int b, int tipo, int via = -1)
     {
-        if (Tipo(a) > Tipo(b)) (a, b) = (b, a);
+        if (Sequencia(Tipo(b), Tipo(a))) (a, b) = (b, a);
         var canal = new Canal(a, b, tipo, via);
         int i = Array.FindIndex(Canais, c => c.De == a && c.Para == b);
         return this with { Canais = i < 0 ? Canais.Append(canal).ToArray() : Canais.Select((c, j) => j == i ? canal : c).ToArray() };
@@ -62,24 +80,37 @@ public sealed record Rede(Estacao[] Unidades, Canal[] Canais)
         rotas = Array.Empty<int[]>();
         erro = "A macieira da borda faz parte do terreno.";
         if (Unidades == null || Canais == null || !Unidades.Contains(new Estacao(Nativa, 0))) return false;
+        if (Sitio)
+        {
+            erro = "As três árvores e a tigela da varanda são fixas.";
+            if (!Permanentes.All(Unidades.Contains)) return false;
+        }
         var postos = new Dictionary<int, int>();
         var livresParaPet = new HashSet<int>();
         foreach (var u in Unidades)
         {
             erro = "Escolha uma casa livre na grade.";
-            if ((u.Casa != Nativa && !Dentro(u.Casa)) || u.Tipo is < 0 or > 4 || !postos.TryAdd(u.Casa, u.Tipo)) return false;
+            if (Sitio && AreaCasa(u.Casa)) { erro = "Deixe a casa e a entrada livres."; return false; }
+            if (Sitio && u.Tipo == 0 && !Fixa(u.Casa)) return false;
+            if ((!Fixa(u.Casa) && !Dentro(u.Casa)) || u.Tipo < 0 || u.Tipo > (Sitio ? 6 : 4) || !postos.TryAdd(u.Casa, u.Tipo)) return false;
             if (u.Tipo == 4) livresParaPet.Add(u.Casa - Passo);
         }
         erro = "Deixe uma casa livre atrás de cada alimentador para o pet.";
         if (livresParaPet.Any(c => !Dentro(c) || postos.ContainsKey(c))) return false;
         var bloqueadas = new HashSet<int>(postos.Keys);
+        if (Sitio)
+        {
+            bloqueadas.UnionWith(Enumerable.Range(0, Passo * Altura).Where(AreaCasa));
+            if (livresParaPet.Any(bloqueadas.Contains)) return false;
+        }
         bloqueadas.UnionWith(livresParaPet);
         var pares = new HashSet<(int, int)>();
         foreach (var c in Canais)
         {
             erro = "Ligue etapas vizinhas da cadeia de produção.";
-            if (!postos.TryGetValue(c.De, out int a) || !postos.TryGetValue(c.Para, out int b) || b != a + 1 ||
+            if (!postos.TryGetValue(c.De, out int a) || !postos.TryGetValue(c.Para, out int b) || !Sequencia(a, b) ||
                 c.Tipo is < 1 or > 4 || !pares.Add((c.De, c.Para))) return false;
+            if (a >= 5 && c.Tipo == 1) { erro = "A água só passa por tubos. Use T."; return false; }
             erro = "O ponto de desvio precisa de uma casa livre.";
             if (c.Via != -1 && (!Dentro(c.Via) || !bloqueadas.Add(c.Via))) return false;
         }
@@ -147,7 +178,7 @@ public sealed record Rede(Estacao[] Unidades, Canal[] Canais)
             void Visitar(int q)
             {
                 if (q < 0 || pais[q] != -1 || q != fim && bloqueio.Contains(q)) return;
-                if (q % Passo == 0 && inicio != Nativa && fim != Nativa) return;
+                if (q % Passo == 0 && inicio % Passo != 0 && fim % Passo != 0) return;
                 pais[q] = p;
                 fila.Enqueue(q);
             }
@@ -195,9 +226,11 @@ public sealed class ArquivoRede
     private readonly List<Rede> _salvas = new();
     public int Total => _salvas.Count;
     public Rede Ler(int i) => _salvas[i];
-    public ArquivoRede(string raiz)
+    private readonly bool _sitio;
+    public ArquivoRede(string raiz, bool sitio = false)
     {
-        _pasta = Path.Combine(raiz, "V7");
+        _sitio = sitio;
+        _pasta = Path.Combine(raiz, sitio ? "V8" : "V7");
         if (!Directory.Exists(_pasta)) return;
         try
         {
@@ -206,7 +239,7 @@ public sealed class ArquivoRede
                 try
                 {
                     var r = JsonSerializer.Deserialize<Rede>(File.ReadAllText(nome));
-                    if (r != null && r.Tracar(out _, out _)) _salvas.Add(r);
+                    if (r != null && r.Sitio == sitio && r.Tracar(out _, out _)) _salvas.Add(r);
                 }
                 catch (JsonException) { }
             }
@@ -215,7 +248,7 @@ public sealed class ArquivoRede
     }
     public bool Salvar(Rede r)
     {
-        if (!r.Tracar(out _, out _)) return false;
+        if (r.Sitio != _sitio || !r.Tracar(out _, out _)) return false;
         if (Total > 0 && _salvas[^1].Unidades.SequenceEqual(r.Unidades) && _salvas[^1].Canais.SequenceEqual(r.Canais)) return true;
         try
         {

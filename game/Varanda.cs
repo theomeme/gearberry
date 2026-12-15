@@ -7,7 +7,7 @@ public partial class Varanda : Node3D
     private Pingo _pingo = null!;
     private Pomar _pomar = null!;
     private readonly Camera3D _camera = new() { Fov = 59, Current = true, Near = .045f };
-    private readonly PainelRede _rede = new();
+    private readonly PainelRede _rede = new(), _casa = new();
     private readonly PainelLinha _linha = new();
     private readonly Painel _painel = new();
     private readonly PainelObra _planta = new() { Visible = false };
@@ -52,7 +52,9 @@ public partial class Varanda : Node3D
         _linha.Preparar(this, f, _sons, pasta);
         camada.AddChild(_rede);
         _rede.Preparar(this, f, _sons, pasta);
-        MostrarFazenda(7);
+        camada.AddChild(_casa);
+        _casa.Preparar(this, f, _sons, pasta, true);
+        MostrarFazenda(8);
     }
 
     private void MostrarFazenda(int versao)
@@ -62,6 +64,7 @@ public partial class Varanda : Node3D
         _alimentador.Visivel = _pingo.Visivel = _painel.Visible = !ativa;
         _linha.Abrir(versao == 6);
         _rede.Abrir(versao == 7);
+        _casa.Abrir(versao == 8);
         if (!ativa) _camera.MakeCurrent();
     }
 
@@ -190,7 +193,7 @@ public partial class Varanda : Node3D
             Editar(PainelObra.Acao.Sair);
         }
         if (versao >= 6) { MostrarFazenda(versao); return; }
-        if (_linha.Ativa || _rede.Ativa) MostrarFazenda(versao);
+        if (_linha.Ativa || _rede.Ativa || _casa.Ativa) MostrarFazenda(versao);
         if (versao >= 3 && (editar || !_projetos[versao].Conectada)) Construir(versao);
         else Exibir(versao);
     }
@@ -198,11 +201,12 @@ public partial class Varanda : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (e is InputEventKey { Pressed: true, Echo: false } numero &&
-            numero.Keycode >= Key.Key1 && numero.Keycode <= Key.Key7)
+            numero.Keycode >= Key.Key1 && numero.Keycode <= Key.Key8)
         {
             TrocarVersao(1 + (int)numero.Keycode - (int)Key.Key1, true);
             return;
         }
+        if (_casa.Ativa) { _casa.Entrada(e); return; }
         if (_rede.Ativa) { _rede.Entrada(e); return; }
         if (_linha.Ativa) { _linha.Entrada(e); return; }
         if (_maquinas.Visible)
@@ -286,6 +290,7 @@ public partial class Varanda : Node3D
         float dt = (float)delta;
         _tempo += dt;
         _pomar.Animar(_tempo, _alimentador.Versao == 5);
+        if (_casa.Ativa) { _casa.Simular(dt); return; }
         if (_rede.Ativa) { _rede.Simular(dt); return; }
         if (_linha.Ativa) { _linha.Simular(dt); return; }
         Vector3? alvo = _alimentador.Versao == 5 && (!_maquinas.Visible || _maquinas.EscolhendoTigela)

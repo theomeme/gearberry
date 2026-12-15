@@ -13,23 +13,26 @@ public sealed class CenarioRede
     private readonly Modelos _modelos;
     private readonly Dictionary<Estacao, Objeto> _objetos = new();
     private readonly Dictionary<Canal, Trecho> _trechos = new();
-    private readonly Modelo[] _previas = new Modelo[5];
+    private readonly Modelo[] _previas = new Modelo[7];
     private Rede _rede = Rede.Vazia();
     public static Vector3 Chao(int p) => new((p % Rede.Passo - 7) * 1.5f, 0, (p / Rede.Passo - 3.5f) * 1.5f);
     public static int Casa(Vector3 pos) => Rede.Casa(Mathf.RoundToInt(pos.X / 1.5f + 6), Mathf.RoundToInt(pos.Z / 1.5f + 3.5f));
 
-    public CenarioRede(Node3D pai, Formas f)
+    private static string Fruta(int p) => p == Rede.Pereira ? "ffd039" : p == Rede.Laranjeira ? "ff7715" : "ee363d";
+
+    public CenarioRede(Node3D pai, Formas f, bool sitio = false)
     {
         _f = f;
         _modelos = new(f);
-        Raiz = f.Grupo(pai, "PomarLivre", Vector3.Zero);
+        Raiz = f.Grupo(pai, sitio ? "Quintal" : "PomarLivre", Vector3.Zero);
         _grade = f.Grupo(Raiz, "Grade", Vector3.Zero);
         _gramado = f.Grupo(Raiz, "Gramado", Vector3.Zero);
         Paisagem();
+        if (sitio) CasaRural.Construir(Raiz, f);
         var caixa = f.Grupo(Raiz, "Prateleira", Vector3.Zero);
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < _previas.Length; i++)
         {
-            _previas[i] = _modelos.Criar(caixa, i);
+            _previas[i] = _modelos.Criar(caixa, i, sitio: sitio);
             _previas[i].Raiz.Visible = false;
             foreach (var node in _previas[i].Raiz.FindChildren("*", "MeshInstance3D", true, false))
                 ((MeshInstance3D)node).Transparency = .38f;
@@ -112,9 +115,9 @@ public sealed class CenarioRede
         foreach (var u in rede.Unidades)
         {
             if (_objetos.ContainsKey(u)) continue;
-            var m = _modelos.Criar(Raiz, u.Tipo);
+            var m = _modelos.Criar(Raiz, u.Tipo, fruta: Fruta(u.Casa), sitio: rede.Sitio);
             m.Raiz.Position = Chao(u.Casa);
-            if (u.Casa == Rede.Nativa) m.Raiz.Scale = Vector3.One * 1.22f;
+            if (rede.Fixa(u.Casa) && u.Tipo == 0) m.Raiz.Scale = Vector3.One * 1.22f;
             if (u.Tipo == 4)
             {
                 // As patas ficam na mesma plataforma da tigela, acima da grama.
@@ -137,7 +140,7 @@ public sealed class CenarioRede
         {
             var c = rede.Canais[i];
             if (_trechos.ContainsKey(c)) continue;
-            var tubo = new Transporte(Raiz, _f, rotas[i], c.Tipo, Chao);
+            var tubo = new Transporte(Raiz, _f, rotas[i], c.Tipo, Chao, rede.Tipo(c.De) >= 5);
             _trechos[c] = new(tubo, rotas[i], _f.Grupo(Raiz, "Cargas", Vector3.Zero), new());
         }
     }
@@ -157,7 +160,7 @@ public sealed class CenarioRede
     {
         _grade.Visible = fluxo == null;
         _gramado.Visible = fluxo != null;
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < _previas.Length; i++)
         {
             var m = _previas[i].Raiz;
             m.Visible = i == tipo && mover < 0 && casa >= 0;
@@ -180,11 +183,20 @@ public sealed class CenarioRede
                     break;
                 case 3:
                     m.Animada.Rotation = new(0, (p?.Progresso ?? 0) * Mathf.Tau * 4, 0); break;
+                case 5:
+                    m.Animada.Rotation = new((p?.Progresso ?? 0) * Mathf.Tau, 0, 0); break;
+                case 6:
+                    float nivel = p == null ? .52f : (p.Estoque + p.Prontas) * .26f;
+                    m.Animada.Visible = nivel > 0;
+                    m.Animada.Scale = new(1.16f, Mathf.Max(.01f, nivel), 1.16f);
+                    m.Animada.Position = new(0, .41f + nivel / 2, 0);
+                    break;
                 case 4:
+                    if (_rede.Sitio) m.Estoque[0].Visible = p?.Agua > 0;
                     float fase = p?.Progresso ?? 0;
                     m.Animada.Visible = p?.Estoque > 0 && fase < .7f;
                     float uPet = Mathf.Clamp(Mathf.Min((fase - .35f) * 4, (1 - fase) * 5), 0, 1);
-                    obj.Pet!.Animar(uPet, fase > .7f ? (1 - fase) * 4 : 0, tempo, new Vector3(.15f, .237f, -.15f));
+                    obj.Pet!.Animar(uPet, fase > .7f ? (1 - fase) * 4 : 0, tempo, new Vector3(_rede.Sitio ? -.23f + .5f * Mathf.SmoothStep(.55f, .75f, fase) : .15f, .237f, -.15f));
                     break;
             }
         }
@@ -201,8 +213,13 @@ public sealed class CenarioRede
                     if (n >= t.Frutas.Count)
                     {
                         var carga = _f.Grupo(t.Cargas, "Item", Vector3.Zero);
-                        if (ramo.Destino.Unidade.Tipo == 4) _modelos.Racao(carga, Vector3.Zero);
-                        else _f.Maca(carga, Vector3.Zero, 1.17f);
+                        if (ramo.Agua)
+                        {
+                            _f.Bola(carga, Vector3.Zero, Vector3.One * .48f, "119aff");
+                            _f.Bola(carga, new(-.07f, .145f, .136f), Vector3.One * .107f, "adfaff");
+                        }
+                        else if (ramo.Destino.Unidade.Tipo == 4) _modelos.Racao(carga, Vector3.Zero);
+                        else _f.Maca(carga, Vector3.Zero, 1.17f, _rede.Sitio && _rede.Tipo(c.De) == 0 ? Fruta(c.De) : "ee363d");
                         t.Frutas.Add(carga);
                     }
                     var item = t.Frutas[n++];
@@ -222,7 +239,7 @@ public sealed class CenarioRede
             if (u.Tipo == 4) Afastar(Chao(u.Casa - Rede.Passo), .71f);
         }
         foreach (var t in _trechos.Values) pos = t.Tubo.Desviar(pos);
-        return pos;
+        return _rede.Sitio ? CasaRural.Desviar(pos) : pos;
         void Afastar(Vector3 p, float raio)
         {
             var d = pos - p; d.Y = 0;

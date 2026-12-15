@@ -1,6 +1,6 @@
 # Gearberry · Fazenda, automação e pets
 
-*Visão de jogo · 0.2 · Documento de trabalho*
+*Visão de jogo · 0.3 · Documento de trabalho*
 
 Você automatiza uma fazenda para cuidar dos seus pets. Conecta máquinas, observa o fluxo de recursos e ajusta o sistema quando algo para de funcionar. Parte do prazer é poder largar as ferramentas, encostar na varanda e acompanhar o caminho de um fruto do pomar até o bichinho que veio buscá-lo.
 
@@ -88,6 +88,16 @@ Na V3 o jogador monta o trajeto entre o depósito e a tigela. A câmera mostra a
 **Verificado.** O exemplo de uma macieira, dois coletores, quatro depósitos, dois processadores e dois alimentadores atingiu 30 porções nos últimos 60 segundos simulados. Os testes em 15, 60 e 144 FPS conservaram as maçãs. Em outra montagem, dois coletores enviaram 24 e 23 maçãs para um único depósito durante três minutos simulados.
 
 **Tomada para o devlog.** Grave a grade livre e faça dois ramais saírem da árvore. Corte para o exemplo funcionando com os contadores à vista. Entre em primeira pessoa com C e use Tab para mostrar a última curva e o pet comendo.
+
+### V8 · Casa e pomar
+
+**Decisão.** As árvores frutíferas são recursos nativos. O jogador adapta as linhas de automação ao terreno. A produção fica no quintal e a casa dá vista para a entrega de comida e água na varanda. A edição continua na grade e o passeio em primeira pessoa.
+
+**Experimento.** A macieira, a pereira e a laranjeira têm posição fixa e rendimento igual. Depois da coleta, as frutas têm o mesmo uso. O poço bombeia água por tubos até uma caixa com quatro lugares. Um segundo tubo abastece o bebedouro. Cada pet espera por uma porção e uma dose de água para fazer uma refeição. A primeira abertura traz uma montagem pronta. X permite reconstruí-la.
+
+**Verificado.** A montagem pronta serviu 13 refeições em dois minutos simulados a 15, 60 e 144 FPS. Ao retirar uma das linhas, a outra encheu seus dois lugares na varanda e o pet esperou. No Godot, foi possível montar a linha de água, entrar pela porta e observar o Pingo da janela.
+
+**Hipótese e tomada para o devlog.** O jogador identifica o que falta ao pet pela janela? Grave a tigela com comida e o bebedouro vazio. Corte para a ligação da caixa na grade e volte à janela para mostrar a primeira refeição.
 
 ### Comparações anteriores
 

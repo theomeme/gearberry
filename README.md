@@ -4,11 +4,28 @@ Em **Gearberry**, você automatiza uma fazenda para cuidar dos seus pets. Conect
 
 Jogo para um jogador, em desenvolvimento com Godot 4 e C#. Para rodar em outra máquina, instale o [Godot .NET e o SDK .NET](docs/devlogs/devlog-01.md), importe [game/project.godot](game/project.godot) no editor, compile e pressione **F5**.
 
-## Jogar · Pomar livre · V7
+## Jogar · Casa e pomar · V8
 
 No Mac deste projeto, abra [Jogar.command](Jogar.command) ou execute `./Jogar.command`. O atalho compila o jogo e abre o editor da fazenda. Para abrir o editor do Godot, use `./Jogar.command --editor`. O C# constrói a fazenda quando a cena [Varanda.tscn](game/Varanda.tscn) roda com F6.
 
-Na primeira abertura, as 104 casas estão livres. A macieira nativa fica à esquerda do terreno. Para ver uma linha completa em ação, use **G** para carregar o exemplo, **E** para iniciar e **C** para passear. Use **B** e **Z** para voltar à montagem anterior. **X** limpa a grade.
+Na primeira abertura, as duas linhas já chegam à varanda. Pressione **E** para iniciar, **C** para passear e **V** para ver a entrega pela janela. **R** acelera a simulação. Para entrar na casa a pé, use **WASD** e siga a trilha até a porta. Clique para olhar ao redor e use **Tab** para ocultar a interface.
+
+![Quintal da V8 com as duas linhas ligadas à varanda](docs/casa-grade.png)
+
+| Linha | Percurso | Regra da V8 |
+| --- | --- | --- |
+| Comida | Árvore → coletor → depósito → processador → tigela | Duas frutas rendem uma porção. Use esteiras ou tubos. |
+| Água | Poço → caixa d’água → tigela | A caixa guarda quatro doses. A água circula apenas em tubos com aros azuis. |
+
+O Pingo consome uma porção e uma dose de água por refeição. As tigelas guardam até duas unidades de cada recurso. Para testar a espera, volte à grade com **B**, clique com o botão direito no tubo azul entre a caixa e a varanda e inicie com **E**. Observe a comida acumulada. Use **B**, **Z** e **E** para comparar com a linha completa. Cada edição reinicia a simulação.
+
+![Pingo e as duas tigelas vistos da janela da casa](docs/casa-janela.png)
+
+**X** limpa o quintal e preserva a casa, a tigela da varanda e as árvores nativas. Pode ligar qualquer uma das três ao coletor. Depois da coleta, maçãs, peras e laranjas compartilham o mesmo estoque e a mesma receita. Instale as máquinas do lado de fora, mova com **M** ou arrastando e conecte com **T** para tubos ou **F** para esteiras. **G** recupera o exemplo. **S** salva e **H** percorre as montagens. Iniciar também salva a planta em `user://montagens/V8`. A última planta gravada volta ao abrir o jogo.
+
+## Pomar livre · V7
+
+Use **7** para comparar com a V7 e **8** para voltar à casa. Na primeira abertura da V7, as 104 casas estão livres. A macieira nativa fica à esquerda do terreno. Para ver uma linha completa em ação, use **G** para carregar o exemplo, **E** para iniciar e **C** para passear. Use **B** e **Z** para voltar à montagem anterior. **X** limpa a grade.
 
 ![Primeira abertura da V7 com a grade livre e uma macieira na borda](docs/rede-vazia.png)
 
@@ -31,7 +48,7 @@ Na primeira abertura, as 104 casas estão livres. A macieira nativa fica à esqu
 | Z / Y | Desfazer e refazer |
 | S / H | Salvar mesmo um projeto parcial e percorrer as montagens salvas |
 | G / X | Carregar o exemplo ou começar uma fazenda vazia. Z recupera o projeto anterior |
-| 1 a 7 | Comparar os protótipos |
+| 1 a 8 | Comparar os protótipos |
 
 ### Observar e expandir
 
@@ -148,9 +165,9 @@ A tigela aceita uma maçã por vez. Na V2 e na V3, contorne os tubos para caminh
 
 ## Onde paramos
 
-**Direção da V7.** A automação continua sendo a mecânica principal. Ao montar o sistema, o jogador pode escolher um trajeto que deixe a fazenda bonita de observar e facilite acompanhar cada entrega.
+**Direção da V8.** A casa é o ponto de observação das duas linhas do quintal. A automação continua sendo a mecânica principal. Ao montar o sistema, o jogador pode escolher um trajeto que deixe a fazenda bonita de observar e facilite acompanhar cada entrega.
 
-**Devlog 00 · Preparar o ambiente.** As sete versões do protótipo já rodam no Mac. O roteiro de aprendizado continua disponível para refazer o experimento em etapas.
+**Devlog 00 · Preparar o ambiente.** As oito versões do protótipo já rodam no Mac. O roteiro de aprendizado continua disponível para refazer o experimento em etapas.
 
 - [x] Escolher Godot 4 com C# e organizar o planejamento.
 - [x] Instalar o GNU Emacs 31.1 no Mac, abrir a janela gráfica e testar a leitura deste arquivo no terminal com `emacs -nw`.
@@ -163,11 +180,14 @@ A tigela aceita uma maçã por vez. Na V2 e na V3, contorne os tubos para caminh
 - [x] Testar na V5 o giro do depósito, o posicionamento da tigela, o cancelamento, a entrega de três maçãs e a reabertura da montagem.
 - [x] Testar a V6 com arraste, conexão por dois cliques, desvio, remoção de tubo alto, troca de câmera, histórico e produção de três porções a partir de seis maçãs.
 - [x] Testar a grade vazia da V7, ramais, entradas compartilhadas, edição, histórico e passeio. Verificar 30 porções/min no exemplo após a estabilização.
+- [x] Testar a V8 com as duas linhas, falta de cada recurso, entrada da casa, vista pela janela e histórico separado.
 - [ ] Experimentar a edição de um script no Emacs e gravar a mudança no jogo.
 
 **Próximo experimento · Devlog 01.** Na V2, use **Tab** para tirar o painel e **R** para voltar à câmera inicial. Grave uma entrega com **E**. Troque de versão com **V**, reinicie e grave a mesma entrega. Em qual delas dá para acompanhar a fruta e ver o Pingo sem mover a câmera? Na V1, use **G** para comparar as três coberturas do roteiro original.
 
 ## Código e testes
+
+Na V8, [CasaRural.cs](game/CasaRural.cs) constrói a casa e limita a caminhada junto às paredes. A área reservada na grade fica em `Rede.AreaCasa`. [Fluxo.cs](game/Fluxo.cs) separa as reservas de comida e água na tigela. No exemplo, os testes registraram 13 refeições em 120 segundos simulados a 15, 60 e 144 FPS, sem perda ou duplicação de água.
 
 Na V7, [Rede.cs](game/Rede.cs) representa cada máquina como um vértice e cada conexão como uma aresta direcionada. A busca em largura traça os caminhos pela grade. O fluxo máximo calcula o potencial da montagem. [Fluxo.cs](game/Fluxo.cs) simula os estoques, as reservas e o rodízio entre destinos em passos de 1/30 s. [PainelRede.cs](game/PainelRede.cs) trata os comandos e [CenarioRede.cs](game/CenarioRede.cs) apresenta o resultado em 3D.
 

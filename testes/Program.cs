@@ -234,3 +234,47 @@ try
     Verificar(copia7.Total==2 && copia7.Ler(0).Canais.Length==5 && copia7.Ler(1).Potencial()==60,"Histórico da rede incorreto.");
 }
 finally { dados7.Delete(true); }
+
+var sitio = Rede.ExemploCasa();
+Verificar(sitio.Tracar(out var trajetos, out var falha), falha);
+foreach (var rota in trajetos)
+    foreach (int pos in rota)
+        Verificar(!Rede.AreaCasa(pos), "Trajeto dentro da casa ou pela porta.");
+foreach (var fixa in Rede.Quintal().Unidades)
+    Verificar(!sitio.Remover(fixa.Casa).Tracar(out _,out _), "Remoção de uma estação fixa.");
+foreach (var arvore in new[]{Rede.Pereira, Rede.Nativa, Rede.Laranjeira})
+    Verificar(Rede.Quintal().Adicionar(c1,1).Ligar(arvore,c1,2).Tracar(out _,out _), "Árvore inacessível.");
+int poco8=Rede.Casa(1,6), caixa8=Rede.Casa(6,6);
+Verificar(!sitio.Adicionar(Rede.Casa(10,2),1).Tracar(out _,out _), "Máquina dentro da casa.");
+Verificar(!sitio.Ligar(poco8,caixa8,1).Tracar(out _,out _), "Água em esteira.");
+Verificar(!sitio.Ligar(poco8,Rede.Varanda,2).Tracar(out _,out _), "Poço direto na tigela.");
+Verificar(sitio.Ligar(Rede.Varanda,caixa8,2).Canais.Length==6,"Duplicou ligação de água.");
+var seco=new Fluxo(sitio.Remover(caixa8));
+var fome=new Fluxo(sitio.Remover(c1));
+seco.Avancar(90); fome.Avancar(90);
+Verificar(seco.Servidas==0 && seco.Postos[Rede.Varanda].Estoque==2,"Comeu sem água.");
+Verificar(fome.Servidas==0 && fome.Postos[Rede.Varanda].Agua==2,"Consumiu água sem comida.");
+foreach(int fps in new[]{15,60,144})
+{
+    var quintal=new Fluxo(sitio);
+    var tigela=quintal.Postos[Rede.Varanda];
+    var tanque=quintal.Postos[caixa8];
+    var fonte=quintal.Postos[poco8];
+    for(int t=0;t<fps*120;t++)
+    {
+        quintal.Avancar(1d/fps);
+        int doses=tigela.Agua+tigela.ReservasAgua;
+        Verificar(doses<=2 && tigela.Ocupadas<=2 && tanque.Ocupadas<=4,"Reservas excederam a capacidade.");
+        Verificar(fonte.Total==fonte.Prontas+tanque.Ocupadas+doses+quintal.Servidas,"Perda ou duplicação de água.");
+    }
+    Verificar(quintal.Servidas>0,"A varanda não foi abastecida.");
+    Console.WriteLine($"V8 · {fps} FPS · {quintal.Servidas} refeições com água em dois minutos.");
+}
+var dados8=System.IO.Directory.CreateTempSubdirectory("fazenda-sitio-");
+try
+{
+    var arq=new ArquivoRede(dados8.FullName,true);
+    Verificar(arq.Salvar(sitio) && !arq.Salvar(pomar) && new ArquivoRede(dados8.FullName).Total==0,"Misturou montagens.");
+    Verificar(new ArquivoRede(dados8.FullName,true).Ler(0).Canais.Length==6,"Falha de leitura da V8.");
+}
+finally { dados8.Delete(true); }
