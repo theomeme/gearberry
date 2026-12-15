@@ -1,0 +1,23 @@
+# Revisão de arquitetura em cada PR. Lógica em theomeme/pr-guard.
+name: PR Guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: pr-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    uses: theomeme/pr-guard/.github/workflows/architecture-guard.yml@main
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    # with:
+    #   rules_path: docs/ARCHITECTURE_RULES.md
+    #   model: claude-sonnet-5-5
