@@ -220,3 +220,5 @@ As imagens de estudo ficam em `docs/referencias/` apenas na máquina de desenvol
 | Pets em um espaço compartilhado | Como cor e comportamento diferenciam criaturas de uma mesma espécie. |
 | Estrutura de vidro | Como seguir o caminho de um recurso enquanto o mecanismo está fechado. |
 | Oficina integrada à construção | Como combinar produção, paisagismo e arquitetura rural. |
+
+As ilustrações originais do jogo ficam em [docs/concept-arts/](docs/concept-arts/README.md), com a direção de arte atual (v2) e a anterior (v1).
