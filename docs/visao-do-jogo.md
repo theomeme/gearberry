@@ -337,3 +337,7 @@ O [teste a pé](arquitetura/performance.md) concluiu a primeira venda sem atalho
 ## V0.16 · Celeiro
 
 A estufa pode vender ou abastecer um estoque de 12 brotos fora da grade. O jogador vê os caixotes e a direção de saída ao caminhar pelo celeiro. Pode pausar a distribuição para acumular uma reserva. A cozinha e a oficina da grade dividem as entregas automaticamente. A hipótese a observar é se o jogador reconhece por que a esteira parou e consegue fazê-la voltar a funcionar. Veja o [ADR 007](adr/007-celeiro.md).
+
+## V0.17 · Torre do moinho
+
+O jogador acompanha a fazenda e escolhe prioridades e condições na torre. A simulação segue enquanto ele configura a central. A preferência efetiva e a próxima entrega aparecem juntas. A [decisão](adr/008-central-da-torre.md) usa as refeições entregues no último minuto simulado para orientar a cozinha. O próximo teste com jogadores deve observar se conseguem identificar uma oficina suspensa e concluir a montagem começando pela estufa.

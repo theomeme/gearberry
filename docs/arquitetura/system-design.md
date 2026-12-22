@@ -1,6 +1,6 @@
 # System Design do Gearberry
 
-**Referência jogável · V0.16** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
+**Referência jogável · V0.17** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
 
 A pergunta central é se o jogador consegue construir uma rede, caminhar até o abrigo e reconhecer o efeito da produção nos Mochis. A arquitetura mantém uma única fazenda por partida ativa. Uma câmera acompanha o passeio da entrada aos Mochis enquanto a produção continua. O jogo é local e para um jogador.
 
@@ -11,6 +11,9 @@ flowchart LR
     C --> D[DemoSolar]
     D -->|comandos e tempo| F[Fazenda]
     F -->|passos de tempo| I[Irrigacao]
+    D -->|terminal e painel| R[Central]
+    F -->|avalia regras| R
+    R -->|preferência e disponibilidade| B
     F -->|depósito e distribuição| B[Celeiro]
     B -->|estado| X[Expedicao]
     I -->|estado| T[HortaSolar]
@@ -31,6 +34,7 @@ As setas indicam responsabilidade e circulação dos dados. Por exemplo, quem pa
 | Pergunta | Guia | Decisão |
 | --- | --- | --- |
 | Onde termina a cena e começa a regra de jogo? | [Componentes e bibliotecas](componentes.md) | [001 · Godot e C#](../adr/001-godot-csharp.md) |
+| O que controla as prioridades? | [Fluxo de dados](fluxo-de-dados.md) | [008 · Central](../adr/008-central-da-torre.md) |
 | Como a colheita chega à grade? | [Fluxo de dados](fluxo-de-dados.md) | [007 · Celeiro](../adr/007-celeiro.md) |
 | Como a estufa do mapa fornece brotos? | [Fluxo de dados](fluxo-de-dados.md) | [006 · Irrigação no mapa](../adr/006-irrigacao-no-mapa.md) |
 | Como uma entrega chega ao Mochi? | [Fluxo de dados](fluxo-de-dados.md) | [004 · Integração](../adr/004-integracao-interior-exterior.md) |

@@ -102,3 +102,18 @@ dotnet run --project testes/Testes.csproj
 - **Domínio** — Testes em C# a 5, 15, 60 e 144 FPS simulados confirmaram o limite, a retomada e o balanço. Também foram verificados o desempate por carga, a alternância após gravação, entradas cheias, máquinas desligadas, estoque inválido e JSON sem o campo Celeiro.
 - **Godot 4.8 .NET no Mac M1** — A campanha completou os dez pedidos. Passaram os roteiros de menu, passeio, horta, porta e caminho a pé. O teste do celeiro usa uma pasta temporária, pausa a distribuição, salva o [estoque cheio](../v0.16-estoque.png), retoma a [saída](../v0.16-envio.png) e instala a oficina depois da cozinha. Com janela e Metal, dos 39 brotos enviados, [32 chegaram à cozinha, seis à oficina e um ficou no celeiro](../v0.16-entregas.png). O abrigo recebeu 15 rações e um brinquedo.
 - **Limites** — A taxa fixa controla o tempo simulado. As capturas permitem inspecionar a interface e as caixas. Não houve medição de FPS real, teste com jogadores ou avaliação de equilíbrio de longo prazo.
+
+## V0.17 · Torre e interação
+
+A referência é a V0.16, em que E na estufa sem poço deixava a montagem parada sem explicar o comando. Critérios de aceitação incluem explicar o requisito, acessar o terminal a pé, preservar a seleção manual durante sobreposições automáticas e manter o balanço da colheita.
+
+```sh
+dotnet run --project testes/Testes.csproj
+./Jogar.command --fixed-fps 20 --script "$PWD/testes/solar.gd" -- /tmp/gear17 torre
+./Jogar.command --headless --fixed-fps 60 --script "$PWD/testes/roteiro.gd" -- /tmp/gear17 "clicar:Explorar fazenda;andar:W:1:3;andar:A:3.86:12;andar:W:2.42:7;tecla:E;parado:W:0.4;tecla:E;andar:W:0.35:0.8"
+```
+
+- **Domínio** — Vendas e gravação passaram a 5, 15, 60 e 144 FPS simulados. Os testes também cobriram prioridade inválida, ausência do campo Central, expiração da meta, pausa com bateria baixa, retomada e preservação do interruptor manual.
+- **Godot 4.8 .NET no Mac M1** — O percurso sem atalhos alcançou a frente do moinho em X −12,51 e Z 0,55. O personagem parou com o painel aberto e voltou a andar ao fechar. A campanha, os menus, a horta, o celeiro e o percurso até os Mochis passaram. A execução isolada sem janela emitiu avisos de acesso aos logs e certificados do macOS.
+- **Com janela e Metal** — O roteiro verificou a dica antes de montar o poço, o cursor, a gravação e o retorno ao painel. O [monitor](../v0.17-monitor.png) mostrou a bomba com saída cheia. Com as três regras habilitadas e sem consumidores, a torre registrou três vendas excedentes com 12 brotos armazenados. O teste usou uma pasta temporária.
+- **Limites** — O tempo fixo valida a simulação. Ainda faltam medição gráfica em tempo real e observação de jogadores descobrindo o terminal.

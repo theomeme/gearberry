@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.17](V0.17.zip), execute `./Jogar.command --versao V0.17`. Em **Explorar fazenda**, use **T** e **E**. Teste a [central da torre](../README.md) com a regra 4 e compare a próxima colheita após o 12º broto com a espera da V0.16. As versões compartilham a partida. Salvar na anterior descarta as regras.
+
 Na [V0.16](V0.16.zip), rode `./Jogar.command --versao V0.16`. Siga a [montagem](../README.md), use **Q** na estufa e **3** para ver o estoque crescer mesmo sem cozinha. **E** no celeiro controla a distribuição. Compare com a espera imediata da V0.15. Salvar na versão anterior descarta o estoque.
 
 Na [V0.15](V0.15.zip), rode `./Jogar.command --versao V0.15` e escolha **Explorar fazenda**. Use **9**, pressione **E** três vezes no poço, use **0** e pressione **E** duas vezes na estufa. O lançador atual corrige a captura do cursor no menu apenas na cópia de execução. O ZIP original foi preservado. Compare a instalação com os modelos decorativos da V0.14. Veja o [percurso sem atalhos](../README.md). As versões usam o mesmo arquivo de partida. Salvar numa versão antiga pode descartar os dados da horta.

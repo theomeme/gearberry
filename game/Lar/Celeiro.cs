@@ -27,23 +27,24 @@ public sealed class Celeiro
         return true;
     }
 
-    internal Maquina? Destino(List<Maquina> maquinas)
+    internal Maquina? Destino(List<Maquina> maquinas, Prioridade prioridade = Prioridade.Alternar, bool suspender = false)
     {
         Maquina? cozinha = null, oficina = null;
         foreach (var m in maquinas)
         {
             if (!m.Ativa || m.Entrada >= Fazenda.LimiteEntrada) continue;
             if (m.Tipo == Tipo.Cozinha && (cozinha == null || m.Entrada < cozinha.Entrada)) cozinha = m;
-            if (m.Tipo == Tipo.Oficina && (oficina == null || m.Entrada < oficina.Entrada)) oficina = m;
+            if (!suspender && m.Tipo == Tipo.Oficina && (oficina == null || m.Entrada < oficina.Entrada)) oficina = m;
         }
-        return VezDaOficina ? oficina ?? cozinha : cozinha ?? oficina;
+        bool preferirOficina = prioridade == Prioridade.Oficina || prioridade == Prioridade.Alternar && VezDaOficina;
+        return preferirOficina ? oficina ?? cozinha : cozinha ?? oficina;
     }
 
-    internal void Avancar(double passo, List<Maquina> maquinas)
+    internal void Avancar(double passo, List<Maquina> maquinas, Prioridade prioridade = Prioridade.Alternar, bool suspender = false)
     {
         if (!Automatico || Estoque == 0) return;
         Espera = System.Math.Min(Intervalo, Espera + passo);
-        if (Espera < Intervalo || Destino(maquinas) is not { } destino) return;
+        if (Espera < Intervalo || Destino(maquinas, prioridade, suspender) is not { } destino) return;
         destino.Entrada++;
         Estoque--;
         Espera = 0;

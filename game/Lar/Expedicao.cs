@@ -51,7 +51,7 @@ public sealed class Expedicao
     public void Atualizar(Fazenda fazenda)
     {
         var c = fazenda.Celeiro;
-        var destino = c.Automatico && c.Estoque > 0 ? c.Destino(fazenda.Maquinas) : null;
+        var destino = c.Automatico && c.Estoque > 0 ? fazenda.ProximaEntrega() : null;
         var atual = (c.Estoque, c.ParaCozinha, c.ParaOficina, destino != null);
         if (anterior != atual)
         {

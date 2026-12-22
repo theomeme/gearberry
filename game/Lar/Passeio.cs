@@ -16,8 +16,11 @@ public partial class Passeio : Jardim
     protected override Vector3 Estufa => Integrado ? HortaSolar.Estufa : base.Estufa;
     protected override bool JardimOriginal => !Integrado;
 
+    public bool PainelAberto { get; set; }
+    public bool NaTorre => Integrado && pos.DistanceTo(Terminal.Local) < 3.15f;
     public bool NoCeleiro => Integrado && pos.DistanceTo(new(15.4f, -1.45f)) < 5;
-    public bool NoPoco => pos.DistanceTo(new(HortaSolar.Motor.X, HortaSolar.Motor.Z)) < 2.8f;
+    public bool NoPoco => pos.DistanceTo(new(HortaSolar.Motor.X, HortaSolar.Motor.Z)) < 2.8f ||
+        pos.DistanceTo(new(HortaSolar.Poco.X, HortaSolar.Poco.Z)) < 2.8f;
     public bool NaEstufa => pos.DistanceTo(new(Estufa.X, Estufa.Z + 1)) < 3.55f;
     public bool Agachado { get; set; }
     public Vector3 Local => camera.Position - Ambientes.Origem;
@@ -58,7 +61,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.16";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.17";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -119,6 +122,7 @@ public partial class Passeio : Jardim
             foreach (int lado in new[] { -1, 1 })
                 Bloco(Estufa.X + lado * 1.29f, Estufa.Z, 1.38f, 4.1f);
             Bloco(Estufa.X, Estufa.Z - 2, 4, .14f);
+            Bloco(Terminal.Local.X, Terminal.Local.Y, 1.72f, .66f);
             Bloco(HortaSolar.Motor.X - .52f, HortaSolar.Motor.Z, 2.05f, .9f);
             circulos.Add((new(HortaSolar.Tanque.X,HortaSolar.Tanque.Z), .79f));
             circulos.Add((new(HortaSolar.Tanque.X,5.9f), .33f));
@@ -255,6 +259,7 @@ public partial class Passeio : Jardim
     {
         (pos, giro, inclinacao) = vista switch
         {
+            10 => (Terminal.Local + new Vector2(0, 2.85f), 0f, -.08f),
             9 => (new Vector2(3.38f, 5.30f), -.88f, -.17f),
             0 => (new Vector2(Estufa.X, Estufa.Z + 4.48f), 0f, -.055f),
             2 => (new Vector2(-9, 8.4f), .35f, .09f),
@@ -284,7 +289,7 @@ public partial class Passeio : Jardim
 
     public override void _PhysicsProcess(double delta)
     {
-        if (!camera.Current) return;
+        if (!camera.Current || PainelAberto) return;
         if (Input.MouseMode != Input.MouseModeEnum.Captured && DisplayServer.GetName() != "headless") return;
         int Tecla(Key k) => Input.IsPhysicalKeyPressed(k) ? 1 : 0;
         giro += (Tecla(Key.Left) - Tecla(Key.Right)) * (float)delta * DegToRad(100);
@@ -298,7 +303,7 @@ public partial class Passeio : Jardim
 
     public override void _UnhandledInput(InputEvent evento)
     {
-        if (!camera.Current) return;
+        if (!camera.Current || PainelAberto) return;
         if (evento is InputEventMouseButton { Pressed: true }) Input.MouseMode = Input.MouseModeEnum.Captured;
         if (evento is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured)
         {

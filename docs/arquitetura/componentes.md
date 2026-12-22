@@ -26,6 +26,8 @@ flowchart TD
     C --> P[Exterior - Passeio]
     P --> O[Olhar - Camera3D]
     P --> H1[HortaSolar]
+    H1 --> T[Terminal]
+    C --> D[Fazenda - CanvasLayer] --> R[Central - painel]
     H1 --> B[Celeiro] --> X[Expedicao]
     C --> H[Chale]
     C --> S[SalaDosPets]
@@ -40,6 +42,7 @@ flowchart TD
 | [Menu](../../game/Lar/Menu.cs) e [PainelMenu](../../game/Lar/PainelMenu.cs) | Menu, pausa, preferências e partida. O menu continua processando com a árvore pausada. |
 | Casa | Coordena entrada, montagem do chalé, porta, atualização dos pets e captura da sessão. |
 | [DemoSolar](../../game/Lar/DemoSolar.cs) | Classe C# que liga a interface à Fazenda e atualiza [QuintalSolar](../../game/Lar/QuintalSolar.cs), responsável pela representação da grade. |
+| [Central](../../game/Lar/Central.cs) | Regras em C# puro. [PainelTorre](../../game/Lar/PainelTorre.cs) integra comandos e monitor na classe DemoSolar. [Terminal](../../game/Lar/Terminal.cs) exibe as luzes e o estoque. [ADR 008](../adr/008-central-da-torre.md). |
 | [Celeiro](../../game/Lar/Celeiro.cs) | Estoque, espera e alternância em C# puro. [Expedicao](../../game/Lar/Expedicao.cs) representa a saída na fachada. [ADR 007](../adr/007-celeiro.md). |
 | [Irrigacao](../../game/Lar/Irrigacao.cs) | Simulação em C# da montagem, transporte, reserva e ciclo da estufa. [HortaSolar](../../game/Lar/HortaSolar.cs) desenha o estado no mapa. [ADR 006](../adr/006-irrigacao-no-mapa.md). |
 | [Fazenda](../../game/Lar/Energia.cs) | Regras de energia, máquinas, ligações, entregas, créditos e pedidos. Pode ser exercitada fora do Godot. |

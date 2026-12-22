@@ -339,7 +339,7 @@ public sealed class QuintalSolar
                 movimento.Position = new(0, .14f * fase, .13f);
                 break;
             default:
-                produzindo = PodeProduzir(m) && (fazenda.Energia > 0 || fazenda.Geracao > 0);
+                produzindo = fazenda.PodeProduzir(m) && (fazenda.Energia > 0 || fazenda.Geracao > 0);
                 if (m.Tipo == Tipo.Estufa) movimento.Scale = new(1, .91f + .21f * fase, 1);
                 else movimento.Rotation = new(0, -Mathf.Tau * fase * 2, 0);
                 break;

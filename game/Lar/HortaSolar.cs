@@ -24,6 +24,7 @@ public sealed class HortaSolar
     readonly Label3D placaPoco, placaEstufa;
     readonly float comprimento;
 
+    readonly Terminal terminal;
     readonly Expedicao expedicao;
     internal static Label3D Placa(Node3D pai, Vector3 local)
     {
@@ -39,6 +40,7 @@ public sealed class HortaSolar
     public HortaSolar(Passeio exterior)
     {
         baseRural = Grupo(exterior, "HortaSolar");
+        terminal = new(baseRural);
         expedicao = new(baseRural);
         var g = Grupo(baseRural, "Cultivo", Estufa);
         placaPoco = Placa(baseRural, Poco + new Vector3(-.7f, 3.36f, .7f));
@@ -156,6 +158,7 @@ public sealed class HortaSolar
 
     public void Atualizar(Fazenda fazenda)
     {
+        terminal.Atualizar(fazenda);
         expedicao.Atualizar(fazenda);
         var h = fazenda.Horta;
         bomba.Visible = h.Etapa >= MontagemRural.Painel;

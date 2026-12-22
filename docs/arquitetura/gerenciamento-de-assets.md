@@ -2,7 +2,7 @@
 
 [System Design](system-design.md) · [ADR 002](../adr/002-assets-prontos.md) · [ADR 003](../adr/003-direcao-low-poly.md)
 
-## Bibliotecas visuais da V0.16
+## Bibliotecas visuais da V0.17
 
 Os modelos de terceiros listados aqui usam **CC0 1.0**. São arquivos GLB locais em [game/Modelos](../../game/Modelos). Os registros de origem abaixo incluem os links dos autores e, quando aplicável, os espelhos de distribuição.
 
@@ -25,3 +25,5 @@ A V0.15 reutiliza o poço do KayKit e os canteiros de Quaternius. [HortaSolar](.
 4. Repita a rota e o [teste de desempenho](performance.md). Se piorar, isole geometria, materiais ou sombras antes de concluir o motivo. Atualize este inventário e o registro de origem junto com os arquivos.
 
 Na V0.16, [Expedicao](../../game/Lar/Expedicao.cs) acrescenta prateleiras, caixas e esteira com primitivas locais ao [celeiro de Quaternius](../../game/Modelos/Fazenda.md). O modelo e as dependências permanecem iguais.
+
+A V0.17 reutiliza o moinho do KayKit e acrescenta o [terminal](../../game/Lar/Terminal.cs) com primitivas do projeto, sem novos pacotes ou alterações nos GLBs.
