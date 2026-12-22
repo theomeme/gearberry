@@ -1,5 +1,25 @@
 # Comparar protótipos
 
+Para comparar os interiores, execute `./Jogar.command --versao V0.12` e depois `./Jogar.command --versao V0.13`. Em cada uma, escolha **Explorar fazenda**, use **7** e **6** e ligue **F3**. Espere o painel completar 120 quadros em cada posição. O atalho atual inclui o mesmo painel na cópia de execução da V0.12 sem alterar o ZIP. Veja o [teste de desempenho](../docs/desempenho-v0.13.md).
+
+Na [V0.12](V0.12.zip), execute `./Jogar.command --versao V0.12` e escolha **Explorar fazenda**. Passe pela cerca e caminhe até a porta verde. Entre, vire à direita pelo arco e visite os Mochis. Volte pelo arco e saia pela porta Fazenda. Compare a mesma aproximação na V0.11, em que a fachada ficava fechada.
+
+Execute `./Jogar.command --versao V0.11`. Espere o [menu](../docs/v0.11-menu.png) alternar as fotos. Escolha **Jogar demo**, instale painel e bomba e ligue a bomba ao abrigo com L. Use **B** para alternar entre a grade e o passeio. A pé, **1–4** visitam a fazenda, **5** retorna à rede, **6** mostra a tigela e **Tab** oculta os controles. A V0.11 compartilha a gravação da V0.8. Use **Continuar** para retomá-la.
+
+Para a V0.10 execute `./Jogar.command --versao V0.10` e escolha **Explorar fazenda**. Ande com WASD e olhe com o mouse. Use Shift para correr, C para se abaixar e Tab para ocultar os controles. As teclas 1 a 4 levam à entrada, ao moinho, ao celeiro e ao lago. Volte com Esc e escolha **Jardim de verão** para comparar com as câmeras fixas. A automação continua em **Jogar demo**.
+
+Para ver o estudo da V0.9, execute `./Jogar.command --versao V0.9` e escolha **Jardim de verão**. Alterne com **B** entre a [vista com árvores e pedras](../docs/v0.9-jardim.png) e a [vista sem o kit](../docs/v0.9-sem.png). **1**, **2** e **3** mudam a câmera. **Tab** oculta a legenda. **Esc** retorna ao menu. **Jogar demo** mantém a fazenda e a gravação da V0.8.
+
+Para testar a fazenda contínua, execute `./Jogar.command --versao V0.8` e escolha **Jogar demo**. Mova uma bomba que abastece dois destinos. Compare com a montagem de cabos da V0.7. A V0.8 tem uma gravação separada. Para jogar no Windows, use o [ZIP para Windows x64](../demos/Gearberry-V0.8-Windows-x64.zip).
+
+A V0 inicia a pré-produção depois dos oito protótipos. Para comparar a janela, use `./Jogar.command --versao V0.1` e depois `./Jogar.command --versao V0.2`. Para comparar o banco, abra a V0.2 e depois execute `./Jogar.command --versao V0.3`. Veja o [antes](../docs/v0.2-banco.png) e o [depois](../docs/v0.3-banco.png) do mesmo ângulo. Na primeira execução, o Godot importa os modelos da versão escolhida. O Blender só é necessário para editá-los.
+
+Para comparar a entrada direta da V0.3 com o [menu inicial](../docs/v0.4-inicio.png), execute `./Jogar.command --versao V0.4`. Selecione **New Game** e pressione **Esc** para abrir a [pausa](../docs/v0.4-pausa.png). As versões da V0.4 à V0.7 compartilham o caminho da gravação.
+
+Para comparar os Mochis, execute `./Jogar.command --versao V0.5` e depois `./Jogar.command --versao V0.6`. Nas duas versões, escolha **New Game**, pressione **2**, oculte a interface com **Tab** e lance o novelo com **F**. Compare a [sala anterior](../docs/v0.5-sala.png) com a [sala atual](../docs/v0.6-sala.png).
+
+Para comparar o passeio anterior com a montagem solar, execute `./Jogar.command --versao V0.7` e selecione **Jogar demo**. Para enviar a alguém que usa Windows x64, use o [pacote de distribuição](../demos/Gearberry-V0.7-Windows-x64.zip). O arquivo em `versoes/` guarda o projeto para desenvolvimento.
+
 Na raiz do projeto, execute `./Jogar.command --versao V8` para abrir a cópia arquivada da V8 com o Godot e o SDK locais. Troque V8 pelo número desejado. O atalho extrai o código em `.tools/comparacao/` e compila ali. Edite o projeto ativo em `game/`.
 
 | Arquivo | Experimento | Origem |
@@ -12,6 +32,20 @@ Na raiz do projeto, execute `./Jogar.command --versao V8` para abrir a cópia ar
 | [V6](V6.zip) | Montagem em terceira pessoa na grade, esteiras, tubos e processamento de maçãs | Código e testes da V6 |
 | [V7](V7.zip) | Fazenda livre, ramais, proporções de produção e passeio entre os pets | Código e testes da V7 |
 | [V8](V8.zip) | Casa com varanda, três árvores nativas e abastecimento automático de comida e água | Código e testes da V8 |
+| [V0](V0.zip) | Jardim Solar em primeira pessoa, cozinha, oficina, varanda, três pets e alimentador fixo | Primeiro estudo jogável da pré-produção |
+| [V0.1](V0.1.zip) | Luz indireta, sombras das folhas, vidro e materiais procedurais, novas câmeras | Mesmos modelos e rotinas da V0 |
+| [V0.2](V0.2.zip) | Janela redonda modelada no Blender e vista da cozinha e da varanda | Inclui o arquivo editável, o GLB e o teste de importação |
+| [V0.3](V0.3.zip) | Banco de carvalho com gavetas, puxadores, almofadas e manta | Inclui os dois modelos do Blender, GLBs, exportador e testes |
+| [V0.4](V0.4.zip) | Menu inicial, pausa, ajustes e gravação do passeio | Inclui o teste de menus com gravação temporária |
+| [V0.5](V0.5.zip) | [Bancada da cozinha](../docs/v0.5-cozinha.png) com cuba, torneira, armários e gavetas | Modelo editável, GLB e passeio de teste. Compare com a [V0.4](../docs/v0.4-cozinha.png) usando `./Jogar.command --versao V0.5` |
+| [V0.6](V0.6.zip) | [Cinco Mochis](../docs/v0.6-mochis.png) com orelhas, broto e membros articulados | Blender, GLB, gerador, exportador e testes da sala e da paleta |
+| [V0.7](V0.7.zip) | [Luz para o amarelo](../docs/v0.7-grade.png), dois desafios de montagem com energia solar | Projeto, modelos, simulação da chuva, menus em português e testes da demo |
+| [V0.8](V0.8.zip) | [Fazenda dos Mochis](../docs/v0.8-rede.png), dez pedidos sobre uma rede contínua | Projeto, modelos, produção, melhorias e testes no Godot |
+| [V0.9](V0.9.zip) | Jardim de verão | Câmeras fixas e comparação do Nature Kit |
+| [V0.10](V0.10.zip) | Passeio na fazenda | Exploração em primeira pessoa |
+| [V0.11](V0.11.zip) | [Produção em primeira pessoa](../docs/v0.11-passeio.png) | Grade e passeio integrados, menu com quatro fotos |
+| [V0.12](V0.12.zip) | [Porta da casa](../docs/v0.12-abrindo.png) | Percurso em primeira pessoa até os Mochis e de volta à fazenda |
+| [V0.13](V0.13.zip) | [Interiores low poly](../docs/v0.13-casa-f3.png) | Móveis de Kenney, iluminação simplificada e painel de desempenho |
 
 Não havia cópias do código original da V1 e da V2 no controle de versão. Para comparar os enquadramentos iniciais, consulte as capturas da [V1](../docs/varanda-jogavel.png) e da [V2](../docs/varanda-tubo.png).
 
