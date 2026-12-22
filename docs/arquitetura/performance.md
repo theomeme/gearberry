@@ -1,0 +1,70 @@
+# Validação e desempenho
+
+[System Design](system-design.md) · [Relatório gráfico V0.12 × V0.13](../desempenho-v0.13.md)
+
+Escolha a verificação pelo risco da mudança. Rode os comandos na raiz, um por vez. O lançador usa as ferramentas locais quando disponíveis. Se o SDK estiver no PATH, o primeiro comando também funciona com `dotnet` no lugar de `.tools/dotnet/dotnet`.
+
+## Regras e integração
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --script "$PWD/testes/solar.gd" --fixed-fps 10 -- "$(mktemp -d)" campanha
+./Jogar.command --headless --script "$PWD/testes/solar.gd" --fixed-fps 20 -- "$(mktemp -d)" porta
+```
+
+| Risco | Critério de aceitação | Resultado na revisão da V0.13 |
+| --- | --- | --- |
+| Regras quebradas | [Testes C#](../../testes/Program.cs) terminam sem falha de asserção | Passaram até Festa dos Mochis |
+| Rede interrompida ao trocar de modo | [Campanha](../../testes/solar.gd) retoma gravação sem Passeio, produz durante o passeio e conclui 10 pedidos | Campanha OK com 13 máquinas |
+| Perda de posição ou de produção | Caso porta vai até os Mochis sem atalho, salva, retoma e volta com mais água entregue | Porta OK, de 2 para 5 entregas |
+
+Confira o código de saída e as mensagens finais. Os testes de integração usam diretórios temporários. Na revisão, o macOS restringiu a escrita do log do Godot e a consulta de certificados no ambiente isolado. Os dois cenários concluíram com sucesso. O tempo simulado com `--fixed-fps` serve para reproduzir a lógica.
+
+## Percurso com capturas
+
+O [roteiro](../../testes/roteiro.gd) abre o jogo, simula teclado e mouse e salva capturas. O percurso é um texto com passos separados por `;`. Ele usa uma gravação temporária e termina com código 1 se algum passo falhar.
+
+```sh
+./Jogar.command --script "$PWD/testes/roteiro.gd" -- "$PWD/.tools/roteiro" "foto:menu;clicar:Explorar fazenda;foto:entrada;olhar:200:0;olhar:-200:0;andar:W:2:5;foto:fazenda;andar:D:1:2;andar:W:3;camera:Casa/Olhar;foto:casa;tecla:6;foto:mochis"
+./Jogar.command --headless --script "$PWD/testes/roteiro.gd" --fixed-fps 60 -- "$(mktemp -d)" "clicar:Explorar fazenda;andar:W:4;parado:W:1"
+```
+
+O primeiro comando abre uma janela e prende o cursor durante o passeio. O segundo confere uma colisão sem janela. Sem janela, `foto` não salva imagem e `olhar` não confere o giro.
+
+| Passo | Efeito |
+| --- | --- |
+| `clicar:Texto` | Clica no botão visível com esse texto |
+| `tecla:Tab` | Pressiona e solta uma tecla |
+| `andar:W+Shift:2:5` | Segura as teclas por 2 s. O último valor, opcional, é a distância mínima em metros |
+| `parado:W:1` | Segura a tecla por 1 s e falha se o jogador andar mais de 0,1 m |
+| `olhar:200:0` | Move o mouse em pixels e falha se a câmera não girar |
+| `camera:Casa/Olhar` | Confere a câmera ativa pelo fim do caminho do nó |
+| `esperar:1` | Aguarda em segundos |
+| `foto:nome` | Salva `NN-nome.png` na pasta indicada |
+
+Escolha o percurso pela mudança:
+
+- **Toda mudança.** Rode os três comandos de regras e integração.
+- **Movimento ou colisão.** Percorra o trecho alterado com `andar` e inclua um obstáculo com `parado`.
+- **Visual.** Faça as mesmas capturas antes e depois, em pastas separadas, abra as imagens e compare. Código de saída 0 não avalia a aparência.
+- **Desempenho.** Siga a seção abaixo, sem outros testes em paralelo.
+
+A distância é medida em linha reta entre as posições da câmera. Ao atravessar a porta, o jogo troca de câmera e de coordenadas, e a medida perde o sentido. Use `camera` nesse trecho. O roteiro não avalia som nem sensação de controle.
+
+## Imagem e fluidez
+
+1. Escolha **Explorar fazenda**. Compare **7** na casa, **6** nos Mochis e **1** na entrada como controle. Abra **F3** e espere 120 quadros em cada posição. O [painel](../../game/Desempenho.gd) mede intervalos entre quadros desenhados e consulta os monitores do Godot.
+2. Para registrar números, siga os [comandos do relatório](../desempenho-v0.13.md#repetir) com janela visível e sem taxa fixa. O [teste](../../testes/desempenho.gd) aquece por 35 quadros e amostra 120 intervalos com o painel fechado. Mantenha máquina, resolução, versão da engine e câmera comparáveis.
+3. Compare a média e o P95 em milissegundos. P95 indica o tempo dentro do qual terminaram 95% dos quadros. Investigue picos mesmo quando a média melhora. Use chamadas de desenho, primitivas e memória como pistas. Se a diferença for pequena, repita as execuções antes de decidir.
+
+**Evidência anterior.** No M1 a 1280 × 720, o P95 caiu de 45,33 para 18,49 ms na casa e de 47,33 para 19,77 ms nos Mochis. A média da entrada ficou em 16,67 ms. A referência de 60 FPS equivale a 16,67 ms por quadro. Ainda houve quadros acima disso. As medições são de uma execução por versão, com câmera parada.
+
+## Experiência do jogador
+
+**Playtest proposto.** Comece na entrada, sem indicar teclas de câmera. Peça à pessoa para encontrar a área de construção, levar água ao abrigo, visitar os Mochis e voltar. Anote onde hesitou, se precisou de ajuda e como percebeu a entrega. Se a pessoa completar a rota sem relacionar a bomba ao bebedouro, reveja o retorno visual da entrega. Registre a observação em [playtests](../playtests).
+
+**Próxima medição sugerida.** Repita o trajeto com a porta abrindo e uma rede em atividade. Separe os resultados em movimento dos obtidos em vistas fixas. Para o devlog, grave a mesma vista com F3 nas duas versões e depois mostre a reação do Mochi.
+
+## Registro mínimo por experimento
+
+Anote versão de referência e candidata, hipótese, critério de aceitação, ambiente, comando ou rota, resultado observado, limitações e decisão. Marque explicitamente o que ficou sem teste. Um resultado inconclusivo pede outra medição antes de atribuir uma causa.
