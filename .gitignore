@@ -9,3 +9,6 @@
 
 # Ferramentas locais de desenvolvimento (Godot e .NET)
 /.tools/
+/modelagem/*.blend[0-9]*
+
+/modelagem/__pycache__/
