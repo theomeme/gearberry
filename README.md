@@ -67,7 +67,7 @@ Compare a [mesma vista sem o kit](docs/v0.9-sem.png) e o [detalhe dos Mochis](do
 
 **No Mac**, execute `./Jogar.command --versao V0.8` para usar os comandos desta seção.
 
-**No Windows x64**, extraia o [pacote completo da V0.8](demos/Gearberry-V0.8-Windows-x64.zip). Abra `Gearberry.exe` na pasta extraída. O pacote inclui o runtime .NET.
+**No Windows x64**, extraia o [pacote completo da V0.8](https://github.com/theomeme/gearberry/releases/download/demos-windows/Gearberry-V0.8-Windows-x64.zip). Abra `Gearberry.exe` na pasta extraída. O pacote inclui o runtime .NET.
 
 Escolha **Jogar demo**. Você começa com um abrigo e 45 créditos numa grade de 10 × 7. A fazenda continua funcionando enquanto você constrói ou visita a casa. Cada pedido concluído rende créditos. A mesma rede segue para o próximo pedido.
 
@@ -105,7 +105,7 @@ O primeiro teste usa os botões da loja, move uma bomba, prioriza um ramal, reca
 
 ## Demo anterior · V0.7
 
-Execute `./Jogar.command --versao V0.7` ou use o [pacote para Windows](demos/Gearberry-V0.7-Windows-x64.zip). A [montagem solar](docs/v0.7-grade.png) tem dois desafios com chuva. Veja o [roteiro original](docs/playtests/primeira-luz.md).
+Execute `./Jogar.command --versao V0.7` ou use o [pacote para Windows](https://github.com/theomeme/gearberry/releases/download/demos-windows/Gearberry-V0.7-Windows-x64.zip). A [montagem solar](docs/v0.7-grade.png) tem dois desafios com chuva. Veja o [roteiro original](docs/playtests/primeira-luz.md).
 
 ## Passeio livre · Jardim Solar · V0.6
 

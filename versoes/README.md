@@ -10,7 +10,7 @@ Para a V0.10 execute `./Jogar.command --versao V0.10` e escolha **Explorar fazen
 
 Para ver o estudo da V0.9, execute `./Jogar.command --versao V0.9` e escolha **Jardim de verão**. Alterne com **B** entre a [vista com árvores e pedras](../docs/v0.9-jardim.png) e a [vista sem o kit](../docs/v0.9-sem.png). **1**, **2** e **3** mudam a câmera. **Tab** oculta a legenda. **Esc** retorna ao menu. **Jogar demo** mantém a fazenda e a gravação da V0.8.
 
-Para testar a fazenda contínua, execute `./Jogar.command --versao V0.8` e escolha **Jogar demo**. Mova uma bomba que abastece dois destinos. Compare com a montagem de cabos da V0.7. A V0.8 tem uma gravação separada. Para jogar no Windows, use o [ZIP para Windows x64](../demos/Gearberry-V0.8-Windows-x64.zip).
+Para testar a fazenda contínua, execute `./Jogar.command --versao V0.8` e escolha **Jogar demo**. Mova uma bomba que abastece dois destinos. Compare com a montagem de cabos da V0.7. A V0.8 tem uma gravação separada. Para jogar no Windows, use o [ZIP para Windows x64](https://github.com/theomeme/gearberry/releases/download/demos-windows/Gearberry-V0.8-Windows-x64.zip).
 
 A V0 inicia a pré-produção depois dos oito protótipos. Para comparar a janela, use `./Jogar.command --versao V0.1` e depois `./Jogar.command --versao V0.2`. Para comparar o banco, abra a V0.2 e depois execute `./Jogar.command --versao V0.3`. Veja o [antes](../docs/v0.2-banco.png) e o [depois](../docs/v0.3-banco.png) do mesmo ângulo. Na primeira execução, o Godot importa os modelos da versão escolhida. O Blender só é necessário para editá-los.
 
@@ -18,7 +18,7 @@ Para comparar a entrada direta da V0.3 com o [menu inicial](../docs/v0.4-inicio.
 
 Para comparar os Mochis, execute `./Jogar.command --versao V0.5` e depois `./Jogar.command --versao V0.6`. Nas duas versões, escolha **New Game**, pressione **2**, oculte a interface com **Tab** e lance o novelo com **F**. Compare a [sala anterior](../docs/v0.5-sala.png) com a [sala atual](../docs/v0.6-sala.png).
 
-Para comparar o passeio anterior com a montagem solar, execute `./Jogar.command --versao V0.7` e selecione **Jogar demo**. Para enviar a alguém que usa Windows x64, use o [pacote de distribuição](../demos/Gearberry-V0.7-Windows-x64.zip). O arquivo em `versoes/` guarda o projeto para desenvolvimento.
+Para comparar o passeio anterior com a montagem solar, execute `./Jogar.command --versao V0.7` e selecione **Jogar demo**. Para enviar a alguém que usa Windows x64, use o [pacote de distribuição](https://github.com/theomeme/gearberry/releases/download/demos-windows/Gearberry-V0.7-Windows-x64.zip). O arquivo em `versoes/` guarda o projeto para desenvolvimento.
 
 Na raiz do projeto, execute `./Jogar.command --versao V8` para abrir a cópia arquivada da V8 com o Godot e o SDK locais. Troque V8 pelo número desejado. O atalho extrai o código em `.tools/comparacao/` e compila ali. Edite o projeto ativo em `game/`.
 
