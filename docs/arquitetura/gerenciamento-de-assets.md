@@ -2,7 +2,7 @@
 
 [System Design](system-design.md) · [ADR 002](../adr/002-assets-prontos.md) · [ADR 003](../adr/003-direcao-low-poly.md)
 
-## Bibliotecas visuais da V0.15
+## Bibliotecas visuais da V0.16
 
 Os modelos de terceiros listados aqui usam **CC0 1.0**. São arquivos GLB locais em [game/Modelos](../../game/Modelos). Os registros de origem abaixo incluem os links dos autores e, quando aplicável, os espelhos de distribuição.
 
@@ -23,3 +23,5 @@ A V0.15 reutiliza o poço do KayKit e os canteiros de Quaternius. [HortaSolar](.
 2. Importe apenas os modelos e texturas necessários. Confira a importação no Godot. Em Mobiliario, os limites da malha (AABB) orientam o alinhamento ao chão e a escala. As cores são ajustadas por instância.
 3. Compare com uma peça próxima na altura dos olhos. Verifique paleta, proporção, contato com o piso, leitura da passagem e colisão. Os obstáculos de movimentação precisam acompanhar a geometria visual.
 4. Repita a rota e o [teste de desempenho](performance.md). Se piorar, isole geometria, materiais ou sombras antes de concluir o motivo. Atualize este inventário e o registro de origem junto com os arquivos.
+
+Na V0.16, [Expedicao](../../game/Lar/Expedicao.cs) acrescenta prateleiras, caixas e esteira com primitivas locais ao [celeiro de Quaternius](../../game/Modelos/Fazenda.md). O modelo e as dependências permanecem iguais.

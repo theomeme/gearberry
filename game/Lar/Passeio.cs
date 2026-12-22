@@ -16,6 +16,7 @@ public partial class Passeio : Jardim
     protected override Vector3 Estufa => Integrado ? HortaSolar.Estufa : base.Estufa;
     protected override bool JardimOriginal => !Integrado;
 
+    public bool NoCeleiro => Integrado && pos.DistanceTo(new(15.4f, -1.45f)) < 5;
     public bool NoPoco => pos.DistanceTo(new(HortaSolar.Motor.X, HortaSolar.Motor.Z)) < 2.8f;
     public bool NaEstufa => pos.DistanceTo(new(Estufa.X, Estufa.Z + 1)) < 3.55f;
     public bool Agachado { get; set; }
@@ -57,7 +58,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.15";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.16";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -240,6 +241,8 @@ public partial class Passeio : Jardim
     {
         if (Integrado && Ambientes.Ocupa(p))
             return Ambientes.Livre(p.X - Ambientes.Origem.X, p.Y - Ambientes.Origem.Z);
+        var local = (p - new Vector2(16,-6)).Rotated(-.13f);
+        if (Integrado && local.Y is >= 4 and <= 5.2f && Abs(local.X) is >= .93f and <= 3.7f) return false;
         if (new Rect2(-3.8f, -4.25f, 7.6f, 8.5f).HasPoint((p - new Vector2(Integrado ? 16 : 13, -6)).Rotated(-.13f))) return false;
         if (Abs(p.X) > 22 || p.Y > 18 || p.Y < -29 || Campo.Lago(p.X, p.Y) < 1.05f) return false;
         if (RedeAtiva != null && !QuintalSolar.Livre(RedeAtiva, p)) return false;
@@ -255,7 +258,8 @@ public partial class Passeio : Jardim
             9 => (new Vector2(3.38f, 5.30f), -.88f, -.17f),
             0 => (new Vector2(Estufa.X, Estufa.Z + 4.48f), 0f, -.055f),
             2 => (new Vector2(-9, 8.4f), .35f, .09f),
-            3 => (new Vector2(Integrado ? 13 : 10, 5), -.28f, .02f),
+            3 when Integrado => (new Vector2(14.84f, 2.92f), -.13f, .012f),
+            3 => (new Vector2(10, 5), -.28f, .02f),
             5 => (new Vector2(Integrado ? -2.42f : -2.9f, Integrado ? -11.96f : -10.6f), -.31f, -.17f),
             4 => (new Vector2(4, 13.8f), -1.2f, -.16f),
             _ => (new Vector2(0, 11.6f), 0f, Integrado ? .055f : -.045f)

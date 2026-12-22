@@ -33,7 +33,8 @@ public sealed class Ligacao
 public sealed class Fazenda
 {
     public const int Colunas = 10, Linhas = 7;
-    const int LimiteEntrada = 6, LimiteSaida = 3;
+    internal const int LimiteEntrada = 6;
+    const int LimiteSaida = 3;
     const double Passo = .25;
 
     record Modelo(string Nome, string Receita, int Custo, int Etapa, Recurso? Entrada = null,
@@ -67,6 +68,7 @@ public sealed class Fazenda
         new("Festa dos Mochis", 0, 46, 38, 16, 14, 120, "Equilibre os dois pedidos nos últimos 60 s.")
     ];
 
+    public Celeiro Celeiro { get; init; } = new();
     public Irrigacao Horta { get; init; } = new();
     public List<Maquina> Maquinas { get; init; } = [new() { Id = 1, Tipo = Tipo.Abrigo, Celula = 54 }];
     public List<Ligacao> Ligacoes { get; init; } = [];
@@ -251,23 +253,15 @@ public sealed class Fazenda
             }
             foreach (var m in Maquinas)
                 if (m.Ativa && m.Saida > 0) Distribuir(m);
+            Celeiro.Avancar(Passo, Maquinas);
             ConferirPedido();
         }
     }
 
     internal bool ReceberBroto(bool enviarRede)
     {
-        if (!enviarRede)
-        {
-            Creditos++;
-            return true;
-        }
-        Maquina? destino = null;
-        foreach (var m in Maquinas)
-            if (m.Ativa && Catalogo[m.Tipo].Entrada == Recurso.Broto && m.Entrada < LimiteEntrada &&
-                (destino == null || m.Entrada < destino.Entrada)) destino = m;
-        if (destino == null) return false;
-        destino.Entrada++;
+        if (enviarRede) return Celeiro.Depositar();
+        Creditos++;
         return true;
     }
 
@@ -322,7 +316,8 @@ public sealed class Fazenda
     }
 
     [JsonIgnore] public bool Valida =>
-        Horta is { Valida: true } && Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
+        Horta is { Valida: true } && Celeiro != null && Celeiro.Valido(Horta.Enviados) &&
+        Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
         Tempo >= 0 && double.IsFinite(Tempo) && Fracao is >= 0 and < Passo &&
         Maquinas is { Count: > 0 and <= Colunas * Linhas } && Ligacoes != null &&
         Maquinas.All(m => m != null && m.Id >= 1 && m.Id < ProximoId && NoMapa(m.Celula) && Liberada(m.Tipo) &&

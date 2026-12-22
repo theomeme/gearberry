@@ -8,9 +8,20 @@ Jogo para um jogador, em desenvolvimento com Godot 4 e C#. Para rodar em outra m
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.16 · Celeiro automático
+
+Execute `./Jogar.command` e escolha **Explorar fazenda**.
+
+1. Use **9** e pressione **E** três vezes no poço. Use **0** e pressione **E** duas vezes na estufa. Pressione **Q** para mandar as próximas colheitas ao celeiro.
+2. Caminhe até o celeiro vermelho à direita da casa ou use **3**. Observe os [caixotes](docs/v0.16-estoque.png). **E** pausa ou retoma só as saídas. **Q** alterna o destino das próximas colheitas e preserva a reserva.
+3. Use **B** para abrir a grade. Instale painel e bomba. Selecione a bomba, pressione **L** e clique no abrigo. Após seis águas, instale uma cozinha e ligue sua saída ao abrigo. Após seis rações, faça o mesmo com a oficina.
+4. Volte com **B** e use **3** para ver a [esteira](docs/v0.16-envio.png). Cada máquina ativa com vaga recebe brotos automaticamente, sem tubo de entrada. A cozinha usa dois por ração e a oficina três por brinquedo. **R** acelera o tempo.
+
+Para o devlog, compare o coletor parado sem cozinha na V0.15 com as prateleiras enchendo na V0.16. Depois mostre a primeira entrega.
+
 ## V0.15 · Primeira colheita
 
-Execute `./Jogar.command` e escolha **Explorar fazenda**. O kit é gratuito e funciona fora da grade.
+Execute `./Jogar.command --versao V0.15` e escolha **Explorar fazenda**. O kit é gratuito e funciona fora da grade.
 
 1. Passe pelo portão e vire à direita. Perto do [poço](docs/v0.15-ligado.png), pressione **E** três vezes para instalar bomba, painel solar e tubo.
 2. Siga a [tubulação elevada](docs/v0.15-adutora.png) junto à cerca até a estufa de vidro perto do moinho. Pressione **E** duas vezes para instalar aspersores e coletor. Você pode entrar pelo meio dos canteiros.

@@ -167,7 +167,8 @@ public sealed class DemoSolar
                     {
                         if (tecla == Key.E && exterior.NoPoco) Fazenda.Horta.UsarPoco();
                         else if (tecla == Key.E && exterior.NaEstufa) Fazenda.Horta.UsarEstufa();
-                        else if (tecla == Key.Q && exterior.NaEstufa) Fazenda.Horta.AlternarDestino();
+                        else if (tecla == Key.E && exterior.NoCeleiro) Fazenda.Celeiro.Alternar();
+                        else if (tecla == Key.Q && (exterior.NaEstufa || exterior.NoCeleiro)) Fazenda.Horta.AlternarDestino();
                         else return true;
                         sons.Clicar();
                         duracaoAviso = 0;
@@ -246,7 +247,7 @@ public sealed class DemoSolar
         horta.Atualizar(Fazenda);
         mundo.Atualizar(Fazenda, Editando, hover, id, acao == Acao.Ligar ? id : -1,
             acao == Acao.Mover ? selecionada?.Tipo : compra);
-        int zona = exterior.NoPoco ? 1 : exterior.NaEstufa ? 2 : exterior.Dentro ? 3 : 0;
+        int zona = exterior.NoCeleiro ? 4 : exterior.NoPoco ? 1 : exterior.NaEstufa ? 2 : exterior.Dentro ? 3 : 0;
         if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0 || zona != zonaAnterior)
             AtualizarInterface();
         zonaAnterior = zona;
@@ -261,7 +262,7 @@ public sealed class DemoSolar
     readonly Button[] itens = new Button[Catalogo.Length];
     readonly Label[] precos = new Label[Catalogo.Length];
     readonly Label objetivo = new(), progresso = new(), recompensa = new(), saldo = new(), dica = new();
-    readonly Label clima = new(), potencia = new(), reserva = new(), agua = new(), refeicoes = new(), brinquedos = new();
+    readonly Label clima = new(), potencia = new(), reserva = new(), agua = new(), refeicoes = new(), brinquedos = new(), armazenados = new();
     readonly Label nome = new(), receita = new(), situacao = new(), estoque = new(), sugestao = new(), instrucao = new();
     readonly ProgressBar carga = new(), ciclo = new();
     readonly VBoxContainer saidas = new();
@@ -367,9 +368,10 @@ public sealed class DemoSolar
 
         Painel(entregas, "Entregas", 222, 145);
         Texto(entregas, new(), 16, 10, 190, 32, 22, texto: "Entregas");
-        Texto(entregas, agua, 16, 47, 190, 25, 17, "a3e0ff");
-        Texto(entregas, refeicoes, 16, 75, 190, 25, 17, "ffb593");
-        Texto(entregas, brinquedos, 16, 103, 190, 25, 17, "d8baff");
+        Texto(entregas, agua, 16, 40, 190, 24, 16, "a3e0ff");
+        Texto(entregas, refeicoes, 16, 64, 190, 24, 16, "ffb593");
+        Texto(entregas, brinquedos, 16, 88, 190, 24, 16, "d8baff");
+        Texto(entregas, armazenados, 16, 112, 190, 24, 16, Ouro);
 
         Painel(detalhes, "Detalhes", 222, 465);
         detalhes.AddChild(guia);
@@ -460,6 +462,23 @@ public sealed class DemoSolar
         }
     }
 
+    void PainelDoCeleiro()
+    {
+        var c = Fazenda.Celeiro;
+        var h = Fazenda.Horta;
+        bool pronta = h.Etapa == MontagemRural.Completa;
+        objetivo.Text = $"Celeiro    /    {c.Estoque} de {Celeiro.Capacidade} brotos";
+        recompensa.Text = !c.Automatico ? "Distribuição pausada" :
+            c.Estoque == 0 ? "Aguardando brotos" :
+            c.Destino(Fazenda.Maquinas) is { } m ? $"Enviando para {m.Tipo}" : "Sem máquina livre • B   Grade";
+        progresso.Text = $"Entregues    ·    Cozinha {c.ParaCozinha}    ·    Oficina {c.ParaOficina}\n" +
+            (!pronta ? "Monte o poço e a estufa" : h.EnviarRede ? "Estufa → Celeiro" : "Estufa → Venda automática");
+        if (duracaoAviso <= 0)
+            dica.Text = $"E   {(c.Automatico ? "Pausar" : "Retomar")} distribuição      " +
+                (pronta ? $"Q   {(h.EnviarRede ? "Vender próximos brotos" : "Enviar ao celeiro")}" : "9   Poço") +
+                "      0   Estufa";
+    }
+
     void PainelDaHorta()
     {
         var h = Fazenda.Horta;
@@ -480,12 +499,12 @@ public sealed class DemoSolar
             h.Transporte < Irrigacao.Bombeamento ? "Bombeando" : "Água em trânsito";
         string plantio = !h.CultivoLigado ? "Cultivo pausado" : h.Cultivo == 0 ? "Aguardando água" :
             h.Cultivo < Irrigacao.Rega ? "Irrigando" : h.Cultivo < Irrigacao.Crescimento ? "Crescendo" :
-            h.Cultivo < Irrigacao.Ciclo ? "Colhendo" : "Sem destino livre na grade";
+            h.Cultivo < Irrigacao.Ciclo ? "Colhendo" : "Celeiro cheio";
         objetivo.Text = pronta ? $"Estufa    /    {plantio}" : $"Primeira colheita    ·    {(int)h.Etapa+1}/5";
         recompensa.Text = pronta ? $"{poco}    ·    Reserva {h.Agua}/{Irrigacao.Capacidade}" :
             $"{(montarPoco ? "Poço" : "Estufa")}    /    {etapa}";
         progresso.Text = pronta ?
-            $"{h.Colheitas} colheitas    ·    {Fazenda.Creditos} créditos\n{(h.EnviarRede ? $"Rede   •   {h.Enviados} brotos enviados" : "Venda automática   •   +1 por broto")}" :
+            $"{h.Colheitas} colheitas    ·    {Fazenda.Creditos} créditos\n{(h.EnviarRede ? $"3   Celeiro   •   {Fazenda.Celeiro.Estoque}/{Celeiro.Capacidade} brotos" : "Venda automática   •   +1 por broto")}" :
             "Kit de montagem gratuito\n9   Poço      0   Estufa";
         if (duracaoAviso > 0) return;
         if (!pronta && (montarPoco ? noPoco : naEstufa))
@@ -496,9 +515,9 @@ public sealed class DemoSolar
         else if (noPoco)
             dica.Text = $"E   {(h.BombaLigada ? "Desligar" : "Ligar")} bomba     0   Estufa     Tab   Ocultar";
         else if (naEstufa)
-            dica.Text = $"E   {(h.CultivoLigado ? "Pausar" : "Retomar")} cultivo      Q   {(h.EnviarRede ? "Vender brotos" : "Enviar à cozinha ou oficina")}      9   Poço      Tab   Ocultar";
+            dica.Text = $"E   {(h.CultivoLigado ? "Pausar" : "Retomar")} cultivo      Q   {(h.EnviarRede ? "Vender brotos" : "Enviar ao celeiro")}      3   Celeiro      9   Poço";
         else
-            dica.Text = "WASD   Andar    1–4   Fazenda    5   Grade    6   Mochis    7   Casa    8   Varanda    9   Poço    0   Estufa";
+            dica.Text = "WASD   Andar    3   Celeiro    5   Grade    6   Mochis    7   Casa    8   Varanda    9   Poço    0   Estufa";
     }
 
     void AtualizarInterface()
@@ -520,7 +539,8 @@ public sealed class DemoSolar
                 f.Dica;
         if (!Editando)
         {
-            if (!exterior.Dentro) PainelDaHorta();
+            if (exterior.NoCeleiro) PainelDoCeleiro();
+            else if (!exterior.Dentro) PainelDaHorta();
             return;
         }
 
@@ -540,6 +560,7 @@ public sealed class DemoSolar
         carga.Value = f.Capacidade > 0 ? f.Energia / f.Capacidade : 0;
         agua.Text = $"Água    {f.Agua}";
         refeicoes.Text = $"Rações    {f.Refeicoes}";
+        armazenados.Text = $"Celeiro    {f.Celeiro.Estoque}/{Celeiro.Capacidade} brotos";
         brinquedos.Text = $"Brinquedos    {f.Brinquedos}";
 
         comandos.Visible = selecionada != null;

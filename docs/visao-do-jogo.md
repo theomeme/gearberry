@@ -333,3 +333,7 @@ O jogador instala bomba, painel dedicado e tubo no poço do KayKit. Depois, inst
 O kit inicial é gratuito. A venda automática rende um crédito por lote. Como alternativa, a estufa entrega o broto diretamente a uma cozinha ou oficina da grade. Sem espaço disponível na rede, a colheita fica retida. A [decisão de arquitetura](adr/006-irrigacao-no-mapa.md) registra o custo dessa simplificação.
 
 O [teste a pé](arquitetura/performance.md) concluiu a primeira venda sem atalhos. A hipótese para o próximo playtest é que o jogador consiga identificar a falta de sol, o tanque cheio e a ausência de destino pela observação da linha e do painel.
+
+## V0.16 · Celeiro
+
+A estufa pode vender ou abastecer um estoque de 12 brotos fora da grade. O jogador vê os caixotes e a direção de saída ao caminhar pelo celeiro. Pode pausar a distribuição para acumular uma reserva. A cozinha e a oficina da grade dividem as entregas automaticamente. A hipótese a observar é se o jogador reconhece por que a esteira parou e consegue fazê-la voltar a funcionar. Veja o [ADR 007](adr/007-celeiro.md).

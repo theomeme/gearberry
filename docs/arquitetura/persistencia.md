@@ -12,6 +12,7 @@ flowchart TD
     P -. opcional .-> S[EstadoSolar]
     S --> F[Fazenda]
     F --> H[Horta - Irrigacao]
+    F --> D[Celeiro - estoque, espera, modo, vez e totais]
     S --> G[Grade, ritmo e pausa]
     S -. opcional .-> A[Caminhada]
     A --> B[Pose no mundo e indicador de interior]
@@ -24,6 +25,8 @@ flowchart TD
 Na V0.14, Caminhada contém X e Z no mundo e ângulos em radianos. Para manter o formato da V0.13, Partida ainda registra a pose interna em coordenadas do chalé e graus. No exterior, esse campo recebe uma pose interna de reserva. Com Interior verdadeiro ou no passeio independente, Casa recompõe a posição global a partir da pose local. Uma posição externa bloqueada após a reforma usa a vista 5.
 
 Na V0.15, Fazenda.Horta guarda a montagem, a opção de venda ou envio, os interruptores, a água, o transporte, o cultivo e os totais de colheitas e entregas. A ausência desse campo cria um kit novo. O teste C# removeu o campo e também rejeitou uma reserva acima do limite. Uma versão antiga pode perder esses dados ao salvar por cima da partida.
+
+Na V0.16, uma partida sem [Celeiro](../../game/Lar/Celeiro.cs) recebe estoque vazio e distribuição ligada. EnviarRede passa a alimentar o celeiro. Entregas antigas já chegaram às máquinas, por isso a soma de estoque e saídas pode ser menor que Horta.Enviados. A leitura rejeita soma maior, estoque fora de 0 a 12 e espera fora de 0 a 2 segundos.
 
 ## Retomada
 

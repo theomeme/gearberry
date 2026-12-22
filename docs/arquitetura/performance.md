@@ -88,3 +88,17 @@ Para capturar imagens, remova `--headless` no cenário horta e indique uma pasta
 ### Cursor da V0.15
 
 O [teste de menus](../../testes/menus.gd) reproduziu a captura indevida ao abrir o menu inicial. A restauração da partida agora ocorre ao começar ou retomar o jogo. No Mac M1, o teste com janela passou com o cursor livre no menu, na pausa e na grade, inclusive após retomar a construção, e capturado no passeio. Para repetir, execute `./Jogar.command --versao V0.15 --script "$PWD/testes/menus.gd" --fixed-fps 15`.
+
+## V0.16 · Estoque e entregas
+
+Na V0.15, o coletor precisava de uma máquina livre desde o primeiro envio. O critério da V0.16 é armazenar 12 brotos, bloquear o 13º sem perda e retomar até produzir ração e brinquedo. A campanha deve continuar funcionando sem o celeiro.
+
+```sh
+dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --fixed-fps 20 --script "$PWD/testes/solar.gd" -- /tmp/gear16 celeiro
+./Jogar.command --fixed-fps 20 --script "$PWD/testes/solar.gd" -- /tmp/gear16-fotos celeiro
+```
+
+- **Domínio** — Testes em C# a 5, 15, 60 e 144 FPS simulados confirmaram o limite, a retomada e o balanço. Também foram verificados o desempate por carga, a alternância após gravação, entradas cheias, máquinas desligadas, estoque inválido e JSON sem o campo Celeiro.
+- **Godot 4.8 .NET no Mac M1** — A campanha completou os dez pedidos. Passaram os roteiros de menu, passeio, horta, porta e caminho a pé. O teste do celeiro usa uma pasta temporária, pausa a distribuição, salva o [estoque cheio](../v0.16-estoque.png), retoma a [saída](../v0.16-envio.png) e instala a oficina depois da cozinha. Com janela e Metal, dos 39 brotos enviados, [32 chegaram à cozinha, seis à oficina e um ficou no celeiro](../v0.16-entregas.png). O abrigo recebeu 15 rações e um brinquedo.
+- **Limites** — A taxa fixa controla o tempo simulado. As capturas permitem inspecionar a interface e as caixas. Não houve medição de FPS real, teste com jogadores ou avaliação de equilíbrio de longo prazo.

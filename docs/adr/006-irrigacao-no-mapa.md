@@ -1,6 +1,6 @@
 # ADR 006 · Instalações de produção fora da grade
 
-**Status** — Aceito na V0.15. Complementa o [ADR 005](005-casa-no-terreno.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.15. A entrega direta foi substituída pelo [ADR 007](007-celeiro.md) na V0.16. Complementa o [ADR 005](005-casa-no-terreno.md). [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 
