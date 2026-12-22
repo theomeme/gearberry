@@ -65,11 +65,14 @@ func medir():
         if painel.visible:
             quit(1)
             return
-    var olhar = jogo.get_node("Casa/Olhar")
+    var olhar = jogo.get_node_or_null("Casa/Olhar")
+    var nova = olhar == null
+    if nova: olhar = jogo.get_node("Casa/Exterior/Olhar")
     tecla(KEY_7)
     await process_frame
     jogo.get_node("Casa").set_process(false)
-    olhar.position = Vector3(-.25,1.59,.35)
+    olhar.get_parent().set_physics_process(false)
+    olhar.position = Vector3(-.25,1.59,.35) + (Vector3(-1.8,.035,-4.65) if nova else Vector3.ZERO)
     olhar.rotation_degrees = Vector3(-9,62,0)
     tecla(KEY_TAB)
     for i in 6: await RenderingServer.frame_post_draw

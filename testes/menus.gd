@@ -99,7 +99,7 @@ func iniciar():
     var camera = root.get_camera_3d()
     var posicao = camera.transform
     var novelo = jogo.get_node("Casa/SalaDosPets/Novelo")
-    conferir(posicao.origin.x > 4 and posicao.origin.y < .8, "Não chegou à sala dos pets")
+    conferir(posicao.origin.x > 2.5 and posicao.origin.y < .8, "Não chegou à sala dos pets")
     await foto("jogo")
     var bola = novelo.transform
     tecla(KEY_ESCAPE)

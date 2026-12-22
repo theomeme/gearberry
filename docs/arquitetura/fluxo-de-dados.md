@@ -35,7 +35,7 @@ Em cada passo, a rede calcula a demanda e a geração, usa a energia disponível
 ## O que o jogador vê
 
 - [SalaDosPets.Receber](../../game/Lar/SalaDosPets.cs) compara os totais de água, refeições e brinquedos com o estado local. A água reinicia o temporizador do jato. A ração inicia o ciclo quando ele está livre. O brinquedo depende do intervalo entre jogadas. Várias entregas podem resultar em uma única reação visível.
-- **B** muda a interação. **Espaço** zera o ritmo da produção e do ciclo integrado. **Esc** pausa a árvore para abrir o menu. Trocar de câmera ou atravessar a porta preserva a rede ativa.
+- **B** muda a interação. **Espaço** zera o ritmo da produção e do ciclo integrado. **Esc** pausa a árvore para abrir o menu. Atravessar a porta preserva a rede e a câmera de caminhada, conforme o [ADR 005](../adr/005-casa-no-terreno.md).
 - **Passear pela casa** permite uma rotina independente. Sair pela porta inicia uma nova fazenda nesse modo. Para recuperar uma rede gravada, use [Continuar](persistencia.md).
 
 Para conferir a cadeia completa, use os testes de campanha e travessia do [protocolo de validação](performance.md).

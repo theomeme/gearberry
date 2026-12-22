@@ -10,8 +10,10 @@ public partial class Jardim : Node3D
     readonly Pet[] pets = new Pet[5];
     float tempo;
     protected virtual Vector3 LugarPreto => new(3.6f,.18f,.3f);
-    protected virtual void Porta()
+    void ConstruirCasa()
     {
+        var casa = f.Grupo(this, "Chale", new(-4,0,-5));
+        CasaRural.Construir(casa, f);
         for (int i=-4;i<=4;i++)
             f.Caixa(this,new(3.5f+i*.19f,1.24f,-.75f),new(.18f,2.48f,.1f),"296856");
         f.Bola(this,new(4.1f,1.1f,-.66f),Vector3.One*.16f,"ffbf41");
@@ -33,21 +35,24 @@ public partial class Jardim : Node3D
             FogEnabled = true, FogDensity = .009f, FogLightColor = new("ffe4be")
         };
         Terreno();
-        var casa = f.Grupo(this, "Chale", new(-4,0,-5));
-        CasaRural.Construir(casa, f);
-        Porta();
+        if (JardimOriginal) ConstruirCasa();
         Horta();
         Bosque();
-        var grupo = GD.Load<PackedScene>("res://Modelos/Mochis.glb").Instantiate<Node3D>();
-        AddChild(grupo);
-        string[] cores = ["Branco","Azul","Amarelo","Preto","Cinza"];
-        for (int i=0; i<5; i++) pets[i] = new(grupo, cores[i]);
+        if (JardimOriginal) CriarPets();
         var camada = new CanvasLayer();
         AddChild(camada);
         camada.AddChild(ajuda);
         ajuda.AddThemeConstantOverride("outline_size", 6);
         ajuda.AddThemeColorOverride("font_outline_color", new("303526"));
         Legenda();
+    }
+
+    void CriarPets()
+    {
+        var grupo = GD.Load<PackedScene>("res://Modelos/Mochis.glb").Instantiate<Node3D>();
+        AddChild(grupo);
+        string[] cores = ["Branco","Azul","Amarelo","Preto","Cinza"];
+        for (int i=0; i<5; i++) pets[i] = new(grupo, cores[i]);
     }
 
     protected virtual void Bosque()
@@ -117,6 +122,8 @@ public partial class Jardim : Node3D
         }
     }
 
+    protected virtual Vector3 Estufa => new(-3.7f,0,-2.5f);
+    protected virtual bool JardimOriginal => true;
     void CercaECanteiros()
     {
         for (int i=0;i<=12;i++)
@@ -141,7 +148,7 @@ public partial class Jardim : Node3D
                     f.Bola(this,p+new Vector3(s*.11f,.22f,0),new(.36f,.13f,.24f),"559339").RotateZ(s*.55f);
             }
         }
-        var estufa = f.Grupo(this,"Estufa",new(-3.7f,0,-2.5f));
+        var estufa = f.Grupo(this,"Estufa",Estufa);
         var vidro = f.Cor("91e5cf");
         vidro.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
         vidro.AlbedoColor = new Color("91e5cf66");
@@ -165,6 +172,7 @@ public partial class Jardim : Node3D
 
     public override void _Process(double delta)
     {
+        if (!JardimOriginal) return;
         tempo += (float)delta;
         pets[0].Animar(tempo,new(.3f,0,4.1f),-12);
         pets[1].Animar(tempo+1,new(-.68f,0,3.6f),32);

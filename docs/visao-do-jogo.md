@@ -319,3 +319,9 @@ No teste do Godot, o jogador percorreu o trajeto sem atalhos de câmera, salvou 
 A casa e a sala dos Mochis adotam o Furniture Kit de Kenney com cores do Jardim Solar. Mantivemos os Mochis originais, a janela redonda, a pata, o alimentador funcional e as portas. A estrutura existente foi simplificada. A iluminação usa sombras do sol, luzes locais sem sombras e oclusão ambiente reduzida. O painel F3 permite comparar versões.
 
 O [teste em três vistas](desempenho-v0.13.md) indicou tempos de quadro menores nas duas salas e desempenho semelhante na entrada. A comparação combina mudanças de modelos, materiais e iluminação. O custo individual de cada mudança não foi isolado.
+
+## V0.14 · A casa faz parte da fazenda
+
+A câmera atravessa a porta de correr sem trocar de posição entre cenários. A varanda tem vista para a produção e o arco mantém a sala dos Mochis à direita. A nova estrutura usa duas alas, alpendre, janelas com floreiras e emblemas solares. O mobiliário continua usando o Furniture Kit. O celeiro e a estufa mudaram de lugar para liberar a planta. Os cinco Mochis ficam na sala, sem cópias decorativas na entrada da partida integrada.
+
+O [teste da passagem](desempenho-v0.14.md) confirmou a continuidade da câmera e da produção. Ainda falta observar se alguém encontra a grade pelo caminho lateral sem usar atalhos. A [decisão técnica](adr/005-casa-no-terreno.md) registra os custos de manter o conjunto no mesmo terreno.

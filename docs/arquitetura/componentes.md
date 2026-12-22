@@ -23,9 +23,12 @@ flowchart TD
     J --> C[Casa]
     J --> K[Capa - Camera3D]
     J --> M[Menu - CanvasLayer]
-    C --> O[Olhar - Camera3D]
     C --> P[Exterior - Passeio]
-    C --> V[SubViewport da porta]
+    P --> O[Olhar - Camera3D]
+    C --> H[Chale]
+    C --> S[SalaDosPets]
+    C --> Q[QuintalSolar]
+    Q --> V[GradeSolar - Camera3D]
 ```
 
 Árvore parcial. [Jogo.tscn](../../game/Lar/Jogo.tscn) instancia [Casa.tscn](../../game/Lar/Casa.tscn). [Casa.cs](../../game/Lar/Casa.cs) monta os filhos em execução. Para inspecioná-los, abra a árvore **Remota** com o jogo rodando.
@@ -33,10 +36,10 @@ flowchart TD
 | Componente | Responsabilidade e limite |
 | --- | --- |
 | [Menu](../../game/Lar/Menu.cs) e [PainelMenu](../../game/Lar/PainelMenu.cs) | Menu, pausa, preferências e partida. O menu continua processando com a árvore pausada. |
-| Casa | Coordena entrada, câmera interna, travessia, atualização dos pets e captura da sessão. |
+| Casa | Coordena entrada, montagem do chalé, porta, atualização dos pets e captura da sessão. |
 | [DemoSolar](../../game/Lar/DemoSolar.cs) | Classe C# que liga a interface à Fazenda e atualiza [QuintalSolar](../../game/Lar/QuintalSolar.cs), responsável pela representação da grade. |
 | [Fazenda](../../game/Lar/Energia.cs) | Regras de energia, máquinas, ligações, entregas, créditos e pedidos. Pode ser exercitada fora do Godot. |
-| [Passeio](../../game/Lar/Passeio.cs) | Herda de [Jardim](../../game/Lar/Jardim.cs). Controla deslocamento externo e obstáculos. [Campo](../../game/Lar/Campo.cs) constrói o terreno. |
+| [Passeio](../../game/Lar/Passeio.cs) | Herda de [Jardim](../../game/Lar/Jardim.cs). Controla a câmera de caminhada e os obstáculos de toda a fazenda, incluindo os cômodos. [Campo](../../game/Lar/Campo.cs) constrói o terreno. |
 | [SalaDosPets](../../game/Lar/SalaDosPets.cs) | Usa [Rotina](../../game/Lar/Rotina.cs) para o ciclo de alimentação e [Pet](../../game/Lar/Pet.cs) para representar os Mochis. |
 
 **Ponto de atenção.** A classe Casa conhece vários sistemas. Ao mudar uma receita, comece por Fazenda e pelos testes de domínio. Ao mudar a aparência de um tubo, comece por QuintalSolar. Isso mantém as regras testáveis sem abrir uma janela.

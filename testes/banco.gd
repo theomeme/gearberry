@@ -11,13 +11,13 @@ func verificar():
     root.size = Vector2i(1280, 720)
     var casa = load("res://Lar/Casa.tscn").instantiate()
     root.add_child(casa)
-    var banco = casa.get_node_or_null("benchCushion")
+    var banco = casa.get_node_or_null("Chale/benchCushion")
     if banco == null or banco.get_child(0).scene_file_path != "res://Modelos/Kenney/benchCushion.glb":
         return falha("A casa não recebeu o banco do Furniture Kit.")
     var caixa = AABB()
     var cores = {}
     for malha in banco.find_children("*", "MeshInstance3D", true, false):
-        var limites = malha.global_transform * malha.get_aabb()
+        var limites = casa.get_node("Chale").global_transform.affine_inverse() * malha.global_transform *  malha.get_aabb()
         caixa = caixa.merge(limites) if caixa.has_volume() else limites
         for i in malha.mesh.get_surface_count():
             var material = malha.get_active_material(i)
@@ -50,7 +50,7 @@ func verificar():
         ["conjunto", Vector3(-.85, 1.61, .16), Vector3(-1.35,1.36,-3.56), 52.0]
     ]:
         camera.fov = vista[3]
-        camera.look_at_from_position(vista[1], vista[2])
+        camera.look_at_from_position(casa.get_node("Chale").to_global(vista[1]), casa.get_node("Chale").to_global(vista[2]))
         for i in 10:
             await process_frame
         await RenderingServer.frame_post_draw

@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.14](V0.14.zip), execute `./Jogar.command --versao V0.14` e escolha **Explorar fazenda**. Caminhe em linha reta até a sala, vire à direita no arco e volte pela porta verde. Compare com `./Jogar.command --versao V0.13`, em que a porta fica à direita do portão. Confira a [medição em movimento](../docs/desempenho-v0.14.md). As duas versões compartilham o arquivo de partida. Evite sobrescrever o progresso pessoal durante a comparação.
+
 Para comparar os interiores, execute `./Jogar.command --versao V0.12` e depois `./Jogar.command --versao V0.13`. Em cada uma, escolha **Explorar fazenda**, use **7** e **6** e ligue **F3**. Espere o painel completar 120 quadros em cada posição. O atalho atual inclui o mesmo painel na cópia de execução da V0.12 sem alterar o ZIP. Veja o [teste de desempenho](../docs/desempenho-v0.13.md).
 
 Na [V0.12](V0.12.zip), execute `./Jogar.command --versao V0.12` e escolha **Explorar fazenda**. Passe pela cerca e caminhe até a porta verde. Entre, vire à direita pelo arco e visite os Mochis. Volte pelo arco e saia pela porta Fazenda. Compare a mesma aproximação na V0.11, em que a fachada ficava fechada.

@@ -12,26 +12,26 @@ public partial class Passeio : Jardim
     Node3D pas = null!;
     float giro, inclinacao, sensibilidade = 1;
     Vector2 pos;
-    public PortaDaFazenda Entrada { get; private set; } = null!;
     protected override Vector3 LugarPreto => new(4.97f, 0, .55f);
-    protected override void Porta()
-    {
-        if (Integrado) Entrada = new(this, f, true);
-        else base.Porta();
-    }
+    protected override Vector3 Estufa => Integrado ? new(-15.9f, 0, 2.65f) : base.Estufa;
+    protected override bool JardimOriginal => !Integrado;
 
-    public void SairDaCasa(float lateral, Vector3 angulos)
+    public bool Agachado { get; set; }
+    public Vector3 Local => camera.Position - Ambientes.Origem;
+    public bool Dentro => Integrado && Ambientes.Dentro(Local.X, Local.Z);
+
+    public void Visitar(Vector2 local, float angulo, float vertical)
     {
-        pos = new(PortaDaFazenda.XRua + lateral, .28f);
-        giro = angulos.Y;
-        inclinacao = Clamp(angulos.X, -1.38f, 1.38f);
+        pos = local + new Vector2(Ambientes.Origem.X, Ambientes.Origem.Z);
+        giro = DegToRad(angulo);
+        inclinacao = Clamp(DegToRad(vertical), -1.38f, 1.38f);
         Olhar();
     }
 
     public bool Integrado { get; init; }
     public Camera3D OlharExterior => camera;
     public Fazenda? RedeAtiva { get; set; }
-    public Caminhada Capturar(bool interior) => new(pos.X, pos.Y, giro, inclinacao, interior);
+    public Caminhada Capturar() => new(pos.X, pos.Y, giro, inclinacao, Dentro);
 
     public void Restaurar(Caminhada? estado)
     {
@@ -55,7 +55,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.13";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.14";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -94,7 +94,7 @@ public partial class Passeio : Jardim
     {
         var moinho = Modelo("building_windmill_red", -13, -5, 6, .25f);
         pas = (Node3D)moinho.FindChild("*fan*", true, false);
-        Modelo("Barn", 13, -6, 1, -.13f);
+        Modelo("Barn", Integrado ? 16 : 13, -6, 1, -.13f);
         Modelo("building_well_red", 6.6f, 3, 3);
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 4; j++)
@@ -109,16 +109,19 @@ public partial class Passeio : Jardim
         }
         // Limites no plano XZ, com folga para o corpo do jogador.
         void Bloco(float x, float z, float l, float p) => blocos.Add(new Rect2(x - l / 2, z - p / 2, l, p).Grow(.24f));
-        Bloco(3.5f, -5, 4.6f, 8.8f);
-        Bloco(-3.7f, -2.5f, 4, 4.2f);
+        if (!Integrado) Bloco(3.5f, -5, 4.6f, 8.8f);
+        Bloco(Estufa.X, Estufa.Z, 4, 4.2f);
 
+        if (Integrado)
+            foreach (int lado in new[] { -1, 1 }) Bloco(lado * 1.47f, .45f, .32f, .32f);
         Bloco(-13, -5, 5.2f, 4.5f);
         Bloco(-3.22f, 2.55f, 3.2f, 3.6f);
         Bloco(-8, 2.45f, 5.6f, 6.1f);
         foreach (int s in new[] { -1, 1 }) Bloco(s * 5.25f, 5.9f, 7.68f, .18f);
         circulos.Add((new(6.6f, 3), 1.24f));
-        foreach (Vector2 pet in new Vector2[] { new(.3f, 4.1f), new(-.68f, 3.6f), new(1.26f, 3.5f), new(LugarPreto.X, LugarPreto.Z), new(-1.3f, .45f) })
-            circulos.Add((pet, .54f));
+        if (!Integrado)
+            foreach (Vector2 pet in new Vector2[] { new(.3f, 4.1f), new(-.68f, 3.6f), new(1.26f, 3.5f), new(LugarPreto.X, LugarPreto.Z), new(-1.3f, .45f) })
+                circulos.Add((pet, .54f));
         Lago();
         Floresta();
         Flores();
@@ -185,8 +188,9 @@ public partial class Passeio : Jardim
                 else Arvore(Sign(z) * (Abs(z) + 3), x * .68f);
             }
         }
-        Arvore(-.5f, -4); Arvore(6.6f, -4); Arvore(6.1f, 5); Arvore(-6, 13);
-        Arvore(-10, 12); Arvore(-16, 3); Arvore(3, 17); Arvore(-7, -8);
+        if (!Integrado) { Arvore(-.5f, -4); Arvore(6.6f, -4); }
+        Arvore(6.1f, 5); Arvore(-6, 13);
+        Arvore(-10, 12); Arvore(-16, 3); Arvore(3, 17); Arvore(Integrado ? -9 : -7, -8);
     }
 
     void Flores()
@@ -196,7 +200,7 @@ public partial class Passeio : Jardim
         for (int i = 0; i < 4400; i++)
         {
             float x = R(-23, 23), z = R(-19, 19);
-            if (Integrado && QuintalSolar.NaGrade(x, z)) continue;
+            if (Integrado && (QuintalSolar.NaGrade(x, z) || Ambientes.Ocupa(new(x, z)))) continue;
             if (Campo.Trilha(x, z) < 1.25f || Campo.Lago(x, z) < 1.13f || !Livre(new(x, z))) continue;
             var p = new Vector3(x, Campo.Altura(x, z), z);
             float h = R(.09f, .32f);
@@ -223,7 +227,9 @@ public partial class Passeio : Jardim
 
     bool Livre(Vector2 p)
     {
-        if (new Rect2(-3.8f, -4.25f, 7.6f, 8.5f).HasPoint((p - new Vector2(13, -6)).Rotated(-.13f))) return false;
+        if (Integrado && Ambientes.Ocupa(p))
+            return Ambientes.Livre(p.X - Ambientes.Origem.X, p.Y - Ambientes.Origem.Z);
+        if (new Rect2(-3.8f, -4.25f, 7.6f, 8.5f).HasPoint((p - new Vector2(Integrado ? 16 : 13, -6)).Rotated(-.13f))) return false;
         if (Abs(p.X) > 22 || p.Y > 18 || p.Y < -29 || Campo.Lago(p.X, p.Y) < 1.05f) return false;
         if (RedeAtiva != null && !QuintalSolar.Livre(RedeAtiva, p)) return false;
         foreach (var b in blocos) if (b.HasPoint(p)) return false;
@@ -236,17 +242,19 @@ public partial class Passeio : Jardim
         (pos, giro, inclinacao) = vista switch
         {
             2 => (new Vector2(-9, 8.4f), .35f, .09f),
-            3 => (new Vector2(10, 5), -.28f, .02f),
-            5 => (new Vector2(-2.9f, -10.6f), -.31f, -.17f),
+            3 => (new Vector2(Integrado ? 13 : 10, 5), -.28f, .02f),
+            5 => (new Vector2(Integrado ? -2.42f : -2.9f, Integrado ? -11.96f : -10.6f), -.31f, -.17f),
             4 => (new Vector2(4, 13.8f), -1.2f, -.16f),
-            _ => (new Vector2(0, 11.6f), 0f, -.045f)
+            _ => (new Vector2(0, 11.6f), 0f, Integrado ? .055f : -.045f)
         };
         Olhar();
     }
 
     void Olhar()
     {
-        camera.Position = new(pos.X, Campo.Altura(pos.X, pos.Y) + (Input.IsKeyPressed(Key.C) ? .78f : 1.62f), pos.Y);
+        // A altura dos olhos independe do cômodo e da proximidade da porta.
+        float altura = Integrado ? 1.55f : 1.62f;
+        camera.Position = new(pos.X, Campo.Altura(pos.X, pos.Y) + (Agachado || Input.IsKeyPressed(Key.C) ? .78f : altura), pos.Y);
         camera.Rotation = new(inclinacao, giro, 0);
     }
 
@@ -262,6 +270,8 @@ public partial class Passeio : Jardim
         if (!camera.Current) return;
         if (Input.MouseMode != Input.MouseModeEnum.Captured && DisplayServer.GetName() != "headless") return;
         int Tecla(Key k) => Input.IsPhysicalKeyPressed(k) ? 1 : 0;
+        giro += (Tecla(Key.Left) - Tecla(Key.Right)) * (float)delta * DegToRad(100);
+        inclinacao = Clamp(inclinacao + (Tecla(Key.Up) - Tecla(Key.Down)) * (float)delta * 1.5f, -1.38f, 1.38f);
         var direcao = new Vector2(Tecla(Key.D) - Tecla(Key.A), Tecla(Key.S) - Tecla(Key.W)).Normalized().Rotated(-giro);
         var passo = direcao * (float)delta * (Input.IsKeyPressed(Key.Shift) ? 6 : 3.25f);
         if (Livre(pos + new Vector2(passo.X, 0))) pos.X += passo.X;

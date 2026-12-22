@@ -16,11 +16,11 @@ static class Campo
 
     public static float Trilha(float x, float z)
     {
-        float entrada = Max(Abs(x - 1.6f - 1.8f * Cos(z * .5f)), -z);
+        float entrada = Max(Abs(x - .45f * Sin(z * .8f)), -z);
         float ramal = Max(Abs(z - 8.5f + .55f * Cos(x * .48f)), Abs(x) - 13);
         float predios = Max(Abs(Abs(x) - 13 - .45f * Sin(z)), Max(z - 8, -z - 2));
-        float fundos = Max(Abs(x - 7.6f), Max(z - 1, -z - 11));
-        float acesso = Max(Abs(z + 10.7f), Max(-x - 2.9f, x - 7.6f));
+        float fundos = Max(Abs(x - 11.5f), Max(z - 1, -z - 11));
+        float acesso = Max(Abs(z + 11.95f), Max(-x - 2.9f, x - 11.5f));
         return Min(Min(fundos, acesso), Min(entrada, Min(ramal, predios)));
     }
 

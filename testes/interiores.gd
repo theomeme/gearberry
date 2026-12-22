@@ -9,6 +9,7 @@ func _initialize():
 
 func pressionar(tecla, estado):
     var evento = InputEventKey.new()
+    evento.physical_keycode = tecla
     evento.keycode = tecla
     evento.pressed = estado
     Input.parse_input_event(evento)
@@ -44,6 +45,7 @@ func iniciar():
     var casa = load("res://Lar/Casa.tscn").instantiate()
     root.add_child(casa)
     camera = root.get_camera_3d()
+    var chale = casa.get_node("Chale")
     tocar(KEY_TAB)
     await esperar(13)
     await capturar("casa")
@@ -57,14 +59,15 @@ func iniciar():
     await esperar(3)
     await capturar("varanda")
     await andar(KEY_W, 17)
-    if camera.position.z <= -3.6:
+    if chale.to_local(camera.global_position).z <= -3.6:
         push_error("A passagem da varanda está bloqueada.")
         quit(1)
         return
     tocar(KEY_1)
-    await andar(KEY_W, 20)
-    await andar(KEY_D, 36)
-    if camera.position.x <= 4.9:
+    await andar(KEY_RIGHT, 3)
+    await andar(KEY_W, 15)
+    await andar(KEY_D, 26)
+    if chale.to_local(camera.global_position).x <= 4.9:
         push_error("A passagem para a sala dos pets está bloqueada.")
         quit(1)
         return
@@ -81,9 +84,10 @@ func iniciar():
         quit(1)
         return
     tocar(KEY_1)
+    await andar(KEY_RIGHT, 3)
     await andar(KEY_W, 7)
     await andar(KEY_D, 34)
-    if camera.position.x > 4.4 or camera.position.x < 3.7:
+    if chale.to_local(camera.global_position).x > 4.4 or chale.to_local(camera.global_position).x < 3.7:
         push_error("A câmera atravessou a parede.")
         quit(1)
         return
@@ -93,5 +97,10 @@ func iniciar():
     tocar(KEY_TAB)
     await esperar(4)
     await capturar("pausa")
+    casa.queue_free()
+    await esperar(3)
+    if DisplayServer.get_name() == "headless":
+        OS.delay_msec(400)
+        await esperar(3)
     print("Interiores OK  ", destino)
     quit()

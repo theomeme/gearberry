@@ -31,7 +31,7 @@ public sealed record Partida(float X, float Y, float Z, float Giro, float Inclin
 
     bool Valida() =>
         (Solar == null || Solar.Valido) &&
-        float.IsFinite(X) && float.IsFinite(Z) && Casa.Livre(X, Z) && Y is >= .73f and <= 1.56f &&
+        float.IsFinite(X) && float.IsFinite(Z) && Ambientes.Dentro(X, Z) && Y is >= .73f and <= 1.56f &&
         float.IsFinite(Giro) && Inclinacao is >= -82 and <= 82 &&
         Pets is { Lado: -1 or 1, Tempo: >= 0 and < float.PositiveInfinity, Jogada: >= 0 and < float.PositiveInfinity } &&
         float.IsFinite(Pets.Espiral) && Pets is { Agua: >= 0, Brinquedos: >= 0, Jato: >= 0 and <= 8 } &&

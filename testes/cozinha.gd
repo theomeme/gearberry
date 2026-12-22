@@ -9,6 +9,7 @@ func _initialize():
 
 func pressionar(tecla, estado):
     var evento = InputEventKey.new()
+    evento.physical_keycode = tecla
     evento.keycode = tecla
     evento.pressed = estado
     Input.parse_input_event(evento)
@@ -43,14 +44,14 @@ func iniciar():
     root.size = Vector2i(1280,720)
     var casa = load("res://Lar/Casa.tscn").instantiate()
     root.add_child(casa)
-    var bancada = casa.get_node_or_null("Cozinha")
+    var bancada = casa.get_node_or_null("Chale/Cozinha")
     if not bancada or not bancada.has_node("kitchenSink") or not bancada.has_node("kitchenFridge") or not bancada.has_node("kitchenStove"):
         push_error("Faltou o modelo da bancada.")
         quit(1)
         return
     var limites = AABB()
     for parte in bancada.find_children("*", "MeshInstance3D", true, false):
-        var caixa = parte.global_transform * parte.get_aabb()
+        var caixa = casa.get_node("Chale").global_transform.affine_inverse() * parte.global_transform *  parte.get_aabb()
         limites = limites.merge(caixa) if limites.has_volume() else caixa
     print("Limites da cozinha ", limites)
     if abs(limites.position.y) > .01 or limites.end.x > -3.33 or limites.position.z < -3.91 or limites.end.z > .84 or limites.size.z < 4.3 or limites.end.y < 1.5:
@@ -79,7 +80,7 @@ func iniciar():
         ["frente", Vector3(-.9,1.19,-1.55), Vector3(-4,.82,-1.55),42]
     ]:
         vista.fov = v[3]
-        vista.look_at_from_position(v[1],v[2])
+        vista.look_at_from_position(casa.get_node("Chale").to_global(v[1]),casa.get_node("Chale").to_global(v[2]))
         await esperar(9)
         await capturar(v[0])
     print("Cozinha OK  ",destino)

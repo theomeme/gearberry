@@ -11,19 +11,20 @@ func verificar():
     root.size = Vector2i(1280, 720)
     var casa = load("res://Lar/Casa.tscn").instantiate()
     root.add_child(casa)
-    var janela = casa.get_node_or_null("Varanda/Janela")
-    if janela == null:
-        return falha("A fachada não recebeu a janela redonda.")
-    var centro = Vector3(-1.35, 1.72, -4)
-    var caixa = AABB(centro, Vector3.ZERO)
-    for malha in janela.find_children("*", "MeshInstance3D", true, false):
-        var parte = malha.global_transform * malha.get_aabb()
-        if parte.has_point(centro):
-            return falha("Uma peça bloqueia a vista pelo centro da janela.")
-        caixa = caixa.merge(parte)
-    print("Moldura em metros ", caixa)
-    if janela.global_position.distance_to(centro) > .01 or abs(caixa.size.x-2.84) > .06 or abs(caixa.size.y-2.84) > .06:
-        return falha("Confira o diâmetro e o centro do aro.")
+    var janela = casa.get_node("Chale/Fundos")
+    var centro = janela.to_global(Vector3(-1.35, 1.72, 0))
+    var pontos = 0
+    for x in [-.65, .65]:
+        for y in [-.26,.56]:
+            var ponto = centro + Vector3(x,y,0)
+            for malha in janela.find_children("*", "MeshInstance3D", true, false):
+                var parte = malha.global_transform * malha.get_aabb()
+                if parte.has_point(ponto):
+                    return falha("Janela da varanda obstruída")
+            pontos += 1
+    if janela.get_child_count() < 10:
+        return falha("Faltam as molduras da janela")
+    print("Janela com vista livre em ", pontos, " painéis")
     if DisplayServer.get_name() == "headless":
         quit()
         return
@@ -42,7 +43,7 @@ func verificar():
         ["detalhe", Vector3(-.81, 2.35, -2.86), centro + Vector3(0, 1.23, 0), 42.0]
     ]:
         camera.fov = vista[3]
-        camera.look_at_from_position(vista[1], vista[2])
+        camera.look_at_from_position(casa.get_node("Chale").to_global(vista[1]), vista[2])
         for i in 10:
             await process_frame
         await RenderingServer.frame_post_draw

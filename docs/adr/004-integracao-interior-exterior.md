@@ -1,6 +1,6 @@
 # ADR 004 · Integrar interior e exterior na mesma partida
 
-**Status** — Aceito. Rede compartilhada na V0.11 e porta na V0.12, mantidas na V0.13. [System Design](../arquitetura/system-design.md)
+**Status** — A travessia foi substituída pelo [ADR 005](005-casa-no-terreno.md). A rede compartilhada permanece aceita. Rede compartilhada na V0.11 e porta na V0.12, mantidas na V0.13. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e alternativas
 

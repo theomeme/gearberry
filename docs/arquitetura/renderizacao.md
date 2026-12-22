@@ -1,30 +1,27 @@
 # Renderização e passagem pela porta
 
-[System Design](system-design.md) · [ADR 004](../adr/004-integracao-interior-exterior.md) · [Medições](performance.md)
+[System Design](system-design.md) · [ADR 005](../adr/005-casa-no-terreno.md) · [Medições](../desempenho-v0.14.md)
 
-O [projeto](../../game/project.godot) usa Forward+, Metal no macOS, MSAA 2× e área de referência de 1280 × 720. A câmera da grade e as câmeras em primeira pessoa exibem a mesma sessão.
+O [projeto](../../game/project.godot) usa Forward+, Metal no macOS, MSAA 2× e área de referência de 1280 × 720. A grade mantém a câmera ortográfica. A pé, uma câmera percorre todo o cenário.
 
-## Como a porta funciona
+## Uma planta em escala comum
 
 ```mermaid
-stateDiagram-v2
-    [*] --> Fazenda
-    Fazenda --> VistaInterna: Aproximar da fachada
-    VistaInterna --> Fazenda: Recuar
-    VistaInterna --> Casa: Cruzar a soleira
-    Casa --> Mochis: Passar pelo arco
-    Mochis --> Casa: Voltar pelo arco
-    Casa --> VistaExterna: Aproximar da saída
-    VistaExterna --> Casa: Recuar
-    VistaExterna --> Fazenda: Cruzar a soleira
+flowchart LR
+    F[Portão] <--> P[Alpendre]
+    P <-->|porta de correr| C[Sala e cozinha]
+    C <-->|arco| M[Sala dos Mochis]
+    C <--> V[Varanda]
+    F <-->|caminho lateral| G[Grade de produção]
+    V -. vista .-> G
 ```
 
-1. [PortaDaFazenda](../../game/Lar/PortaDaFazenda.cs) anima as folhas. Enquanto a abertura está visível, [Casa.SepararAmbientes](../../game/Lar/Casa.cs) desloca o exterior 240 unidades em X no mesmo mundo e ajusta as máscaras dos sóis.
-2. O `SubViewport` VistaDaPorta produz uma textura de 528 × 738. A câmera auxiliar vê o interior (1) e o exterior (4), excluindo a porta (2). Isso evita incluir a própria textura na imagem. `JanelaDaPorta` ajusta a projeção conforme altura, distância e desvio lateral.
-3. `Atravessar` transfere direção e deslocamento lateral para a câmera de destino. Ao fechar, a atualização da textura é desativada. O arco dos Mochis fica no mesmo interior.
+- [Ambientes](../../game/Lar/Ambientes.cs) posiciona o chalé em (-1,8 m, 0,035 m, -4,65 m). O pequeno desnível do piso evita sobreposição com a grama. A porta está em X = 0 e Z = -0,65 m no mundo. Os vãos das janelas mostram a própria fazenda.
+- [Passeio](../../game/Lar/Passeio.cs) aplica o movimento no plano XZ e consulta os obstáculos do terreno e da planta. A posição local é a posição da câmera menos a origem do chalé. Os olhos ficam a 1,55 m do terreno em pé e 0,78 m ao abaixar. Atravessar preserva altura, orientação, campo de visão e câmera.
+- [PortaDaFazenda](../../game/Lar/PortaDaFazenda.cs) desliza duas folhas por proximidade em ambos os sentidos. A passagem é um vão na colisão da parede. As folhas são visuais. O arco e a varanda usam o mesmo sistema de movimento.
 
-**Teste visual.** Chegue de lado, recue antes de atravessar, tente agachado e faça o percurso inverso. Procure saltos de câmera, objetos duplicados e vazamento de luz. O [teste de travessia](../../testes/solar.gd) verifica o percurso e a retomada. Artefatos visuais exigem inspeção com renderização ativa.
+## Custo e validação
 
-## Custo por ambiente
+[Campo](../../game/Lar/Campo.cs) gera o terreno. Passeio agrupa vegetação repetida com MultiMesh. Há um sol e um ambiente compartilhado com a grade. Luzes locais sem sombras iluminam o interior. A V0.14 elimina o SubViewport da porta. A geometria externa pode contribuir para o custo de quadros internos mesmo com a porta fechada.
 
-No exterior, [Campo](../../game/Lar/Campo.cs) gera o terreno e a vegetação repetida usa MultiMesh. No interior, [Ambientes](../../game/Lar/Ambientes.cs) e [Oficina](../../game/Lar/Oficina.cs) combinam peças simples com os [modelos importados](gerenciamento-de-assets.md). A V0.13 mantém sombras direcionais, luzes locais sem sombras e SSAO reduzido. A vista da porta acrescenta trabalho de renderização durante a abertura. O custo dessa passagem ainda precisa de medição própria.
+O [teste de percurso](../../testes/solar.gd) verifica o movimento, a câmera, as gravações e as entregas. O [teste de travessia](../../testes/travessia.gd) mede a entrada com janela. Para inspeção visual, chegue de lado, recue, tente agachado e observe o alinhamento dos objetos pelas janelas. A [solução anterior](../adr/004-integracao-interior-exterior.md) permanece registrada.

@@ -9,6 +9,7 @@ func _initialize():
 
 func pressionar(tecla, estado):
     var evento = InputEventKey.new()
+    evento.physical_keycode = tecla
     evento.keycode = tecla
     evento.pressed = estado
     Input.parse_input_event(evento)

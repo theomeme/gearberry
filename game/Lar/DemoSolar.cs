@@ -10,10 +10,8 @@ public sealed class DemoSolar
 
     readonly QuintalSolar mundo;
     readonly Sons sons;
-    readonly Camera3D camera;
     readonly Casa casa;
     readonly Passeio exterior;
-    bool interior;
     readonly Action<Key> visitar;
     readonly CanvasLayer camada = new() { Name = "Fazenda", Layer = 2 };
     Maquina? selecionada;
@@ -29,12 +27,11 @@ public sealed class DemoSolar
     public Fazenda Fazenda { get; private set; } = new();
     public int Velocidade => pausada ? 0 : ritmo;
 
-    public DemoSolar(Casa casa, Node3D sala, Oficina oficina, Sons sons, Camera3D camera, Action<Key> visitar, Passeio exterior)
+    public DemoSolar(Casa casa, Node3D sala, Oficina oficina, Sons sons, Action<Key> visitar, Passeio exterior)
     {
         this.casa = casa;
         this.exterior = exterior;
         this.sons = sons;
-        this.camera = camera;
         this.visitar = visitar;
         mundo = new QuintalSolar(casa, sala, oficina, exterior);
         casa.AddChild(camada);
@@ -43,7 +40,7 @@ public sealed class DemoSolar
     }
 
     public void Ocultar() => camada.Hide();
-    public EstadoSolar? Capturar() => Ativa ? new(Fazenda, Editando, ritmo, pausada, exterior.Capturar(interior)) : null;
+    public EstadoSolar? Capturar() => Ativa ? new(Fazenda, Editando, ritmo, pausada, exterior.Capturar()) : null;
 
     public void Abrir(bool aPe)
     {
@@ -58,17 +55,14 @@ public sealed class DemoSolar
         mundo.Mostrar(Ativa);
         if (estado == null)
         {
-            casa.ExibirExterior(false);
             exterior.RedeAtiva = null;
             Editando = false;
-            camera.MakeCurrent();
             return;
         }
         bool retomando = Fazenda == estado.Fazenda;
         Fazenda = estado.Fazenda;
         exterior.RedeAtiva = Fazenda;
         exterior.Restaurar(estado.Passeio);
-        interior = estado.Passeio?.Interior == true && !estado.Grade;
         ritmo = estado.Ritmo;
         pausada = estado.Pausada;
         if (!retomando) Selecionar(null);
@@ -80,11 +74,8 @@ public sealed class DemoSolar
     {
         Editando = grade;
         Input.MouseMode = Input.MouseModeEnum.Visible;
-        if (grade) interior = false;
-        casa.ExibirExterior(!interior);
         camada.Show();
         if (grade) mundo.Vista.MakeCurrent();
-        else if (interior) camera.MakeCurrent();
         else exterior.Caminhar(casa.Sensibilidade);
         loja.Visible = energia.Visible = entregas.Visible = detalhes.Visible = grade;
         passeio.Text = grade ? "B   Passear" : "B   Grade";
@@ -92,15 +83,9 @@ public sealed class DemoSolar
         AtualizarInterface();
     }
 
-    public void Atravessar(bool entrando)
+    public void SairParaFazenda()
     {
-        bool mostrar = camada.Visible;
-        interior = entrando;
-        TrocarVista(false);
-        camada.Visible = mostrar;
-        Input.MouseMode = Input.MouseModeEnum.Captured;
-        Avisar(entrando ? "Casa do pomar    •    Siga pelo arco à direita para visitar os Mochis."
-                        : "Fazenda    •    O caminho ao lado da casa leva às máquinas.", 5);
+        Restaurar(new(new Fazenda(), false, 1, false, exterior.Capturar()));
     }
 
     void Avisar(string texto, float segundos = 3)
@@ -177,15 +162,13 @@ public sealed class DemoSolar
                     if (tecla == Key.Tab) camada.Visible = !camada.Visible;
                     else if (tecla is >= Key.Key1 and <= Key.Key5)
                     {
-                        interior = false;
                         exterior.Ir((int)tecla - (int)Key.Key0);
-                        TrocarVista(false);
+                        AtualizarInterface();
                     }
                     else if (tecla is Key.Key6 or Key.Key7 or Key.Key8)
                     {
-                        interior = true;
-                        TrocarVista(false);
                         visitar(tecla == Key.Key6 ? Key.Key2 : tecla == Key.Key7 ? Key.Key1 : Key.Key3);
+                        AtualizarInterface();
                     }
                     else return tecla == Key.E;
                     return true;
@@ -466,7 +449,7 @@ public sealed class DemoSolar
         acelerar.Text = $"R   {ritmo}×";
         acelerar.SetPressedNoSignal(ritmo == 3);
         if (duracaoAviso <= 0)
-            dica.Text = !Editando && interior ? "WASD   Andar     Arco   Sala dos Mochis     Porta verde   Fazenda     F   Bolinha     Tab   Ocultar" :
+            dica.Text = !Editando && exterior.Dentro ? "WASD   Andar     Arco   Sala dos Mochis     Porta verde   Fazenda     F   Bolinha     Tab   Ocultar" :
                 !Editando ? "WASD   Andar    1–4   Fazenda    5   Rede    6   Mochis    7   Casa    8   Varanda    Tab   Ocultar" :
                 acao == Acao.Ligar ? "Clique no destino em verde.   •   Botão direito cancela." :
                 acao == Acao.Mover ? "Clique num espaço livre para mover a peça com seus tubos.   •   Botão direito cancela." :

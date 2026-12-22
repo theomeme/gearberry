@@ -1,6 +1,6 @@
 # Validação e desempenho
 
-[System Design](system-design.md) · [Relatório gráfico V0.12 × V0.13](../desempenho-v0.13.md)
+[System Design](system-design.md) · [Travessia V0.14](../desempenho-v0.14.md) · [Relatório gráfico V0.12 × V0.13](../desempenho-v0.13.md)
 
 Escolha a verificação pelo risco da mudança. Rode os comandos na raiz, um por vez. O lançador usa as ferramentas locais quando disponíveis. Se o SDK estiver no PATH, o primeiro comando também funciona com `dotnet` no lugar de `.tools/dotnet/dotnet`.
 
@@ -12,11 +12,11 @@ Escolha a verificação pelo risco da mudança. Rode os comandos na raiz, um por
 ./Jogar.command --headless --script "$PWD/testes/solar.gd" --fixed-fps 20 -- "$(mktemp -d)" porta
 ```
 
-| Risco | Critério de aceitação | Resultado na revisão da V0.13 |
+| Risco | Critério de aceitação | Resultado na revisão da V0.14 |
 | --- | --- | --- |
 | Regras quebradas | [Testes C#](../../testes/Program.cs) terminam sem falha de asserção | Passaram até Festa dos Mochis |
 | Rede interrompida ao trocar de modo | [Campanha](../../testes/solar.gd) retoma gravação sem Passeio, produz durante o passeio e conclui 10 pedidos | Campanha OK com 13 máquinas |
-| Perda de posição ou de produção | Caso porta vai até os Mochis sem atalho, salva, retoma e volta com mais água entregue | Porta OK, de 2 para 5 entregas |
+| Perda de posição ou de produção | Caso porta vai até os Mochis sem atalho, salva, retoma e volta com mais água entregue | Porta OK, de 2 para 4 entregas |
 
 Confira o código de saída e as mensagens finais. Os testes de integração usam diretórios temporários. Na revisão, o macOS restringiu a escrita do log do Godot e a consulta de certificados no ambiente isolado. Os dois cenários concluíram com sucesso. O tempo simulado com `--fixed-fps` serve para reproduzir a lógica.
 
@@ -25,8 +25,8 @@ Confira o código de saída e as mensagens finais. Os testes de integração usa
 O [roteiro](../../testes/roteiro.gd) abre o jogo, simula teclado e mouse e salva capturas. O percurso é um texto com passos separados por `;`. Ele usa uma gravação temporária e termina com código 1 se algum passo falhar.
 
 ```sh
-./Jogar.command --script "$PWD/testes/roteiro.gd" -- "$PWD/.tools/roteiro" "foto:menu;clicar:Explorar fazenda;foto:entrada;olhar:200:0;olhar:-200:0;andar:W:2:5;foto:fazenda;andar:D:1:2;andar:W:3;camera:Casa/Olhar;foto:casa;tecla:6;foto:mochis"
-./Jogar.command --headless --script "$PWD/testes/roteiro.gd" --fixed-fps 60 -- "$(mktemp -d)" "clicar:Explorar fazenda;andar:W:4;parado:W:1"
+./Jogar.command --script "$PWD/testes/roteiro.gd" -- "$PWD/.tools/roteiro" "foto:menu;clicar:Explorar fazenda;foto:entrada;olhar:200:0;olhar:-200:0;andar:W:2:5;foto:fazenda;andar:W:3:8;camera:Casa/Exterior/Olhar;foto:casa;tecla:6;foto:mochis"
+./Jogar.command --headless --script "$PWD/testes/roteiro.gd" --fixed-fps 60 -- "$(mktemp -d)" "clicar:Explorar fazenda;andar:W:8:20;parado:W:1"
 ```
 
 O primeiro comando abre uma janela e prende o cursor durante o passeio. O segundo confere uma colisão sem janela. Sem janela, `foto` não salva imagem e `olhar` não confere o giro.
@@ -38,7 +38,7 @@ O primeiro comando abre uma janela e prende o cursor durante o passeio. O segund
 | `andar:W+Shift:2:5` | Segura as teclas por 2 s. O último valor, opcional, é a distância mínima em metros |
 | `parado:W:1` | Segura a tecla por 1 s e falha se o jogador andar mais de 0,1 m |
 | `olhar:200:0` | Move o mouse em pixels e falha se a câmera não girar |
-| `camera:Casa/Olhar` | Confere a câmera ativa pelo fim do caminho do nó |
+| `camera:Casa/Exterior/Olhar` | Confere a câmera ativa pelo fim do caminho do nó |
 | `esperar:1` | Aguarda em segundos |
 | `foto:nome` | Salva `NN-nome.png` na pasta indicada |
 
@@ -49,7 +49,7 @@ Escolha o percurso pela mudança:
 - **Visual.** Faça as mesmas capturas antes e depois, em pastas separadas, abra as imagens e compare. Código de saída 0 não avalia a aparência.
 - **Desempenho.** Siga a seção abaixo, sem outros testes em paralelo.
 
-A distância é medida em linha reta entre as posições da câmera. Ao atravessar a porta, o jogo troca de câmera e de coordenadas, e a medida perde o sentido. Use `camera` nesse trecho. O roteiro não avalia som nem sensação de controle.
+A distância é medida em linha reta entre as posições da câmera. Na V0.14, a câmera permanece a mesma na soleira. A segunda rota termina no guarda-corpo da varanda. O roteiro não avalia som nem sensação de controle.
 
 ## Imagem e fluidez
 

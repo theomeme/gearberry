@@ -35,12 +35,9 @@ public sealed class QuintalSolar
     readonly Dictionary<Ligacao, Tubo> tubos = new();
     readonly Dictionary<Tipo, Node3D> fantasmas = new();
     readonly Oficina f;
-    readonly Node3D campo, gramado, pomar, alimentador, grade, cursor, proibido, selecao, partida;
-    readonly DirectionalLight3D sol, solExterno;
-    readonly Godot.Environment ambiente;
+    readonly Node3D campo, alimentador, grade, cursor, proibido, selecao, partida;
+    readonly DirectionalLight3D solExterno;
     readonly CpuParticles3D chuva;
-    readonly Color dia;
-    readonly Vector3 angulo;
     Node3D? fantasma;
     public Camera3D Vista { get; } = new() { Name = "GradeSolar", Projection = Camera3D.ProjectionType.Orthogonal };
 
@@ -49,12 +46,6 @@ public sealed class QuintalSolar
         f = oficina;
         solExterno = exterior.GetNode<DirectionalLight3D>("Sol");
         Vista.Environment = exterior.OlharExterior.Environment;
-        sol = casa.GetNode<DirectionalLight3D>("Sol");
-        dia = sol.LightColor;
-        angulo = sol.RotationDegrees;
-        ambiente = casa.GetNode<WorldEnvironment>("Ceu").Environment;
-        gramado = casa.GetNode<Node3D>("Pomar/Gramado");
-        pomar = casa.GetNode<Node3D>("Pomar/MacieirasDaFazenda");
         alimentador = sala.GetNode<Node3D>("Alimentador");
         campo = Grupo(casa, "QuintalSolar");
         campo.AddChild(Vista);
@@ -145,10 +136,8 @@ public sealed class QuintalSolar
 
     public void Mostrar(bool ativa)
     {
-        campo.Visible = pomar.Visible = ativa;
-        gramado.Visible = !ativa;
+        campo.Visible = ativa;
         alimentador.Visible = true;
-        sol.RotationDegrees = ativa ? new(-56, 156, 0) : angulo;
         Clima(false);
     }
 
@@ -159,10 +148,6 @@ public sealed class QuintalSolar
         solExterno.LightColor = molhado ? new Color("adcaef") : new Color("ffdaaa");
         Vista.Environment.FogDensity = molhado ? .018f : .007f;
         Vista.Environment.BackgroundColor = molhado ? new Color("98aaba") : new Color("89cfea");
-        sol.LightColor = molhado ? new Color("adcaef") : dia;
-        sol.LightEnergy = molhado ? .86f : 1.28f;
-        ambiente.FogDensity = molhado ? .008f : .0013f;
-        ambiente.FogLightColor = molhado ? new Color("859fb2") : new Color("e2e6ec");
     }
 
     Modelo Construir(Tipo tipo, Node3D pai)

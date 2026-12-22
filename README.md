@@ -8,9 +8,17 @@ Jogo para um jogador, em desenvolvimento com Godot 4 e C#. Para rodar em outra m
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.14 · Casa no terreno da fazenda
+
+Execute `./Jogar.command` e escolha **Explorar fazenda**. Siga em frente pelo portão e atravesse a [porta verde](docs/v0.14-abrindo.png). À direita, o [arco](docs/v0.14-arco.png) leva aos Mochis. Em frente fica a varanda com vista para a produção. A placa Fazenda indica a [saída](docs/v0.14-saindo.png). Use **B** para construir, **Tab** para esconder os controles e **F3** para medir.
+
+![Chalé do Jardim Solar no terreno](docs/v0.14-entrada.png)
+
+A [casa](docs/v0.14-casa.png) e a [sala dos Mochis](docs/v0.14-mochis.png) compartilham o terreno e a câmera da fazenda. A [comparação com a V0.13](docs/desempenho-v0.14.md) mostra menos chamadas de desenho na travessia e mais nas vistas fixas. Para o devlog, filme a entrada e recue pela mesma porta nas duas versões, com uma máquina ligada ao abrigo.
+
 ## V0.13 · Casa e sala dos Mochis em low poly
 
-Execute `./Jogar.command` e escolha **Explorar fazenda**. Entre pela porta ou pressione **7** para a casa e **6** para os Mochis. **F3** mostra e oculta o painel. Se o macOS interceptar a tecla, use **Fn + F3**. Para repetir no interior antigo, execute `./Jogar.command --versao V0.12` na raiz atual. O atalho instala o painel apenas na cópia local de execução dessa versão.
+Execute `./Jogar.command --versao V0.13` e escolha **Explorar fazenda**. Entre pela porta ou pressione **7** para a casa e **6** para os Mochis. **F3** mostra e oculta o painel. Se o macOS interceptar a tecla, use **Fn + F3**. Para repetir no interior antigo, execute `./Jogar.command --versao V0.12` na raiz atual. O atalho instala o painel apenas na cópia local de execução dessa versão.
 
 ![Sala dos Mochis com móveis do Furniture Kit](docs/v0.13-mochis.png)
 
