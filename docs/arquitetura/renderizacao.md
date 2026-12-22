@@ -9,6 +9,7 @@ O [projeto](../../game/project.godot) usa Forward+, Metal no macOS, MSAA 2× e �
 ```mermaid
 flowchart LR
     F[Portão] <--> P[Alpendre]
+    F <--> E[Estufa] <--> T[Torre do moinho]
     P <-->|porta de correr| C[Sala e cozinha]
     C <-->|arco| M[Sala dos Mochis]
     C <--> V[Varanda]
@@ -29,3 +30,11 @@ O [teste de percurso](../../testes/solar.gd) verifica o movimento, a câmera, as
 ## Automação visível da V0.15
 
 [HortaSolar](../../game/Lar/HortaSolar.cs) monta as peças uma vez. O estado da [irrigação](fluxo-de-dados.md) determina quais aparecem. A carga percorre o tubo pela distância acumulada dos segmentos. A fração ainda não simulada suaviza o deslocamento. A cada colheita o carrinho inverte o sentido. A altura da água indica a reserva. O painel e as placas informam o estado da linha. A faixa junto à cerca e o corredor central da estufa ficam livres para o jogador.
+
+## Fachada do celeiro na V0.16
+
+[Expedicao](../../game/Lar/Expedicao.cs) monta duas prateleiras e a esteira no mesmo terreno. Durante uma saída, uma caixa sai da prateleira e aparece na esteira até o débito. A direção indica o destino atual. O painel da grade mostra o saldo. As placas laterais contam brotos entregues a cada tipo de máquina. O percurso entre prédios é lógico.
+
+## Terminal da V0.17
+
+O [terminal](../../game/Lar/Terminal.cs) ocupa a frente do moinho. As três luzes correspondem às regras ligadas e a barra acompanha o estoque. Ao abrir o painel, Passeio suspende movimento e rotação e libera o cursor. E fecha a central e recupera a câmera. O comando de interação revela a interface quando oculta e explica a etapa pendente na estufa.

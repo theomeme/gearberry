@@ -5,6 +5,8 @@ namespace Gearberry;
 // Um único lote percorre o tubo por vez. A água é reservada ao iniciar o cultivo.
 public enum MontagemRural { Bomba, Painel, Tubo, Aspersores, Coletor, Completa }
 
+internal enum DestinoBroto { Aguardar, Venda, Celeiro }
+
 public sealed class Irrigacao
 {
     public const int Capacidade = 3;
@@ -72,9 +74,11 @@ public sealed class Irrigacao
         }
         if (Cultivo < Crescimento || Etapa == MontagemRural.Completa && Cultivo < Ciclo)
             Cultivo += passo;
-        if (Cultivo < Ciclo || !fazenda.ReceberBroto(EnviarRede)) return;
+        if (Cultivo < Ciclo) return;
+        var destino = fazenda.ReceberBroto(EnviarRede);
+        if (destino == DestinoBroto.Aguardar) return;
         Colheitas++;
-        if (EnviarRede) Enviados++;
+        if (destino == DestinoBroto.Celeiro) Enviados++;
         Cultivo = 0;
     }
 }

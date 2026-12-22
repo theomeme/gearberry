@@ -9,7 +9,9 @@ sequenceDiagram
     participant C as Casa
     participant D as DemoSolar
     participant F as Fazenda
+    participant R as Central
     participant H as Irrigacao
+    participant B as Celeiro
     participant Q as QuintalSolar
     participant S as SalaDosPets
     C->>D: Clique ou tecla na grade
@@ -19,12 +21,19 @@ sequenceDiagram
         C->>D: Avancar(dt)
         opt Produção em andamento
             D->>F: Avancar(dt vezes ritmo)
+            F->>R: Avaliar reserva da bateria
             F->>H: Passo de 0,25 s e chuva
             opt Colheita pronta
-                H->>F: Vender ou oferecer broto à rede
+                H->>F: Vender ou guardar broto
+                opt Envio ativado
+                    F->>B: Depositar se houver espaço
+                end
                 F-->>H: Aceitar ou aguardar espaço
             end
-            F->>F: Produção, distribuição e pedidos
+            F->>F: Produção e distribuição pelos tubos
+            F->>R: Atualizar entregas em 60 s e obter prioridade
+            F->>B: Distribuir para a próxima máquina livre
+            F->>F: Conferir pedido
         end
         D->>Q: Atualizar com estado e seleção
         C->>S: Atualizar com tempo escalado e Fazenda
@@ -59,7 +68,18 @@ flowchart LR
     E -->|2 s de rega e 6 s de crescimento| C[Coletor]
     C -->|2 s| D{Destino}
     D -->|Venda| V[1 crédito]
-    D -->|Rede| R[Cozinha ou oficina]
+    D -->|Envio| L[Celeiro até 12 brotos]
+    L -->|cheio e venda de excedentes ligada| V
+    L -->|1 broto a cada 2 s| J{Vez e vaga}
+    R[Preferência e regras da torre] --> J
+    J --> K[Cozinha]
+    J --> O[Oficina]
 ```
 
-A bomba para com chuva, pausa local ou tanque cheio. A estufa consome uma unidade ao iniciar um lote. Sem coletor, o cultivo maduro aguarda instalação. Em modo rede, o broto vai para a máquina ativa com menos unidades na entrada, respeitando o limite de seis. Em empate, vence a primeira da lista. Sem espaço, o lote permanece no coletor até a liberação ou a mudança para venda. A entrega de brotos não conta como ração, brinquedo ou água no abrigo.
+A bomba para com chuva, pausa local ou tanque cheio. A estufa consome uma unidade ao iniciar um lote. Sem coletor, o cultivo maduro aguarda instalação. Com o celeiro cheio, o lote permanece no coletor até a liberação ou a mudança para venda.
+
+Por padrão, o [celeiro](../adr/007-celeiro.md) alterna cozinha e oficina. Se o tipo preferido estiver indisponível, o outro recebe. Dentro de cada tipo, vence a máquina ativa com menos brotos, abaixo do limite de seis. Em empate vale a ordem de instalação. Sem vaga, a espera para em dois segundos. A transferência debita uma unidade e incrementa a entrada no mesmo passo, depois dos tubos e antes de conferir o pedido. A nova entrada só afeta a demanda de energia do passo seguinte. A entrega de brotos não conta como ração, brinquedo ou água no abrigo.
+
+## Ordem das regras na V0.17
+
+A [torre](../adr/008-central-da-torre.md) avalia a reserva antes da demanda. A estufa tenta depositar antes do despacho. Se não couber, a regra de venda pode aceitar o lote sem tocar no estoque. A grade usa os tubos antes do celeiro. A torre descarta horários de entrega com idade de 60 s ou mais e resolve a preferência conforme a meta. A pausa manual do celeiro bloqueia o despacho. Oficinas suspensas não recebem, produzem ou despacham. A mesma seleção de destino orienta a esteira e o painel.

@@ -33,7 +33,8 @@ public sealed class Ligacao
 public sealed class Fazenda
 {
     public const int Colunas = 10, Linhas = 7;
-    const int LimiteEntrada = 6, LimiteSaida = 3;
+    internal const int LimiteEntrada = 6;
+    const int LimiteSaida = 3;
     const double Passo = .25;
 
     record Modelo(string Nome, string Receita, int Custo, int Etapa, Recurso? Entrada = null,
@@ -67,6 +68,8 @@ public sealed class Fazenda
         new("Festa dos Mochis", 0, 46, 38, 16, 14, 120, "Equilibre os dois pedidos nos últimos 60 s.")
     ];
 
+    public Central Central { get; init; } = new();
+    public Celeiro Celeiro { get; init; } = new();
     public Irrigacao Horta { get; init; } = new();
     public List<Maquina> Maquinas { get; init; } = [new() { Id = 1, Tipo = Tipo.Abrigo, Celula = 54 }];
     public List<Ligacao> Ligacoes { get; init; } = [];
@@ -88,7 +91,9 @@ public sealed class Fazenda
     [JsonIgnore] public bool Concluida => Etapa == Pedidos.Length;
     [JsonIgnore] public double Capacidade => 100 * Unidades(Tipo.Bateria);
     [JsonIgnore] public double Geracao => Chuva ? 0 : 4 * Unidades(Tipo.Painel);
-    [JsonIgnore] public double Consumo => Maquinas.Where(PodeProduzir).Sum(m => m.Nivel);
+    [JsonIgnore] public double Consumo => Demanda(Central.SuspenderOficinas(this));
+    double Demanda(bool suspender) => Maquinas.Where(m => PodeProduzir(m, suspender)).Sum(m => m.Nivel);
+    public Maquina? ProximaEntrega() => Celeiro.Destino(Maquinas, Central.Efetiva(), Central.SuspenderOficinas(this));
     int Unidades(Tipo tipo) => Maquinas.Where(m => m.Ativa && m.Tipo == tipo).Sum(m => m.Nivel);
 
     Pedido Atual => Pedidos[Etapa];
@@ -200,12 +205,15 @@ public sealed class Fazenda
         return null;
     }
 
-    internal static bool PodeProduzir(Maquina m) => m.Ativa && m.Saida < LimiteSaida &&
+    internal bool PodeProduzir(Maquina m) => PodeProduzir(m, Central.SuspenderOficinas(this));
+    static bool PodeProduzir(Maquina m, bool suspender) => m.Ativa &&
+        !(suspender && m.Tipo == Tipo.Oficina) && m.Saida < LimiteSaida &&
         Catalogo[m.Tipo] is { Segundos: > 0 } modelo && m.Entrada >= modelo.Quantidade;
 
     public string Situacao(Maquina m)
     {
         if (!m.Ativa) return "Desligada";
+        if (m.Tipo == Tipo.Oficina && Central.SuspenderOficinas(this)) return "Pausa da torre";
         if (m.Tipo == Tipo.Abrigo) return "Recebendo entregas";
         if (m.Tipo == Tipo.Painel) return Chuva ? "Sem sol" : $"Gerando {4 * m.Nivel}/s";
         if (m.Tipo == Tipo.Bateria) return Energia == Capacidade ? "Cheia" :
@@ -232,7 +240,9 @@ public sealed class Fazenda
         while (Fracao >= Passo - 1e-9)
         {
             Fracao = Math.Max(0, Fracao - Passo);
-            double demanda = Consumo;
+            // A carga pode cruzar o limite neste passo. Demanda e produção usam a mesma decisão.
+            bool suspender = Central.SuspenderOficinas(this);
+            double demanda = Demanda(suspender);
             double disponivel = Energia + Passo * Geracao;
             double usado = Math.Min(disponivel, demanda * Passo);
             Energia = Math.Min(Capacidade, disponivel - usado);
@@ -241,7 +251,7 @@ public sealed class Fazenda
             foreach (var l in Ligacoes) l.Fluxo = Math.Max(0, l.Fluxo - Passo);
             foreach (var m in Maquinas)
             {
-                if (!PodeProduzir(m)) continue;
+                if (!PodeProduzir(m, suspender)) continue;
                 var modelo = Catalogo[m.Tipo];
                 m.Progresso += usado / demanda * m.Nivel / modelo.Segundos;
                 if (m.Progresso < 1 - 1e-9) continue;
@@ -250,34 +260,33 @@ public sealed class Fazenda
                 m.Saida++;
             }
             foreach (var m in Maquinas)
-                if (m.Ativa && m.Saida > 0) Distribuir(m);
+                if (m.Ativa && m.Saida > 0 && !(suspender && m.Tipo == Tipo.Oficina)) Distribuir(m, suspender);
+            Central.Entregas.RemoveAll(t => t <= Tempo - 60);
+            Celeiro.Avancar(Passo, Maquinas, Central.Efetiva(), suspender);
             ConferirPedido();
         }
     }
 
-    internal bool ReceberBroto(bool enviarRede)
+    internal DestinoBroto ReceberBroto(bool enviarRede)
     {
-        if (!enviarRede)
+        if (enviarRede)
         {
-            Creditos++;
-            return true;
+            if (Celeiro.Depositar()) return DestinoBroto.Celeiro;
+            if (!Central.VenderExcedente) return DestinoBroto.Aguardar;
+            Central.Vendidos++;
         }
-        Maquina? destino = null;
-        foreach (var m in Maquinas)
-            if (m.Ativa && Catalogo[m.Tipo].Entrada == Recurso.Broto && m.Entrada < LimiteEntrada &&
-                (destino == null || m.Entrada < destino.Entrada)) destino = m;
-        if (destino == null) return false;
-        destino.Entrada++;
-        return true;
+        Creditos++;
+        return DestinoBroto.Venda;
     }
 
-    void Distribuir(Maquina m)
+    void Distribuir(Maquina m, bool suspender)
     {
         Ligacao? melhor = null;
         int distancia = int.MaxValue;
         foreach (var l in Ligacoes)
         {
-            if (l.Origem != m.Id || PorId(l.Destino) is not { Ativa: true, Entrada: < LimiteEntrada }) continue;
+            if (l.Origem != m.Id || PorId(l.Destino) is not { Ativa: true, Entrada: < LimiteEntrada } alvo ||
+                suspender && alvo.Tipo == Tipo.Oficina) continue;
             int ordemCircular = l.Destino > m.UltimoDestino ? l.Destino - m.UltimoDestino :
                 ProximoId - m.UltimoDestino + l.Destino;
             if (melhor == null || l.Prioritaria && !melhor.Prioritaria ||
@@ -299,6 +308,7 @@ public sealed class Fazenda
             Refeicoes++;
             RacoesPedido++;
             RacoesRecentes.Add(Tempo);
+            Central.Entregas.Add(Tempo);
         }
         else
         {
@@ -322,7 +332,8 @@ public sealed class Fazenda
     }
 
     [JsonIgnore] public bool Valida =>
-        Horta is { Valida: true } && Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
+        Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Celeiro != null && Celeiro.Valido(Horta.Enviados) &&
+        Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
         Tempo >= 0 && double.IsFinite(Tempo) && Fracao is >= 0 and < Passo &&
         Maquinas is { Count: > 0 and <= Colunas * Linhas } && Ligacoes != null &&
         Maquinas.All(m => m != null && m.Id >= 1 && m.Id < ProximoId && NoMapa(m.Celula) && Liberada(m.Tipo) &&
