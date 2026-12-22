@@ -1,0 +1,322 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Serialization;
+
+namespace Gearberry;
+
+public enum Tipo { Abrigo, Painel, Bateria, Bomba, Estufa, Cozinha, Oficina }
+public enum Recurso { Agua, Broto, Racao, Brinquedo }
+
+public sealed class Maquina
+{
+    public int Id { get; init; }
+    [JsonInclude] public int Celula { get; internal set; }
+    public Tipo Tipo { get; init; }
+    [JsonInclude] public bool Ativa { get; internal set; } = true;
+    [JsonInclude] public int Nivel { get; internal set; } = 1;
+    [JsonInclude] public double Progresso { get; internal set; }
+    [JsonInclude] internal int Entrada { get; set; }
+    [JsonInclude] internal int Saida { get; set; }
+    [JsonInclude] internal int UltimoDestino { get; set; }
+}
+
+public sealed class Ligacao
+{
+    public int Origem { get; init; }
+    public int Destino { get; init; }
+    public Recurso Recurso { get; init; }
+    [JsonInclude] public bool Prioritaria { get; internal set; }
+    [JsonInclude] public double Fluxo { get; internal set; }
+}
+
+public sealed class Fazenda
+{
+    public const int Colunas = 10, Linhas = 7;
+    const int LimiteEntrada = 6, LimiteSaida = 3;
+    const double Passo = .25;
+
+    record Modelo(string Nome, string Receita, int Custo, int Etapa, Recurso? Entrada = null,
+        int Quantidade = 0, Recurso? Saida = null, int Segundos = 0);
+
+    static readonly Dictionary<Tipo, Modelo> Catalogo = new()
+    {
+        [Tipo.Abrigo] = new("Abrigo", "Recebe água, ração e brinquedos", 0, 0),
+        [Tipo.Painel] = new("Painel", "+4 energia/s com sol", 20, 0),
+        [Tipo.Bateria] = new("Bateria", "Guarda 100 de energia", 20, 1),
+        [Tipo.Bomba] = new("Bomba", "1 água a cada 4 s", 15, 0, Saida: Recurso.Agua, Segundos: 4),
+        [Tipo.Estufa] = new("Estufa", "1 água → 1 broto em 6 s", 20, 1, Recurso.Agua, 1, Recurso.Broto, 6),
+        [Tipo.Cozinha] = new("Cozinha", "2 brotos → 1 ração em 10 s", 25, 1, Recurso.Broto, 2, Recurso.Racao, 10),
+        [Tipo.Oficina] = new("Oficina", "3 brotos → 1 brinquedo em 12 s", 25, 2, Recurso.Broto, 3, Recurso.Brinquedo, 12)
+    };
+
+    record Pedido(string Nome, int Agua, int Racoes, int Brinquedos, int RacoesMin, int BrinquedosMin,
+        int Premio, string Dica);
+
+    static readonly Pedido[] Pedidos =
+    [
+        new("Água para o abrigo", 6, 0, 0, 0, 0, 65, "Instale painel e bomba. Ligue a bomba ao abrigo."),
+        new("Primeira refeição", 0, 6, 0, 0, 0, 65, "Ligue bomba → estufa → cozinha → abrigo."),
+        new("Hora de brincar", 0, 4, 4, 0, 0, 100, "Divida os brotos entre cozinha e oficina."),
+        new("Mesa para dois", 0, 14, 8, 6, 4, 80, "Amplie as estufas e a água. Veja os últimos 60 s."),
+        new("Café reforçado", 0, 22, 10, 9, 4, 80, "Aumente o nível da cozinha e priorize os brotos."),
+        new("Brinquedoteca", 0, 16, 21, 7, 8, 85, "Dê mais brotos às oficinas e aumente a produção."),
+        new("Piquenique", 0, 27, 22, 12, 8, 85, "Alimente a cozinha e guarde energia para a chuva."),
+        new("Banquete", 0, 35, 24, 13, 9, 90, "Mais cozinhas precisam de mais brotos e água."),
+        new("Feira de brinquedos", 0, 30, 36, 11, 13, 100, "Reparta os brotos e amplie as oficinas."),
+        new("Festa dos Mochis", 0, 46, 38, 16, 14, 120, "Equilibre os dois pedidos nos últimos 60 s.")
+    ];
+
+    public List<Maquina> Maquinas { get; init; } = [new() { Id = 1, Tipo = Tipo.Abrigo, Celula = 54 }];
+    public List<Ligacao> Ligacoes { get; init; } = [];
+    [JsonInclude] public int Creditos { get; private set; } = 45;
+    [JsonInclude] public int Etapa { get; private set; }
+    [JsonInclude] public int Agua { get; private set; }
+    [JsonInclude] public int Refeicoes { get; private set; }
+    [JsonInclude] public int Brinquedos { get; private set; }
+    [JsonInclude] public double Tempo { get; private set; }
+    [JsonInclude] public double Energia { get; private set; }
+    [JsonInclude] internal int ProximoId { get; set; } = 2;
+    [JsonInclude] internal double Fracao { get; set; }
+    [JsonInclude] internal int RacoesPedido { get; set; }
+    [JsonInclude] internal int BrinquedosPedido { get; set; }
+    [JsonInclude] internal List<double> RacoesRecentes { get; set; } = [];
+    [JsonInclude] internal List<double> BrinquedosRecentes { get; set; } = [];
+
+    [JsonIgnore] public bool Chuva => Tempo % 100 >= 80;
+    [JsonIgnore] public bool Concluida => Etapa == Pedidos.Length;
+    [JsonIgnore] public double Capacidade => 100 * Unidades(Tipo.Bateria);
+    [JsonIgnore] public double Geracao => Chuva ? 0 : 4 * Unidades(Tipo.Painel);
+    [JsonIgnore] public double Consumo => Maquinas.Where(PodeProduzir).Sum(m => m.Nivel);
+    int Unidades(Tipo tipo) => Maquinas.Where(m => m.Ativa && m.Tipo == tipo).Sum(m => m.Nivel);
+
+    Pedido Atual => Pedidos[Etapa];
+    [JsonIgnore] public string Objetivo => Concluida ? "Festa completa!" : Atual.Nome;
+    [JsonIgnore] public string Dica => Concluida ? "Continue criando sua fazenda." : Atual.Dica;
+    [JsonIgnore] public string Recompensa => Concluida ? "Todos os pedidos entregues" :
+        $"+{Atual.Premio} créditos" + (Etapa switch
+        {
+            0 => " · estufa, cozinha e bateria",
+            1 => " · oficina",
+            2 => " · melhorias",
+            _ => ""
+        });
+
+    [JsonIgnore] public string Progresso
+    {
+        get
+        {
+            if (Concluida) return $"{Refeicoes} rações · {Brinquedos} brinquedos";
+            if (Etapa == 0) return $"{Agua}/{Atual.Agua} águas";
+            string texto = $"{RacoesPedido}/{Atual.Racoes} rações";
+            if (Atual.Brinquedos > 0) texto += $" · {BrinquedosPedido}/{Atual.Brinquedos} brinquedos";
+            if (Atual.RacoesMin > 0)
+                texto += $"\n60 s · {RacoesRecentes.Count}/{Atual.RacoesMin} rações · {BrinquedosRecentes.Count}/{Atual.BrinquedosMin} brinquedos";
+            return texto;
+        }
+    }
+
+    public static string Nome(Tipo tipo) => Catalogo[tipo].Nome;
+    public static string Receita(Tipo tipo) => Catalogo[tipo].Receita;
+    public static int Custo(Tipo tipo) => Catalogo[tipo].Custo;
+    public bool Liberada(Tipo tipo) => Catalogo.TryGetValue(tipo, out var modelo) && Etapa >= modelo.Etapa;
+    public Maquina? Em(int celula) => Maquinas.Find(m => m.Celula == celula);
+    Maquina? PorId(int id) => Maquinas.Find(m => m.Id == id);
+    static bool NoMapa(int celula) => celula >= 0 && celula < Linhas * Colunas;
+
+    public string? Instalar(Tipo tipo, int celula)
+    {
+        if (!Liberada(tipo) || tipo == Tipo.Abrigo) return "Máquina indisponível.";
+        if (!NoMapa(celula) || Em(celula) != null) return "Escolha um espaço livre.";
+        if (Creditos < Custo(tipo)) return "Créditos insuficientes.";
+        Maquinas.Add(new() { Id = ProximoId++, Tipo = tipo, Celula = celula });
+        Creditos -= Custo(tipo);
+        return null;
+    }
+
+    public string? Mover(int id, int celula)
+    {
+        if (PorId(id) is not {} m) return "Selecione uma máquina.";
+        if (!NoMapa(celula) || Em(celula) is {} outra && outra != m) return "Escolha um espaço livre.";
+        m.Celula = celula;
+        return null;
+    }
+
+    public string? Remover(int id)
+    {
+        if (PorId(id) is not {} m || m.Tipo == Tipo.Abrigo) return "O abrigo fica na fazenda.";
+        Ligacoes.RemoveAll(l => l.Origem == id || l.Destino == id);
+        Maquinas.Remove(m);
+        Creditos += m.Nivel * Custo(m.Tipo);
+        Energia = Math.Min(Energia, Capacidade);
+        return null;
+    }
+
+    public string? Alternar(int id)
+    {
+        if (PorId(id) is not {} m || m.Tipo == Tipo.Abrigo) return "O abrigo fica sempre ativo.";
+        m.Ativa = !m.Ativa;
+        Energia = Math.Min(Energia, Capacidade);
+        return null;
+    }
+
+    public int CustoMelhoria(Maquina m) => Etapa >= 3 && m.Nivel < 3 ? Custo(m.Tipo) : 0;
+
+    public string? Melhorar(int id)
+    {
+        if (PorId(id) is not {} m || CustoMelhoria(m) == 0) return "Melhoria indisponível.";
+        if (Creditos < CustoMelhoria(m)) return "Créditos insuficientes.";
+        Creditos -= CustoMelhoria(m);
+        m.Nivel++;
+        return null;
+    }
+
+    public bool Compativel(int origem, int destino) =>
+        PorId(origem) is {} de && PorId(destino) is {} para && Catalogo[de.Tipo].Saida is {} recurso &&
+        (para.Tipo == Tipo.Abrigo ? recurso != Recurso.Broto : Catalogo[para.Tipo].Entrada == recurso);
+
+    Ligacao? Canal(int origem, int destino) => Ligacoes.Find(l => l.Origem == origem && l.Destino == destino);
+
+    public string? Ligar(int origem, int destino)
+    {
+        if (!Compativel(origem, destino)) return "Entrada incompatível com a saída.";
+        if (Canal(origem, destino) != null) return "Já existe uma ligação.";
+        Ligacoes.Add(new() { Origem = origem, Destino = destino, Recurso = Catalogo[PorId(origem)!.Tipo].Saida!.Value });
+        return null;
+    }
+
+    public string? Desligar(int origem, int destino)
+    {
+        if (Canal(origem, destino) is not {} l) return "Ligação inexistente.";
+        Ligacoes.Remove(l);
+        return null;
+    }
+
+    public string? Priorizar(int origem, int destino)
+    {
+        if (Canal(origem, destino) is not {} l) return "Ligação inexistente.";
+        l.Prioritaria = !l.Prioritaria;
+        return null;
+    }
+
+    internal static bool PodeProduzir(Maquina m) => m.Ativa && m.Saida < LimiteSaida &&
+        Catalogo[m.Tipo] is { Segundos: > 0 } modelo && m.Entrada >= modelo.Quantidade;
+
+    public string Situacao(Maquina m)
+    {
+        if (!m.Ativa) return "Desligada";
+        if (m.Tipo == Tipo.Abrigo) return "Recebendo entregas";
+        if (m.Tipo == Tipo.Painel) return Chuva ? "Sem sol" : $"Gerando {4 * m.Nivel}/s";
+        if (m.Tipo == Tipo.Bateria) return Energia == Capacidade ? "Cheia" :
+            Geracao > Consumo ? "Carregando" : Energia == 0 ? "Vazia" : Geracao < Consumo ? "Fornecendo energia" : "Em reserva";
+        if (m.Saida == LimiteSaida) return "Saída cheia";
+        if (!PodeProduzir(m)) return m.Tipo == Tipo.Estufa ? "Falta água" : "Faltam brotos";
+        if (Energia == 0 && Geracao < Consumo) return Geracao == 0 ? "Sem energia" : "Pouca energia";
+        return "Produzindo";
+    }
+
+    public string Estoque(Maquina m) => m.Tipo switch
+    {
+        Tipo.Painel => $"+{4 * m.Nivel}/s ao sol",
+        Tipo.Bateria => $"Reserva total {Energia:0}/{Capacidade:0}",
+        Tipo.Abrigo => $"{Agua} águas · {Refeicoes} rações",
+        Tipo.Bomba => $"Água {m.Saida}/{LimiteSaida}",
+        _ => $"{(m.Tipo == Tipo.Estufa ? "Água" : "Brotos")} {m.Entrada}/{LimiteEntrada} · Saída {m.Saida}/{LimiteSaida}"
+    };
+
+    public void Avancar(double dt)
+    {
+        if (!double.IsFinite(dt) || dt <= 0) return;
+        Fracao += dt;
+        while (Fracao >= Passo - 1e-9)
+        {
+            Fracao = Math.Max(0, Fracao - Passo);
+            double demanda = Consumo;
+            double disponivel = Energia + Passo * Geracao;
+            double usado = Math.Min(disponivel, demanda * Passo);
+            Energia = Math.Min(Capacidade, disponivel - usado);
+            Tempo += Passo;
+            foreach (var l in Ligacoes) l.Fluxo = Math.Max(0, l.Fluxo - Passo);
+            foreach (var m in Maquinas)
+            {
+                if (!PodeProduzir(m)) continue;
+                var modelo = Catalogo[m.Tipo];
+                m.Progresso += usado / demanda * m.Nivel / modelo.Segundos;
+                if (m.Progresso < 1 - 1e-9) continue;
+                m.Progresso = Math.Max(0, m.Progresso - 1);
+                m.Entrada -= modelo.Quantidade;
+                m.Saida++;
+            }
+            foreach (var m in Maquinas)
+                if (m.Ativa && m.Saida > 0) Distribuir(m);
+            ConferirPedido();
+        }
+    }
+
+    void Distribuir(Maquina m)
+    {
+        Ligacao? melhor = null;
+        int distancia = int.MaxValue;
+        foreach (var l in Ligacoes)
+        {
+            if (l.Origem != m.Id || PorId(l.Destino) is not { Ativa: true, Entrada: < LimiteEntrada }) continue;
+            int ordemCircular = l.Destino > m.UltimoDestino ? l.Destino - m.UltimoDestino :
+                ProximoId - m.UltimoDestino + l.Destino;
+            if (melhor == null || l.Prioritaria && !melhor.Prioritaria ||
+                l.Prioritaria == melhor.Prioritaria && ordemCircular < distancia)
+            {
+                melhor = l;
+                distancia = ordemCircular;
+            }
+        }
+        if (melhor == null) return;
+        m.Saida--;
+        m.UltimoDestino = melhor.Destino;
+        melhor.Fluxo = 1;
+        var destino = PorId(melhor.Destino)!;
+        if (destino.Tipo != Tipo.Abrigo) destino.Entrada++;
+        else if (melhor.Recurso == Recurso.Agua) Agua++;
+        else if (melhor.Recurso == Recurso.Racao)
+        {
+            Refeicoes++;
+            RacoesPedido++;
+            RacoesRecentes.Add(Tempo);
+        }
+        else
+        {
+            Brinquedos++;
+            BrinquedosPedido++;
+            BrinquedosRecentes.Add(Tempo);
+        }
+    }
+
+    void ConferirPedido()
+    {
+        RacoesRecentes.RemoveAll(t => t <= Tempo - 60);
+        BrinquedosRecentes.RemoveAll(t => t <= Tempo - 60);
+        if (Concluida || Agua < Atual.Agua || RacoesPedido < Atual.Racoes || BrinquedosPedido < Atual.Brinquedos ||
+            RacoesRecentes.Count < Atual.RacoesMin || BrinquedosRecentes.Count < Atual.BrinquedosMin) return;
+        Creditos += Atual.Premio;
+        Etapa++;
+        RacoesPedido = BrinquedosPedido = 0;
+        RacoesRecentes.Clear();
+        BrinquedosRecentes.Clear();
+    }
+
+    [JsonIgnore] public bool Valida =>
+        Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
+        Tempo >= 0 && double.IsFinite(Tempo) && Fracao is >= 0 and < Passo &&
+        Maquinas is { Count: > 0 and <= Colunas * Linhas } && Ligacoes != null &&
+        Maquinas.All(m => m != null && m.Id >= 1 && m.Id < ProximoId && NoMapa(m.Celula) && Liberada(m.Tipo) &&
+            (m.Id == 1 ? m.Tipo == Tipo.Abrigo && m.Ativa && m.Nivel == 1 : m.Tipo != Tipo.Abrigo) &&
+            m.Nivel is >= 1 and <= 3 && (Etapa >= 3 || m.Nivel == 1) && m.Progresso is >= 0 and < 1 &&
+            m.Entrada is >= 0 and <= LimiteEntrada && m.Saida is >= 0 and <= LimiteSaida) &&
+        PorId(1) != null && Maquinas.DistinctBy(m => m.Id).Count() == Maquinas.Count &&
+        Maquinas.DistinctBy(m => m.Celula).Count() == Maquinas.Count && Energia >= 0 && Energia <= Capacidade &&
+        Ligacoes.All(l => l != null && Compativel(l.Origem, l.Destino) &&
+            l.Recurso == Catalogo[PorId(l.Origem)!.Tipo].Saida && l.Fluxo is >= 0 and <= 1) &&
+        Ligacoes.DistinctBy(l => (l.Origem, l.Destino)).Count() == Ligacoes.Count &&
+        RacoesPedido >= 0 && RacoesPedido <= Refeicoes && BrinquedosPedido >= 0 && BrinquedosPedido <= Brinquedos &&
+        RacoesRecentes != null && BrinquedosRecentes != null &&
+        RacoesRecentes.All(t => t > Tempo - 60 && t <= Tempo) && BrinquedosRecentes.All(t => t > Tempo - 60 && t <= Tempo);
+}

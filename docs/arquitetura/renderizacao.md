@@ -1,0 +1,27 @@
+# Renderização e passagem pela porta
+
+[System Design](system-design.md) · [ADR 005](../adr/005-casa-no-terreno.md) · [Medições](../desempenho-v0.14.md)
+
+O [projeto](../../game/project.godot) usa Forward+, Metal no macOS, MSAA 2× e área de referência de 1280 × 720. A grade mantém a câmera ortográfica. A pé, uma câmera percorre todo o cenário.
+
+## Uma planta em escala comum
+
+```mermaid
+flowchart LR
+    F[Portão] <--> P[Alpendre]
+    P <-->|porta de correr| C[Sala e cozinha]
+    C <-->|arco| M[Sala dos Mochis]
+    C <--> V[Varanda]
+    F <-->|caminho lateral| G[Grade de produção]
+    V -. vista .-> G
+```
+
+- [Ambientes](../../game/Lar/Ambientes.cs) posiciona o chalé em (-1,8 m, 0,035 m, -4,65 m). O pequeno desnível do piso evita sobreposição com a grama. A porta está em X = 0 e Z = -0,65 m no mundo. Os vãos das janelas mostram a própria fazenda.
+- [Passeio](../../game/Lar/Passeio.cs) aplica o movimento no plano XZ e consulta os obstáculos do terreno e da planta. A posição local é a posição da câmera menos a origem do chalé. Os olhos ficam a 1,55 m do terreno em pé e 0,78 m ao abaixar. Atravessar preserva altura, orientação, campo de visão e câmera.
+- [PortaDaFazenda](../../game/Lar/PortaDaFazenda.cs) desliza duas folhas por proximidade em ambos os sentidos. A passagem é um vão na colisão da parede. As folhas são visuais. O arco e a varanda usam o mesmo sistema de movimento.
+
+## Custo e validação
+
+[Campo](../../game/Lar/Campo.cs) gera o terreno. Passeio agrupa vegetação repetida com MultiMesh. Há um sol e um ambiente compartilhado com a grade. Luzes locais sem sombras iluminam o interior. A V0.14 elimina o SubViewport da porta. A geometria externa pode contribuir para o custo de quadros internos mesmo com a porta fechada.
+
+O [teste de percurso](../../testes/solar.gd) verifica o movimento, a câmera, as gravações e as entregas. O [teste de travessia](../../testes/travessia.gd) mede a entrada com janela. Para inspeção visual, chegue de lado, recue, tente agachado e observe o alinhamento dos objetos pelas janelas. A [solução anterior](../adr/004-integracao-interior-exterior.md) permanece registrada.

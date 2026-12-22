@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Lar/Casa.tscn" id="1"]
+[ext_resource type="Script" path="res://Lar/Menu.cs" id="2"]
+
+[node name="Jogo" type="Node"]
+
+[node name="Casa" parent="." instance=ExtResource("1")]
+
+[node name="Capa" type="Camera3D" parent="."]
+fov = 47.0
+
+[node name="Menu" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 10
+script = ExtResource("2")

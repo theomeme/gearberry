@@ -1,4 +1,6 @@
 using System;
+using System.Text.Json;
+using Gearberry;
 
 static void Verificar(bool condicao, string mensagem)
 {
@@ -278,3 +280,197 @@ try
     Verificar(new ArquivoRede(dados8.FullName,true).Ler(0).Canais.Length==6,"Falha de leitura da V8.");
 }
 finally { dados8.Delete(true); }
+
+foreach (int fps in new[]{30,60,120})
+{
+    var ciclo = new Gearberry.Rotina();
+    void Passar(int segundos)
+    {
+        for(int i=0;i<fps*segundos;i++) ciclo.Avancar(1d/fps);
+    }
+    Passar(2);
+    double parado = ciclo.Tempo;
+    ciclo.Alternar();
+    Passar(13);
+    Verificar(ciclo.Tempo==parado && !ciclo.Comida && ciclo.Refeicoes==0,"O tubo avançou em pausa.");
+    ciclo.Alternar();
+    Passar(7);
+    Verificar(ciclo.Comida && ciclo.Agua,"Entrega incompleta.");
+    ciclo.Alternar();
+    Passar(3);
+    Verificar(!ciclo.Comida && ciclo.Agua,"Pingo deveria estar bebendo.");
+    Passar(15);
+    Verificar(!ciclo.Agua && ciclo.Refeicoes==1 && ciclo.Tempo==0,"Falha ao concluir a refeição com o tubo parado.");
+    ciclo.Alternar();
+    Passar(160);
+    Verificar(ciclo.Refeicoes==11,"O ciclo mudou com a taxa de quadros.");
+    Console.WriteLine($"V0 · {fps} FPS · pausa, retomada e 10 refeições em 160 segundos.");
+}
+
+static void Aplicar(string? erro)
+{
+    if (erro != null) throw new InvalidOperationException(erro);
+}
+
+static int Instalar(Fazenda f, Tipo tipo, int casa)
+{
+    Aplicar(f.Instalar(tipo, casa));
+    return f.Em(casa)!.Id;
+}
+
+static Fazenda Reabrir(Fazenda f)
+{
+    var nova = JsonSerializer.Deserialize<Fazenda>(JsonSerializer.Serialize(f))!;
+    Verificar(nova.Valida, "A gravação da fazenda não é válida.");
+    return nova;
+}
+
+foreach (int fps in new[] { 15, 60, 144 })
+{
+    var f = new Fazenda();
+    Verificar(f.Creditos == 45 && f.Em(54)?.Id == 1 && f.Valida, "Partida nova incorreta.");
+    Verificar(f.Remover(1) != null && f.Instalar(Tipo.Estufa, 12) != null, "Abrigo removido ou estufa antecipada.");
+    int bomba = Instalar(f, Tipo.Bomba, 69);
+    Aplicar(f.Mover(1, 0));
+    Aplicar(f.Ligar(bomba, 1));
+    f.Avancar(8);
+    Verificar(f.Agua == 0 && f.Situacao(f.Em(69)!) == "Sem energia", "Produção sem energia.");
+    int painel = Instalar(f, Tipo.Painel, 6);
+    Verificar(f.Instalar(Tipo.Painel, 7) != null && f.Ligar(bomba, painel) != null &&
+        f.Ligar(bomba, 1) != null && f.Mover(painel, 0) != null, "Compra ou ligação inválida.");
+    for (int i = 0; i < 24 * fps; i++)
+    {
+        if (i == fps * 11) Aplicar(f.Mover(bomba, 13));
+        f.Avancar(1d / fps);
+        Verificar(f.Agua == (i + 1) / (4 * fps), "A vazão mudou ao mover ou variar os quadros.");
+    }
+    Verificar(f.Etapa == 1 && f.Liberada(Tipo.Cozinha) && !f.Liberada(Tipo.Oficina), "Liberação incorreta.");
+    f.Avancar(48);
+    Verificar(f.Chuva && f.Agua == 18 && f.Geracao == 0, "Início da chuva.");
+    f.Avancar(20);
+    Verificar(!f.Chuva && f.Agua == 18 && f.Geracao == 4, "Chuva sem bateria.");
+    Aplicar(f.Desligar(bomba, 1));
+    f.Avancar(32);
+    Verificar(f.Situacao(f.Em(13)!) == "Saída cheia" && f.Consumo == 0, "Estoque ilimitado.");
+    int estufa = Instalar(f, Tipo.Estufa, 2);
+    Aplicar(f.Ligar(bomba, 1));
+    Aplicar(f.Ligar(bomba, estufa));
+    Aplicar(f.Alternar(estufa));
+    f.Avancar(.25);
+    Verificar(f.Agua == 19, "Máquina desligada recebeu insumo.");
+    Aplicar(f.Alternar(estufa));
+    Aplicar(f.Priorizar(bomba, estufa));
+    f.Avancar(8);
+    Verificar(f.Agua == 19, "Prioridade ignorada.");
+    Aplicar(f.Priorizar(bomba, estufa));
+    f.Avancar(16);
+    Verificar(f.Agua == 21, "Distribuição desigual entre destinos.");
+    Aplicar(f.Remover(bomba));
+    Verificar(f.Ligacoes.Count == 0 && f.Creditos == 70, "Remoção perdeu créditos ou deixou ligações.");
+}
+
+var fazenda = new Fazenda();
+int Montar(Tipo tipo, int casa) => Instalar(fazenda, tipo, casa);
+void Subir(int id) => Aplicar(fazenda.Melhorar(id));
+void Ligar(int origem, int destino) => Aplicar(fazenda.Ligar(origem, destino));
+
+void Entregar(int etapa)
+{
+    Verificar(fazenda.Etapa == etapa, "Pedido inesperado.");
+    string nome = fazenda.Objetivo;
+    for (int s = 0; s < 300 && fazenda.Etapa == etapa; s++) fazenda.Avancar(1);
+    Console.WriteLine($"V0.8 · {fazenda.Tempo}s · {nome} · {fazenda.Refeicoes} rações, {fazenda.Brinquedos} brinquedos · {fazenda.Creditos} créditos");
+    Verificar(fazenda.Valida && fazenda.Etapa == etapa + 1, $"Pedido travado em {fazenda.Progresso}");
+    if (fazenda.Etapa >= 3 && !fazenda.Concluida)
+    {
+        var estagnada = Reabrir(fazenda);
+        estagnada.Avancar(480);
+        Verificar(estagnada.Etapa == fazenda.Etapa, $"A espera sozinha venceu {fazenda.Objetivo}.");
+        if (fazenda.Etapa == 3)
+            Verificar(estagnada.Refeicoes >= fazenda.Refeicoes + 14 && estagnada.Brinquedos >= fazenda.Brinquedos + 8,
+                "O teste de vazão não atingiu as quantidades totais.");
+    }
+}
+
+int solar = Montar(Tipo.Painel, 2);
+int fonteA = Montar(Tipo.Bomba, 12);
+Ligar(fonteA, 1);
+Entregar(0);
+Verificar(fazenda.Tempo == 24, "Seis águas em 24 segundos.");
+
+Aplicar(fazenda.Desligar(fonteA, 1));
+int hortaA = Montar(Tipo.Estufa, 22);
+int cozinha = Montar(Tipo.Cozinha, 32);
+int bateria = Montar(Tipo.Bateria, 3);
+Ligar(fonteA, hortaA);
+Ligar(hortaA, cozinha);
+Ligar(cozinha, 1);
+fazenda.Avancar(56);
+Verificar(fazenda.Chuva && fazenda.Energia > 0, "Não guardou o excedente.");
+int servidas = fazenda.Refeicoes;
+fazenda.Avancar(20);
+Verificar(fazenda.Refeicoes > servidas, "Reserva não sustentou a cozinha na chuva.");
+Entregar(1);
+
+int oficina = Montar(Tipo.Oficina, 36);
+Ligar(hortaA, oficina);
+Ligar(oficina, 1);
+Entregar(2);
+
+Aplicar(fazenda.Desligar(hortaA, oficina));
+int fonteB = Montar(Tipo.Bomba, 16);
+int hortaB = Montar(Tipo.Estufa, 26);
+Ligar(fonteB, hortaB);
+Ligar(hortaB, oficina);
+Subir(hortaA);
+Subir(hortaB);
+Subir(solar);
+Subir(solar);
+Subir(bateria);
+Entregar(3);
+
+Subir(fonteA);
+Subir(cozinha);
+Entregar(4);
+
+int painelB = Montar(Tipo.Painel, 6);
+Subir(bateria);
+Subir(fonteB);
+Subir(hortaB);
+Subir(oficina);
+Entregar(5);
+
+Subir(hortaA);
+fazenda.Avancar(73.37);
+var retomada = Reabrir(fazenda);
+retomada.Avancar(53);
+fazenda.Avancar(53);
+Verificar(JsonSerializer.Serialize(retomada) == JsonSerializer.Serialize(fazenda), "A produção divergiu após carregar.");
+fazenda = retomada;
+Entregar(6);
+
+Subir(painelB);
+Subir(cozinha);
+Entregar(7);
+
+Subir(fonteB);
+Subir(oficina);
+int hortaC = Montar(Tipo.Estufa, 27);
+Subir(hortaC);
+Ligar(fonteB, hortaC);
+Ligar(hortaC, oficina);
+Subir(painelB);
+Montar(Tipo.Bateria, 7);
+Entregar(8);
+
+Subir(fonteA);
+int hortaD = Montar(Tipo.Estufa, 21);
+Ligar(fonteA, hortaD);
+Ligar(hortaD, cozinha);
+Entregar(9);
+Verificar(fazenda.Concluida && fazenda.Tempo is >= 1200 and <= 1800, "Duração fora de 20 a 30 minutos.");
+int saldo = fazenda.Creditos;
+fazenda.Avancar(100);
+Verificar(fazenda.Creditos == saldo && fazenda.Melhorar(cozinha) != null, "Recompensa repetida ou nível acima de três.");
+Aplicar(fazenda.Remover(cozinha));
+Verificar(fazenda.Creditos == saldo + 75 && Reabrir(fazenda).Concluida, "Perdeu melhorias ou conclusão.");

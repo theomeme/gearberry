@@ -1,12 +1,212 @@
 # Gearberry
 
-Em **Gearberry**, você automatiza uma fazenda para cuidar dos seus pets. Conecte máquinas na grade, ajuste a produção e passeie pela fazenda em primeira pessoa para acompanhar uma fruta do pomar até a tigela do Pingo.
+Em **Gearberry**, você automatiza uma fazenda para cuidar dos **Mochis**, bichinhos com um broto na cabeça. Conecte máquinas na grade, ajuste a produção e passeie pela fazenda em primeira pessoa para ver a ração chegar à tigela do Mochi.
 
 Jogo para um jogador, em desenvolvimento com Godot 4 e C#. Para rodar em outra máquina, instale o [Godot .NET e o SDK .NET](docs/devlogs/devlog-01.md), importe [game/project.godot](game/project.godot) no editor, compile e pressione **F5**.
 
-## Jogar · Casa e pomar · V8
+## Arquitetura e decisões
 
-No Mac deste projeto, abra [Jogar.command](Jogar.command) ou execute `./Jogar.command`. O atalho compila o jogo e abre o editor da fazenda. Para abrir o editor do Godot, use `./Jogar.command --editor`. O C# constrói a fazenda quando a cena [Varanda.tscn](game/Varanda.tscn) roda com F6.
+O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
+
+## V0.14 · Casa no terreno da fazenda
+
+Execute `./Jogar.command` e escolha **Explorar fazenda**. Siga em frente pelo portão e atravesse a [porta verde](docs/v0.14-abrindo.png). À direita, o [arco](docs/v0.14-arco.png) leva aos Mochis. Em frente fica a varanda com vista para a produção. A placa Fazenda indica a [saída](docs/v0.14-saindo.png). Use **B** para construir, **Tab** para esconder os controles e **F3** para medir.
+
+![Chalé do Jardim Solar no terreno](docs/v0.14-entrada.png)
+
+A [casa](docs/v0.14-casa.png) e a [sala dos Mochis](docs/v0.14-mochis.png) compartilham o terreno e a câmera da fazenda. A [comparação com a V0.13](docs/desempenho-v0.14.md) mostra menos chamadas de desenho na travessia e mais nas vistas fixas. Para o devlog, filme a entrada e recue pela mesma porta nas duas versões, com uma máquina ligada ao abrigo.
+
+## V0.13 · Casa e sala dos Mochis em low poly
+
+Execute `./Jogar.command --versao V0.13` e escolha **Explorar fazenda**. Entre pela porta ou pressione **7** para a casa e **6** para os Mochis. **F3** mostra e oculta o painel. Se o macOS interceptar a tecla, use **Fn + F3**. Para repetir no interior antigo, execute `./Jogar.command --versao V0.12` na raiz atual. O atalho instala o painel apenas na cópia local de execução dessa versão.
+
+![Sala dos Mochis com móveis do Furniture Kit](docs/v0.13-mochis.png)
+
+A [cozinha](docs/v0.13-cozinha.png), os móveis, as camas e a decoração usam [26 modelos de Kenney](game/Modelos/Kenney/README.md). Foram mantidos os cinco Mochis, a alimentação, o novelo, a passagem automática e os pedidos. A janela redonda ganhou uma moldura de baixa contagem de polígonos.
+
+No teste de 1280 × 720 no Mac M1, a casa passou de 26,4 para 59,1 FPS e a sala dos Mochis de 24,8 para 59,6 FPS. Veja a [comparação com o método, os tempos de quadro e as capturas](docs/desempenho-v0.13.md). Para o devlog, grave alguns segundos nas vistas 7 e 6 de cada versão com F3 aberto e aguarde 120 quadros antes de comparar.
+
+## V0.12 · Da fazenda à sala dos Mochis
+
+Execute `./Jogar.command --versao V0.12` e escolha **Explorar fazenda**. Atravesse a abertura da cerca e siga o caminho até a [porta verde com a placa Casa](docs/v0.12-fachada.png). Caminhe pelo meio quando as folhas se abrirem. Na sala principal, vire à direita e atravesse o [arco dos Mochis](docs/v0.12-arco.png). Para voltar, passe de novo pelo arco e siga à esquerda até a [porta Fazenda](docs/v0.12-saindo.png). A passagem é automática nos dois sentidos. A varanda continua acessível pelo arco ao lado da janela redonda.
+
+![A casa vista pela porta aberta](docs/v0.12-abrindo.png)
+
+A grade, os pedidos e as gravações da V0.11 continuam disponíveis. **B** alterna com a construção. Os atalhos numéricos são opcionais. Se começar por **Passear pela casa**, sair pela porta verde inicia uma nova fazenda. Escolha **Continuar** no menu para recuperar uma rede salva.
+
+Para o devlog, grave a caminhada desde a cerca até o arco com **Tab** para ocultar os controles. Na volta, mostre o contador de entregas. Para repetir o teste de ida, gravação, retomada e saída, use `./Jogar.command --script "$PWD/testes/solar.gd" --fixed-fps 20 -- "$PWD/.tools/v012" porta`.
+
+## V0.11 · Construir e passear
+
+Para comparar com a V0.11, execute `./Jogar.command --versao V0.11`. O [menu](docs/v0.11-menu.png) alterna as quatro fotos da V0.10 a cada seis segundos. **Jogar demo** inicia uma partida na grade de 10 × 7 atrás da casa. **Explorar fazenda** inicia a mesma proposta a pé na entrada. Use **Continuar** para recuperar a partida salva.
+
+1. Na grade, instale um painel e uma bomba. Selecione a bomba, pressione **L** e clique no abrigo.
+2. Pressione **B** para passear enquanto a água circula. Use **WASD**, mouse, **Shift** para correr e **C** para se abaixar. **Tab** oculta a interface.
+3. Durante o passeio, **1–4** levam à entrada, ao moinho, ao celeiro e ao lago. **5** leva à rede de máquinas, **6** à sala dos Mochis, **7** à casa e **8** à varanda. No exterior, o caminho à direita da casa também chega à grade.
+4. Volte com **B** e use os créditos das entregas para ampliar a rede. **Espaço** pausa a produção e **R** alterna a velocidade. Para salvar, pressione **Esc** e escolha **Salvar**.
+
+![Passeio pela rede em funcionamento](docs/v0.11-passeio.png)
+
+O arquivo `user://partida08.json` é compartilhado com a V0.8. Salvar substitui a partida anterior. A V0.11 acrescenta a posição e o ângulo do passeio. Se uma máquina ocupar o local do jogador durante a edição, ele volta ao acesso da rede.
+
+Para o devlog, grave a [montagem na grade](docs/v0.11-ramais.png), pressione B e Tab e acompanhe [uma entrega a pé](docs/v0.11-maquinas.png). Use 6 para mostrar a tigela.
+
+## V0.10 · Passeio na fazenda
+
+Na cópia anterior, execute `./Jogar.command --versao V0.10` e escolha **Explorar fazenda**. Use **WASD** para andar, **mouse** para olhar, **Shift** para correr e **C** para se abaixar. **Tab** oculta os controles e **Esc** retorna ao menu.
+
+![Vista da entrada](docs/v0.10-entrada.png)
+
+As teclas **1** (entrada), **2** ([moinho](docs/v0.10-moinho.png)), **3** ([celeiro](docs/v0.10-celeiro.png)) e **4** ([lago](docs/v0.10-lago.png)) levam a pontos de partida para continuar a pé. O passeio é externo e separado de **Jogar demo**, que mantém a automação e a gravação da V0.8. Os [modelos gratuitos](game/Modelos/Fazenda.md) estão incluídos.
+
+Para o devlog, grave a entrada na vista 1 do Jardim de verão. Depois, escolha Explorar fazenda, esconda a legenda e atravesse o portão até os Mochis. O teste `./Jogar.command --script "$PWD/testes/passeio.gd"` percorre os quatro trajetos e volta ao menu.
+
+## V0.9 · Jardim de verão
+
+A comparação visual da V0.9 levou à decisão de procurar [assets prontos para os cenários](docs/visao-do-jogo.md#assets-de-cenário) antes de modelar novas peças.
+
+Execute `./Jogar.command --versao V0.9` e escolha **Jardim de verão**. Use **1** para a vista geral, **2** para os Mochis e **3** para a vista aérea. **B** alterna as árvores e pedras do [Nature Kit](game/Modelos/NatureKit.md). **Tab** oculta os controles e **Esc** volta ao menu. A cena é um estudo visual separado, sem construção ou movimentação livre. **Jogar demo** continua abrindo a fazenda da V0.8 e usa a mesma gravação.
+
+![Jardim de verão](docs/v0.9-jardim.png)
+
+Compare a [mesma vista sem o kit](docs/v0.9-sem.png) e o [detalhe dos Mochis](docs/v0.9-pets.png). Para o devlog, grave alguns segundos na vista 1, oculte a legenda e pressione B sem trocar de câmera.
+
+## Demo V0.8 · A fazenda dos Mochis
+
+**No Mac**, execute `./Jogar.command --versao V0.8` para usar os comandos desta seção.
+
+**No Windows x64**, extraia o [pacote completo da V0.8](https://github.com/theomeme/gearberry/releases/download/demos-windows/Gearberry-V0.8-Windows-x64.zip). Abra `Gearberry.exe` na pasta extraída. O pacote inclui o runtime .NET.
+
+Escolha **Jogar demo**. Você começa com um abrigo e 45 créditos numa grade de 10 × 7. A fazenda continua funcionando enquanto você constrói ou visita a casa. Cada pedido concluído rende créditos. A mesma rede segue para o próximo pedido.
+
+![Uma estufa divide os brotos entre a cozinha e a oficina](docs/v0.8-rede.png)
+
+### Primeiras entregas
+
+1. Instale um painel e uma bomba onde quiser. O painel alimenta toda a fazenda.
+2. Selecione a bomba, use **Ligar** e clique no abrigo. Após seis entregas de água, a loja libera a estufa, a cozinha e a bateria.
+3. Ligue outra saída da bomba à estufa. Envie os brotos à cozinha e ligue a cozinha ao abrigo. O visor de cada máquina mostra o estoque e a causa de uma parada.
+4. Ao liberar a oficina, divida os brotos entre ração e brinquedos. Use **Priorizar** para atender uma saída primeiro. Desative a prioridade para voltar ao rodízio.
+5. A partir do quarto pedido, confira as duas linhas do objetivo. Alcance o total do pedido e as quantidades exigidas nos últimos 60 segundos. Se a produção cair, verifique a reserva para a chuva, os estoques e a distribuição de brotos.
+
+| Ação | Comando |
+| --- | --- |
+| Instalar | Escolha na loja ou use **1** painel, **2** bomba, **3** bateria, **4** estufa, **5** cozinha, **6** oficina. Clique no terreno. |
+| Reorganizar | Selecione uma máquina. Use **M** para movê-la com os tubos, **P** para desligá-la ou **U** para melhorá-la. **Delete** devolve o custo e remove os tubos da máquina. |
+| Conectar | Use **L** e clique no destino. Repita para abrir um ramal. Use **Desligar** na lista de saídas para retirar um tubo. O botão direito cancela a ferramenta. |
+| Tempo | **Espaço** pausa a produção enquanto você constrói. **R** alterna entre 1× e 3×. |
+| Observar | **B** alterna entre a grade e o passeio. Use **WASD** para andar, clique para olhar, **1** para a casa, **2** para os Mochis e **3** para a varanda. |
+| Salvar | **Esc** abre o menu. Use **Salvar** e depois **Continuar**. A V0.8 grava em `user://partida08.json` e preserva a gravação da V0.7. |
+
+### Testar a demo atual
+
+A meta de 20 a 30 minutos ainda precisa de [teste com jogadores](docs/playtests/fazenda.md). O [guia do pacote](docs/playtests/LEIA-ME-v08.txt) deixa a estratégia em aberto.
+
+Com o SDK .NET no PATH, execute `dotnet run --project testes` para verificar os pedidos e os limites de produção. No Mac, rode os comandos abaixo na raiz. Eles usam gravações temporárias.
+
+```sh
+./Jogar.command --script "$PWD/testes/solar.gd" --fixed-fps 10 -- "$PWD/.tools/v011/capturas"
+./Jogar.command --headless --script "$PWD/testes/solar.gd" --fixed-fps 10 -- "$PWD/.tools/v011/campanha" campanha
+```
+
+O primeiro teste usa os botões da loja, move uma bomba, prioriza um ramal, recarrega a partida e confere a refeição na tigela. O segundo percorre os dez pedidos. As [receitas e os pedidos](game/Lar/Energia.cs), a [interface](game/Lar/DemoSolar.cs) e o [quintal 3D](game/Lar/QuintalSolar.cs) compartilham o estado da fazenda.
+
+## Demo anterior · V0.7
+
+Execute `./Jogar.command --versao V0.7` ou use o [pacote para Windows](https://github.com/theomeme/gearberry/releases/download/demos-windows/Gearberry-V0.7-Windows-x64.zip). A [montagem solar](docs/v0.7-grade.png) tem dois desafios com chuva. Veja o [roteiro original](docs/playtests/primeira-luz.md).
+
+## Passeio livre · Jardim Solar · V0.6
+
+A V0.8 preserva o passeio em **Passear pela casa**. Os nomes em inglês abaixo são os da versão arquivada, disponível com `./Jogar.command --versao V0.6`.
+
+Abra [Jogar.command](Jogar.command) no Mac ou execute `./Jogar.command`. Na primeira execução, o Godot importa a janela redonda, o banco, a bancada da cozinha e os cinco Mochis. Você só precisa do Blender para editar os modelos. A casa e a sala dos pets formam um espaço contínuo. A varanda é o limite do passeio. A instalação de comida e água é fixa e começa a funcionar ao entrar na partida.
+
+![Menu inicial com o Mochi branco no tapete e o preto no nicho](docs/v0.6-inicio.png)
+
+Escolha **New Game** para começar na casa ou **Continue** para retomar a última gravação. Use o mouse ou as setas e **Enter**. Sem uma gravação válida, **Continue** fica desativado.
+
+Pressione **Esc** para abrir o [menu de pausa](docs/v0.4-pausa.png). **Resume** ou **Esc** retoma a partida. **Save** grava em `user://partida.json`. Há uma única gravação manual. Ao salvar pela primeira vez em uma partida nova, confirme se quiser substituir a anterior. **Quit to Menu** volta à tela inicial. **Quit to Desktop** fecha o jogo. Ambas as opções pedem confirmação se houver progresso sem salvar.
+
+Nos dois menus, [Settings](docs/v0.4-ajustes.png) ajusta o volume geral e a sensibilidade do mouse. **Back** ou **Esc** guarda os ajustes em `user://preferencias.cfg`.
+
+Para o devlog, compare a entrada direta da V0.3 com a abertura da V0.4. Na sala dos pets, lance o novelo e pause no meio do salto. Use **Save**, **Quit to Menu** e **Continue** para mostrar a retomada.
+
+![Banco de carvalho sob a janela do pomar](docs/v0.3-banco.png)
+
+Caminhe até o centro do tapete e vire à direita para entrar na sala dos pets. Para acompanhar uma entrega, observe o tubo do lado de fora pela janela redonda e pressione **2** quando a comida passar pela porta. O Mochi branco come e bebe. O amarelo persegue o novelo. O azul observa do banco e o preto acompanha a sala do nicho ao lado do cinza, que dorme.
+
+![Os cinco Mochis vistos da entrada da sala](docs/v0.6-sala.png)
+
+| Controle | Ação nos interiores |
+| --- | --- |
+| WASD e Shift | Caminhar e correr |
+| Clique e mouse, ou setas | Olhar ao redor |
+| Esc | Pausar e liberar o cursor ou voltar ao jogo |
+| 1 / 2 / 3 | Ir para a casa, a sala dos pets ou a varanda |
+| C | Abaixar ou levantar a câmera |
+| E | Pausar ou retomar o tubo. Uma refeição já entregue continua disponível |
+| F | Lançar o novelo para o Mochi amarelo. Espere o Mochi chegar antes de lançar de novo |
+| Tab | Ocultar ou mostrar a interface |
+
+Para o devlog, grave cinco segundos com **1** e **Tab** na [V0.2](docs/v0.2-banco.png) e repita na [V0.3](docs/v0.3-banco.png). Caminhe até o banco, abaixe a câmera com **C** e passe do [bordado](docs/v0.3-bordado.png) para as [franjas](docs/v0.3-manta.png).
+
+### Mochis · V0.6
+
+![Modelos do Godot sob a mesma luz, do branco ao preto](docs/v0.6-mochis.png)
+
+Para o devlog, compare a [V0.5](docs/v0.5-sala.png) com a [V0.6](docs/v0.6-sala.png). Em cada versão, escolha **New Game**, pressione **2** e **Tab** e grave alguns segundos. Lance o novelo com **F**. Aproxime-se das tigelas e use **C** para ver o [Mochi branco de perto](docs/v0.6-jogador.png).
+
+1. Abra [Mochis.blend](modelagem/Mochis.blend). Cada cor tem uma coleção. Para experimentar, altere a cor base do material **Tangerina** nas bochechas e salve.
+2. Preserve os nomes, a hierarquia e os pivôs das peças. O [código de animação](game/Lar/Pet.cs) move corpo, broto, orelhas, braços e pés a partir desses pontos.
+3. Execute [ExportarMochis.command](modelagem/ExportarMochis.command) para atualizar [Mochis.glb](game/Modelos/Mochis.glb). Abra [Jogar.command](Jogar.command) para ver o resultado. O [gerador](modelagem/mochis.py) serve para recriar a fonte em outro arquivo.
+
+Para conferir a escala e as rotinas, execute `./Jogar.command --script "$PWD/testes/mochis.gd" --fixed-fps 15`. Para comparar as cinco cores sob a mesma luz, use `./Jogar.command --script "$PWD/testes/paleta.gd" --fixed-fps 15`. As capturas ficam em `.tools/mochis/`.
+
+### Bancada da cozinha · V0.5
+
+![Armários pintados e pia de cerâmica à esquerda da janela](docs/v0.5-cozinha.png)
+
+Em **New Game**, caminhe até o tapete e vire à esquerda. Para o devlog, grave a aproximação da pia na [V0.4](docs/v0.4-cozinha.png) e repita na [V0.5](docs/v0.5-cozinha.png). Feche com um detalhe da [torneira e do ralo](docs/v0.5-pia.png).
+
+1. Abra [Cozinha.blend](modelagem/Cozinha.blend). A bancada, os armários, as gavetas, a cuba, a torneira e os acessórios têm coleções próprias. O fogão e a chaleira continuam na cena do Godot.
+2. Para testar, selecione uma frente **Gaveta** e mova em **G**, **Y**, **-0.15**, **Enter**. O puxador e a caixa acompanham a frente. Salve com **Cmd + S**.
+3. Execute [ExportarCozinha.command](modelagem/ExportarCozinha.command) para atualizar [Cozinha.glb](game/Modelos/Cozinha.glb). Abra [Jogar.command](Jogar.command) para ver a mudança.
+
+Para repetir o teste, execute `./Jogar.command --script "$PWD/testes/cozinha.gd" --fixed-fps 15`. As capturas ficam em `.tools/cozinha/`. Os geradores do banco e da cozinha compartilham [marcenaria.py](modelagem/marcenaria.py).
+
+### Editar o banco no Mac
+
+1. Abra [Banco.blend](modelagem/Banco.blend). As coleções separam a caixa, as duas gavetas, o estofado e a manta. Os mapas de cor e relevo estão no arquivo.
+2. Para um teste, selecione o objeto **Almofada bordada** e use **G**, **X** para movê-lo um pouco para a direita. O verso e a costura acompanham a frente. Salve com **Cmd + S**.
+3. Execute [ExportarBanco.command](modelagem/ExportarBanco.command) e abra [Jogar.command](Jogar.command). O Godot atualiza [Banco.glb](game/Modelos/Banco.glb) na casa. A V0.3 arquivada preserva a posição original.
+
+O [gerador do banco](modelagem/banco.py) cria uma nova fonte a partir dos acabamentos de Janela.blend. Para experimentar, use o comando de geração da janela abaixo com `modelagem/banco.py` e um nome de saída novo. Para exportar edições manuais, use apenas o atalho do passo 3.
+
+Para testar a escala, o encaixe e os materiais, execute `./Jogar.command --script "$PWD/testes/banco.gd" --fixed-fps 15`. Confira as cinco vistas em `.tools/banco/`.
+
+### Editar a janela no Mac
+
+1. Abra [Janela.blend](modelagem/Janela.blend) no Blender. A coleção Caixilho contém o batente e a vidraça. Cozinha e Varanda separam os dois lados da moldura.
+2. Edite uma peça e salve com **Cmd + S**. Para testar, altere a cor do material Esmalte de maçã. Mantenha o centro da janela na origem, em metros.
+3. Execute [Exportar.command](modelagem/Exportar.command). O atalho lê a última versão salva e atualiza [Janela.glb](game/Modelos/Janela.glb).
+4. Volte a abrir `./Jogar.command` na raiz do projeto. A cópia arquivada conserva o visual original.
+
+O arquivo Blender já contém os mapas de cor e relevo. Para recriar o modelo inicial em outro arquivo, execute `/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python modelagem/janela.py -- "$PWD/.tools/Estudo.blend"`. O gerador recusa sobrescrever um arquivo existente.
+
+Para conferir a importação, execute `./Jogar.command --script "$PWD/testes/janela.gd" --fixed-fps 15`. O teste verifica as dimensões da moldura, o centro do conjunto e os materiais. Ele salva as três vistas em `.tools/janela/`.
+
+### Comparar as versões
+
+| Ambiente | V0 | V0.1 |
+| --- | --- | --- |
+| Casa | [Janela e bancada](docs/v0-casa.png) | [Luz sobre as tábuas](docs/v0.1-casa.png) |
+| Sala dos pets | [Tigelas na entrada](docs/v0-pets.png) | [Entrega à esquerda do tapete](docs/v0.1-pets.png) |
+
+Use `./Jogar.command --editor` para abrir o Godot. [Jogo.tscn](game/Lar/Jogo.tscn) é a cena inicial e inclui [Casa.tscn](game/Lar/Casa.tscn). O C# cria os ambientes quando o jogo roda. O estudo não lê nem altera as montagens salvas da V8.
+
+## Protótipos anteriores · Casa e pomar · V8
+
+Para construir na grade, execute `./Jogar.command --versao V8` ou rode [Varanda.tscn](game/Varanda.tscn) com **F6** no editor. Os controles a seguir são dos protótipos originais.
 
 Na primeira abertura, as duas linhas já chegam à varanda. Pressione **E** para iniciar, **C** para passear e **V** para ver a entrega pela janela. **R** acelera a simulação. Para entrar na casa a pé, use **WASD** e siga a trilha até a porta. Clique para olhar ao redor e use **Tab** para ocultar a interface.
 
@@ -17,9 +217,9 @@ Na primeira abertura, as duas linhas já chegam à varanda. Pressione **E** para
 | Comida | Árvore → coletor → depósito → processador → tigela | Duas frutas rendem uma porção. Use esteiras ou tubos. |
 | Água | Poço → caixa d’água → tigela | A caixa guarda quatro doses. A água circula apenas em tubos com aros azuis. |
 
-O Pingo consome uma porção e uma dose de água por refeição. As tigelas guardam até duas unidades de cada recurso. Para testar a espera, volte à grade com **B**, clique com o botão direito no tubo azul entre a caixa e a varanda e inicie com **E**. Observe a comida acumulada. Use **B**, **Z** e **E** para comparar com a linha completa. Cada edição reinicia a simulação.
+O Mochi consome uma porção e uma dose de água por refeição. As tigelas guardam até duas unidades de cada recurso. Para testar a espera, volte à grade com **B**, clique com o botão direito no tubo azul entre a caixa e a varanda e inicie com **E**. Observe a comida acumulada. Use **B**, **Z** e **E** para comparar com a linha completa. Cada edição reinicia a simulação.
 
-![Pingo e as duas tigelas vistos da janela da casa](docs/casa-janela.png)
+![Mochi e as duas tigelas vistos da janela da casa](docs/casa-janela.png)
 
 **X** limpa o quintal e preserva a casa, a tigela da varanda e as árvores nativas. Pode ligar qualquer uma das três ao coletor. Depois da coleta, maçãs, peras e laranjas compartilham o mesmo estoque e a mesma receita. Instale as máquinas do lado de fora, mova com **M** ou arrastando e conecte com **T** para tubos ou **F** para esteiras. **G** recupera o exemplo. **S** salva e **H** percorre as montagens. Iniciar também salva a planta em `user://montagens/V8`. A última planta gravada volta ao abrir o jogo.
 
@@ -70,7 +270,7 @@ O painel calcula o limite teórico pelas conexões e capacidades. Compare esse v
 
 A proporção é opcional. Cada conexão admite um desvio e uma altura. As rotas contornam os trajetos existentes, sem cruzamentos. As mudas adicionais são gratuitas neste experimento.
 
-## Pomar do Pingo · V6
+## Pomar do Mochi · V6
 
 Pressione **6** para abrir a versão anterior.
 
@@ -78,15 +278,15 @@ Pressione **6** para abrir a versão anterior.
 
 **Primeira partida.** Três das quatro conexões já estão prontas. Clique no **Processador (4)**, depois no **Alimentador (5)** e pressione **E**. A câmera continua de cima durante a produção. Use **C** para passear em primeira pessoa e **B** para voltar à edição na grade.
 
-**Macieira → Coletor automático → Depósito → Processador → Alimentador → Pingo**
+**Macieira → Coletor automático → Depósito → Processador → Alimentador → Mochi**
 
-A macieira fornece seis maçãs. O coletor envia uma de cada vez ao depósito, que guarda até três. O processador consome duas maçãs para produzir uma porção. Cada ligação carrega um item e espera quando o destino está cheio. O Pingo come uma porção de cada vez até completar três. Acompanhe os contadores de [uma rodada em andamento](docs/pomar-producao.png).
+A macieira fornece seis maçãs. O coletor envia uma de cada vez ao depósito, que guarda até três. O processador consome duas maçãs para produzir uma porção. Cada ligação carrega um item e espera quando o destino está cheio. O Mochi come uma porção de cada vez até completar três. Acompanhe os contadores de [uma rodada em andamento](docs/pomar-producao.png).
 
 ### Construir na grade
 
 | Controle | Ação |
 | --- | --- |
-| Arrastar até uma casa livre | Mover a máquina e recalcular as conexões. A tigela precisa de uma casa livre atrás dela para o Pingo |
+| Arrastar até uma casa livre | Mover a máquina e recalcular as conexões. A tigela precisa de uma casa livre atrás dela para o Mochi |
 | M | Mover com dois cliques, primeiro na máquina e depois na casa de destino |
 | F / T | Escolher esteira ou tubo. Clique nas duas máquinas consecutivas ou arraste de uma até a outra |
 | Clique numa casa livre entre os dois cliques | Marcar um desvio opcional. Clique de novo na mesma casa para desmarcar |
@@ -96,15 +296,15 @@ A macieira fornece seis maçãs. O coletor envia uma de cada vez ao depósito, q
 | X / A | Limpar as conexões ou completar as que faltam com o transporte escolhido |
 | E / H | Salvar e iniciar a linha completa ou percorrer as montagens salvas da V6 |
 
-A grade tem 11 × 6 casas. A ordem das cinco estações é fixa. Cada ligação aceita um desvio e uma altura de tubo (0,95 m, 1,55 m ou 2,55 m). A rota contorna máquinas, o lugar do Pingo e outros trajetos. Nesta versão, duas linhas não podem ocupar a mesma casa, mesmo em alturas diferentes.
+A grade tem 11 × 6 casas. A ordem das cinco estações é fixa. Cada ligação aceita um desvio e uma altura de tubo (0,95 m, 1,55 m ou 2,55 m). A rota contorna máquinas, o lugar do Mochi e outros trajetos. Nesta versão, duas linhas não podem ocupar a mesma casa, mesmo em alturas diferentes.
 
 ### Durante a produção
 
-**E** ou **Espaço** pausa e retoma. **F** chama o Pingo, **Tab** oculta o painel e **R** recomeça. Em primeira pessoa, use **WASD**, clique para olhar e aperte **Esc** para soltar o mouse. **C** volta à vista de cima. **B** encerra a rodada para editar, mantendo a montagem. A próxima produção começa do zero.
+**E** ou **Espaço** pausa e retoma. **F** chama o Mochi, **Tab** oculta o painel e **R** recomeça. Em primeira pessoa, use **WASD**, clique para olhar e aperte **Esc** para soltar o mouse. **C** volta à vista de cima. **B** encerra a rodada para editar, mantendo a montagem. A próxima produção começa do zero.
 
 A V6 reabre a última montagem iniciada. O histórico em `user://montagens/V6` guarda posições, transportes, alturas e desvios. Rascunhos e o progresso da rodada ficam fora do histórico.
 
-## Versões anteriores · Lanche do Pingo
+## Versões anteriores · Lanche do Mochi
 
 Use as teclas **1 a 8** para comparar os modos. Para executar o código arquivado de cada marco, consulte [Versões para comparação](versoes/README.md).
 
@@ -113,8 +313,8 @@ Use as teclas **1 a 8** para comparar os modos. Para executar o código arquivad
 A **V5** abre em primeira pessoa. Na primeira partida, você escolhe onde instalar um depósito de maçãs e um alimentador na grade de 8 × 7 casas da varanda e do gramado.
 
 1. **Depósito.** Aponte para o chão ou use as setas. **R** gira a saída amarela em 90°. Clique no ponto desejado ou pressione **E** para confirmar.
-2. **Alimentador.** Escolha o lugar da tigela. O espaço amarelo atrás dela fica para o Pingo. Vermelho indica que falta espaço. **Z** volta ao depósito.
-3. **[Tubos](docs/varanda-conexoes.png).** Clique nos sinais **+** verdes a partir da saída. Use **Q** e **R** para escolher a altura de cada trecho. A descida até a tigela é automática. Quando conectar, pressione **E** para salvar e alimentar o Pingo com três maçãs.
+2. **Alimentador.** Escolha o lugar da tigela. O espaço amarelo atrás dela fica para o Mochi. Vermelho indica que falta espaço. **Z** volta ao depósito.
+3. **[Tubos](docs/varanda-conexoes.png).** Clique nos sinais **+** verdes a partir da saída. Use **Q** e **R** para escolher a altura de cada trecho. A descida até a tigela é automática. Quando conectar, pressione **E** para salvar e alimentar o Mochi com três maçãs.
 
 **Primeiro teste pelo teclado.** Na primeira abertura, sem mover o mouse, pressione **E E** para aceitar as duas posições sugeridas. Depois use **→ R → R → Q Q → E**. O tubo passa por 1,40 m, 2,40 m e 3,40 m antes de voltar a 1,40 m.
 
@@ -133,7 +333,7 @@ A **V5** abre em primeira pessoa. Na primeira partida, você escolhe onde instal
 | H | Alternar entre as montagens testadas da versão atual e o rascunho |
 | Esc | Descartar a edição e voltar à rodada anterior. Na abertura, voltar à V2 |
 
-Na V3 e na V4, a saída do depósito e a tigela são fixas. Na V5, o depósito ocupa uma casa e a saída ocupa uma casa vizinha. A mesma coluna não pode ser ocupada duas vezes, mesmo em níveis diferentes. A coluna do Pingo fica reservada.
+Na V3 e na V4, a saída do depósito e a tigela são fixas. Na V5, o depósito ocupa uma casa e a saída ocupa uma casa vizinha. A mesma coluna não pode ser ocupada duas vezes, mesmo em níveis diferentes. A coluna do Mochi fica reservada.
 
 ### Comparar versões
 
@@ -156,16 +356,26 @@ Para executar o código arquivado de outro marco, consulte [Versões para compar
 | B | Editar a montagem da versão atual. Nas versões fixas, abrir a V5 |
 | M | Reposicionar as máquinas da V5 |
 | V | Percorrer as versões. Se faltar um trajeto, abrir a montagem |
-| F | Chamar o Pingo para a tigela |
+| F | Chamar o Mochi para a tigela |
 | G | Na V1, alternar entre vidro, madeira e vão aberto |
 | Tab | Ocultar ou mostrar o painel |
 | R | Reiniciar a rodada e a câmera, mantendo a versão e o piso escolhidos |
 
-A tigela aceita uma maçã por vez. Na V2 e na V3, contorne os tubos para caminhar até o outro lado. Na V1, a cobertura é apenas visual e o jogador pode andar sobre o vão. O nome Pingo e a meta de três maçãs são provisórios.
+A tigela aceita uma maçã por vez. Na V2 e na V3, contorne os tubos para caminhar até o outro lado. Na V1, a cobertura é apenas visual e o jogador pode andar sobre o vão. O nome Mochi e a meta de três maçãs são provisórios.
 
 ## Onde paramos
 
-**Direção da V8.** A casa é o ponto de observação das duas linhas do quintal. A automação continua sendo a mecânica principal. Ao montar o sistema, o jogador pode escolher um trajeto que deixe a fazenda bonita de observar e facilite acompanhar cada entrega.
+**Fazenda contínua.** A V0.8 substitui a montagem solar por pedidos que exigem controlar a produção e expandir a rede. O teste automatizado no Godot concluiu os dez pedidos. A duração com jogadores e a execução no Windows continuam pendentes.
+
+**Teste de jogabilidade anterior.** A V0.7 usa máquinas low poly para testar a montagem e o [efeito da luz sobre o Mochi](docs/v0.7-luz.png). A exportação para Windows x64 foi gerada no Mac. A execução em Windows e o teste com amigos continuam pendentes.
+
+**Pré-produção anterior.** A V0.6 traz os [cinco Mochis](docs/v0.6-mochis.png) para a sala dos pets. A V0.5 integra a [bancada da cozinha](docs/v0.5-conjunto.png) à casa. A V0.4 acrescenta os menus, as preferências e a gravação manual do passeio. A V0.3 acrescenta o banco à [janela da V0.2](docs/v0.2-janela.png). O [conjunto na casa](docs/v0.3-conjunto.png) permite avaliar a leitura dos tecidos e da madeira em primeira pessoa. Falta avaliar a escala da casa e a leitura do tubo com quem joga. O [Jardim Solar em primeira pessoa](docs/arte-conceitual/04-jardim-solar-primeira-pessoa.png) é a referência visual preferida até aqui. Os estudos da fazenda expandida exploram o [passeio em primeira pessoa](docs/arte-conceitual/05-jardim-solar-fazenda-expandida.png) e a [construção em terceira pessoa](docs/arte-conceitual/06-jardim-solar-modo-construcao.png). A [galeria](docs/arte-conceitual/README.md) registra a evolução do estudo. O [comparador local](docs/arte-conceitual/comparar.html) preserva as três propostas iniciais nas teclas **1**, **2** e **3**.
+
+Entre os interiores, o [espaço dos pets](docs/arte-conceitual/09-jardim-solar-espaco-dos-pets.png) é a referência preferida. Da [sala de controle](docs/arte-conceitual/08-jardim-solar-sala-de-controle.png), manter a janela panorâmica e repensar as telas e o monitoramento. A [cozinha com oficina](docs/arte-conceitual/07-jardim-solar-interior.png) segue em estudo.
+
+O estudo de [máquinas](docs/referencias/README.md#máquinas) inclui um [visor de produção e eficiência](docs/visao-do-jogo.md#visor-das-máquinas) e a possibilidade de usar [carcaças translúcidas](docs/visao-do-jogo.md#carcaças-translúcidas) para observar os mecanismos internos.
+
+**Prototipagem concluída na V8.** A automação é a mecânica principal. O jogador monta as linhas na grade e passeia em primeira pessoa para acompanhar as entregas aos pets. As [oito versões](versoes/README.md) ficam disponíveis para comparação. A [visão do jogo](docs/visao-do-jogo.md#encerramento-da-prototipagem) registra as decisões e as questões em aberto.
 
 **Devlog 00 · Preparar o ambiente.** As oito versões do protótipo já rodam no Mac. O roteiro de aprendizado continua disponível para refazer o experimento em etapas.
 
@@ -183,9 +393,31 @@ A tigela aceita uma maçã por vez. Na V2 e na V3, contorne os tubos para caminh
 - [x] Testar a V8 com as duas linhas, falta de cada recurso, entrada da casa, vista pela janela e histórico separado.
 - [ ] Experimentar a edição de um script no Emacs e gravar a mudança no jogo.
 
-**Próximo experimento · Devlog 01.** Na V2, use **Tab** para tirar o painel e **R** para voltar à câmera inicial. Grave uma entrega com **E**. Troque de versão com **V**, reinicie e grave a mesma entrega. Em qual delas dá para acompanhar a fruta e ver o Pingo sem mover a câmera? Na V1, use **G** para comparar as três coberturas do roteiro original.
+**Comparação para o Devlog 01.** Na V2, use **Tab** para tirar o painel e **R** para voltar à câmera inicial. Grave uma entrega com **E**. Troque de versão com **V**, reinicie e grave a mesma entrega. Em qual delas dá para acompanhar a fruta e ver o Mochi sem mover a câmera? Na V1, use **G** para comparar as três coberturas do roteiro original.
 
 ## Código e testes
+
+Na V0.4, [Menu.cs](game/Lar/Menu.cs) pausa a árvore de cenas e continua recebendo comandos. [Partida.cs](game/Lar/Partida.cs) guarda a câmera, o painel, o ciclo de alimentação e as animações dos pets. Para testar os menus com uma gravação temporária e gerar capturas, execute na raiz.
+
+```sh
+./Jogar.command --script "$PWD/testes/menus.gd" --fixed-fps 15 -- "$PWD/.tools/menus"
+```
+
+Para incluir uma refeição completa no teste, execute `./Jogar.command --headless --script "$PWD/testes/menus.gd" --fixed-fps 15`.
+
+[Mobiliario.cs](game/Lar/Mobiliario.cs) posiciona o banco sob a janela que [Ambientes.cs](game/Lar/Ambientes.cs) instala na parede. O [exportador](modelagem/exportar.py) lê a última versão salva do modelo escolhido no Blender e gera o GLB para o Godot .NET local.
+
+Na V0.1, [Oficina.cs](game/Lar/Oficina.cs) compartilha materiais por identificador. O [shader de acabamento](game/Lar/Acabamento.gdshader) calcula a textura e o relevo em cada superfície. Os shaders de [vidro](game/Lar/Vidro.gdshader) e [folhagem](game/Lar/Folhas.gdshader) tratam a transparência e as sombras. A iluminação indireta usa o que a câmera vê na tela.
+
+Para repetir o passeio de teste no Mac, execute na raiz do projeto.
+
+```sh
+./Jogar.command --script "$PWD/testes/interiores.gd" --fixed-fps 15 -- "$PWD/.tools/interiores"
+```
+
+O roteiro abre as duas salas, atravessa a varanda e verifica a passagem, a parede e a altura da câmera. Veja as capturas em `.tools/interiores/`. A taxa fixa controla o tempo da simulação durante o teste.
+
+Na V0, [Casa.cs](game/Lar/Casa.cs) recebe os comandos e controla a câmera. [Ambientes.cs](game/Lar/Ambientes.cs) e [Mobiliario.cs](game/Lar/Mobiliario.cs) constroem o espaço. [Rotina.cs](game/Lar/Rotina.cs) controla o tempo da entrega e o consumo. [SalaDosPets.cs](game/Lar/SalaDosPets.cs) posiciona a comida no tubo e coordena as animações. A pausa e a retomada foram testadas a 30, 60 e 120 FPS simulados. Em cada taxa, o ciclo contínuo completou dez refeições em 160 segundos.
 
 Na V8, [CasaRural.cs](game/CasaRural.cs) constrói a casa e limita a caminhada junto às paredes. A área reservada na grade fica em `Rede.AreaCasa`. [Fluxo.cs](game/Fluxo.cs) separa as reservas de comida e água na tigela. No exemplo, os testes registraram 13 refeições em 120 segundos simulados a 15, 60 e 144 FPS, sem perda ou duplicação de água.
 
@@ -195,11 +427,11 @@ Na V6, [Linha.cs](game/Linha.cs) separa a planta da simulação. A busca em larg
 
 Os testes da V6 contam maçãs em trânsito, em estoque, em preparo e já transformadas, quadro a quadro a 15, 60 e 144 FPS. Também verificam ocupação da grade, desvios e gravação da planta.
 
-Na V5, [PainelMaquinas.cs](game/PainelMaquinas.cs) projeta o cursor no chão e escolhe a casa mais próxima. O tipo `Instalacao` define a saída, o destino e o espaço do Pingo.
+Na V5, [PainelMaquinas.cs](game/PainelMaquinas.cs) projeta o cursor no chão e escolhe a casa mais próxima. O tipo `Instalacao` define a saída, o destino e o espaço do Mochi.
 
 Para entender a montagem, comece por [Montagem.cs](game/Montagem.cs). A regra de encaixe depende somente dos pontos da grade. [CaminhoTubo.cs](game/CaminhoTubo.cs) converte esses pontos em retas e curvas de 90 graus no mundo 3D. A distância de cada trecho determina quanto tempo a fruta leva para percorrê-lo.
 
-Para entender a alimentação, comece por [Lanche.cs](game/Lanche.cs). A cada quadro, [Varanda.cs](game/Varanda.cs) passa o tempo decorrido a `Avancar`. [Alimentador.cs](game/Alimentador.cs) aplica o resultado ao percurso escolhido. [Tubo.cs](game/Tubo.cs) usa a mesma curva para construir o vidro e guiar as maçãs. [Esteira.cs](game/Esteira.cs) mantém o caminho sob o piso. [Pingo.cs](game/Pingo.cs) anima o pet em todas as versões.
+Para entender a alimentação, comece por [Lanche.cs](game/Lanche.cs). A cada quadro, [Varanda.cs](game/Varanda.cs) passa o tempo decorrido a `Avancar`. [Alimentador.cs](game/Alimentador.cs) aplica o resultado ao percurso escolhido. [Tubo.cs](game/Tubo.cs) usa a mesma curva para construir o vidro e guiar as maçãs. [Esteira.cs](game/Esteira.cs) mantém o caminho sob o piso. [O script de animação](game/Pingo.cs) anima o pet em todas as versões.
 
 Na raiz do projeto, rode `.tools/dotnet/dotnet run --project testes` para testar as regras sem abrir o Godot. O teste cobre também as posições das máquinas, a rotação da saída, as alturas e a recuperação das montagens. Ele simula passos de tempo de 15, 30, 60, 120 e 144 FPS e verifica se três maçãs chegam e são consumidas sem perdas ou duplicação. Também verifica os encaixes inválidos, desfazer e refazer, a velocidade em percursos mais longos e a pausa do motor durante o transporte e a entrega.
 
@@ -213,7 +445,7 @@ Em outra máquina, instale Godot 4.8 .NET e SDK .NET 10 seguindo o [roteiro de a
 
 ## Referências visuais
 
-As imagens de estudo ficam em `docs/referencias/` apenas na máquina de desenvolvimento.
+Cole os links no [caderno de referências](docs/referencias/README.md). As capturas de estudo em PNG ficam em `docs/referencias/` apenas na máquina de desenvolvimento.
 
 | Imagem | O que observar |
 | --- | --- |
