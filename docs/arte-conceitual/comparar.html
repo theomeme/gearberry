@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gearberry · O pomar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102421;color:#fff7de;font:16px/1.4 system-ui,sans-serif}
+main{width:min(95%,1540px,calc((100svh - 185px)*16/9));min-width:min(95%,780px);margin:0 auto;padding:18px 0}
+header,nav,footer,button{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between;flex-wrap:wrap}
+h1{font: bold 29px Georgia,serif;letter-spacing:-1px;margin:0}
+header span,footer a{color:#b5d3c6;font-size:13px;letter-spacing:.04em}
+nav{margin:16px 0 12px}
+button{background:#1b3932;color:#ebf6ec;font:600 15px system-ui;border:1px solid #36554c;border-radius:12px;flex:1;padding:10px 14px;cursor:pointer}
+button:hover{border-color:#f7bf65}
+button[aria-pressed=true]{color:#172d25;background:#ffcc78}
+button b{border:1px solid currentColor;border-radius:6px;font-size:12px;padding:2px 5px}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#artes{aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:15px;background:#1a332d}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;visibility:hidden}
+img.ativa{visibility:visible}
+footer{margin-top:11px}
+p{margin:0;font-size:15px}
+@media(max-width:680px){button{font-size:12px;flex-direction:column;padding:7px 1px;gap:5px}nav{gap:5px}header span{font-size:11px}p{font-size:14px}}
+</style>
+<main>
+<header><h1>Gearberry</h1><span>O POMAR &nbsp; / &nbsp; ESTUDO 01</span></header>
+<nav aria-label="Escolher arte com clique ou teclas 1 a 3">
+<button type="button" aria-pressed="false"><b>1</b> Oficina de Cobre</button>
+<button type="button" aria-pressed="true"><b>2</b> Pomar de Âmbar</button>
+<button type="button" aria-pressed="false"><b>3</b> Jardim Solar</button>
+</nav>
+<div id="artes">
+<img src="01-oficina-de-cobre.png" alt="Coletor de madeira e prensa com engrenagens de latão diante da varanda do Pingo.">
+<img class="ativa" src="02-pomar-de-ambar-v2.png" alt="Coletor sobre esteiras, processador de cúpula âmbar e Pingo junto às tigelas na varanda.">
+<img src="03-jardim-solar.png" alt="Coletor robótico e processador com espiral coral junto à casa de telhado vivo.">
+</div>
+<footer><p aria-live="polite"></p><a href="02-pomar-de-ambar-v2.png">Abrir PNG ↗</a></footer>
+</main>
+<script>
+const notas=[
+'Madeira, cobre e engrenagens expostas repetem os materiais da casa nas máquinas.',
+'A cúpula âmbar destaca as pás. O verde das máquinas reaparece no telhado da casa.',
+'O vidro azulado deixa a espiral coral em destaque. A vegetação sobe até o telhado solar.'
+];
+const botoes=[...document.querySelectorAll('button')], artes=[...document.images];
+function mostrar(indice){
+  botoes.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===indice));
+    artes[i].classList.toggle('ativa',i===indice);
+  });
+  document.querySelector('p').textContent=notas[indice];
+  document.querySelector('footer a').href=artes[indice].src;
+}
+botoes.forEach((b,i)=>b.addEventListener('click',()=>mostrar(i)));
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if(/^[123]$/.test(e.key))mostrar(Number(e.key)-1);
+});
+mostrar(1);
+</script>
+</html>
