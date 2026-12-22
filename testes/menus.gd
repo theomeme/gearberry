@@ -56,6 +56,8 @@ func abrir():
     jogo.get_node("Menu").Pasta = pasta
     root.add_child(jogo)
     await esperar(8)
+    if DisplayServer.get_name() != "headless":
+        conferir(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Menu inicial capturou o cursor")
 
 func iniciar():
     root.size = Vector2i(1280, 720)
@@ -67,6 +69,24 @@ func iniciar():
     await abrir()
     conferir(paused and botao("Continuar").disabled, "Continue deve iniciar desabilitado")
     await foto("inicio")
+    if DisplayServer.get_name() != "headless":
+        await clicar("Explorar fazenda")
+        conferir(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "Passeio sem controle da câmera")
+        tecla(KEY_B)
+        await esperar()
+        conferir(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Grade capturou o cursor")
+        tecla(KEY_ESCAPE)
+        await esperar()
+        await clicar("Retomar")
+        conferir(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Retomar a grade capturou o cursor")
+        tecla(KEY_B)
+        await esperar()
+        conferir(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "Volta ao passeio sem captura")
+        tecla(KEY_ESCAPE)
+        await esperar()
+        await clicar("Voltar ao menu")
+        await clicar("Voltar ao menu")
+        conferir(paused and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Retorno ao menu capturou o cursor")
     await clicar("Ajustes")
     var barras = jogo.find_children("*", "HSlider", true, false)
     barras[0].grab_focus()

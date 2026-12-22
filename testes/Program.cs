@@ -474,3 +474,69 @@ fazenda.Avancar(100);
 Verificar(fazenda.Creditos == saldo && fazenda.Melhorar(cozinha) != null, "Recompensa repetida ou nível acima de três.");
 Aplicar(fazenda.Remover(cozinha));
 Verificar(fazenda.Creditos == saldo + 75 && Reabrir(fazenda).Concluida, "Perdeu melhorias ou conclusão.");
+
+static Fazenda Plantar()
+{
+    var f = new Fazenda();
+    f.Horta.UsarEstufa();
+    Verificar(f.Horta.Etapa == MontagemRural.Bomba, "Estufa instalada sem tubulação");
+    for (int i = 0; i < 3; i++) f.Horta.UsarPoco();
+    f.Horta.UsarEstufa();
+    f.Horta.UsarEstufa();
+    return f;
+}
+
+foreach (int fps in new[] { 5, 15, 60, 144 })
+{
+    var f = Plantar();
+    for (int i = 0; i < fps * 100; i++) f.Avancar(1.0 / fps);
+    Verificar(f.Horta.Colheitas == 9 && f.Creditos == 54 && f.Horta.Agua == 0 && f.Valida,
+        $"Colheita incorreta a {fps} FPS");
+}
+{
+    var f = Plantar();
+    f.Avancar(7.75);
+    Verificar(f.Horta.Cultivo == 0, "Água ainda em trânsito");
+    f = Reabrir(f);
+    f.Avancar(1);
+    f.Horta.UsarPoco();
+    f.Horta.UsarEstufa();
+    f = Reabrir(f);
+    f.Avancar(11);
+    Verificar(f.Horta.Cultivo == 1 && f.Horta.Transporte == .75, "Pausa local perdeu o progresso");
+    f.Horta.UsarEstufa();
+    f.Horta.AlternarDestino();
+    f.Avancar(10);
+    Verificar(f.Horta.Cultivo == 10 && f.Horta.Colheitas == 0, "Broto perdido sem consumidor");
+    f.Horta.AlternarDestino();
+    f.Avancar(.25);
+    Verificar(f.Horta.Colheitas == 1 && f.Creditos == 46, "Venda duplicada ou ausente");
+    f.Horta.UsarPoco();
+    f.Horta.UsarEstufa();
+    f.Avancar(50);
+    Verificar(f.Horta.Agua == 3 && f.Horta.Transporte == 0, "Reservatório transbordou");
+    f.Horta.UsarEstufa();
+    f.Avancar(20);
+    Verificar(f.Horta.Transporte == 0, "Bomba solar funcionou na chuva");
+}
+{
+    var f = Plantar();
+    f.Horta.AlternarDestino();
+    Instalar(f, Tipo.Painel, 10);
+    Aplicar(f.Ligar(Instalar(f, Tipo.Bomba, 11), 1));
+    f.Avancar(25);
+    int cozinhaRural = Instalar(f, Tipo.Cozinha, 12);
+    Aplicar(f.Ligar(cozinhaRural, 1));
+    f = Reabrir(f);
+    f.Avancar(24);
+    Verificar(f.Horta.Enviados >= 2 && f.Refeicoes >= 1 && f.Valida, "A cozinha não recebeu a colheita");
+}
+Console.WriteLine("V0.15 · irrigação, chuva, pausa, retomada, venda e cozinha OK");
+{
+    var legado = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(new Fazenda()))!.AsObject();
+    legado.Remove("Horta");
+    var antiga = legado.Deserialize<Fazenda>()!;
+    Verificar(antiga.Valida && antiga.Horta.Etapa == MontagemRural.Bomba, "Gravação anterior sem horta");
+    legado["Horta"] = new System.Text.Json.Nodes.JsonObject { ["Agua"] = 4 };
+    Verificar(!legado.Deserialize<Fazenda>()!.Valida, "Reservatório inválido aceito");
+}

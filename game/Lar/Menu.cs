@@ -49,7 +49,6 @@ public partial class Menu : CanvasLayer
     {
         GetTree().Paused = true;
         Input.MouseMode = Input.MouseModeEnum.Visible;
-        casa.Restaurar(inicial);
         casa.OcultarPainel();
         capa.MakeCurrent();
         salva = Partida.Ler(Arquivo);

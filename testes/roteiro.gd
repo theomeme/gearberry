@@ -113,6 +113,9 @@ func iniciar():
     print("RESULTADO ", "OK" if falhas == 0 else "%d falha(s)" % falhas)
     jogo.queue_free()
     await quadros(3)
+    if DisplayServer.get_name() == "headless":
+        OS.delay_msec(400)
+        await quadros(3)
     for arquivo in DirAccess.get_files_at(gravacao): DirAccess.remove_absolute(gravacao.path_join(arquivo))
     DirAccess.remove_absolute(gravacao)
     quit(1 if falhas else 0)

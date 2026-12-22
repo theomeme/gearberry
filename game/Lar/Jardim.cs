@@ -155,16 +155,20 @@ public partial class Jardim : Node3D
         foreach(int s in new[]{-1,1})
         {
             f.Caixa(estufa,new(s*1.9f,1,0),new(.04f,2,4),"91e5cf");
-            f.Caixa(estufa,new(0,1,s*2),new(3.8f,2,.04f),"91e5cf");
+            if (JardimOriginal || s < 0)
+                f.Caixa(estufa,new(0,1,s*2),new(3.8f,2,.04f),"91e5cf");
+            else
+                foreach (int lado in new[] { -1, 1 })
+                    f.Caixa(estufa,new(lado*1.25f,1,2),new(1.3f,2,.04f),"91e5cf");
             f.Caixa(estufa,new(s*.95f,2.45f,0),new(2.12f,.05f,4),"91e5cf").RotateZ(-s*.44f);
             for(int j=-2;j<=2;j++)
             {
                 f.Caixa(estufa,new(s*1.9f,1,j),new(.1f,2,.1f),"24796a");
                 f.Caixa(estufa,new(s*.95f,2.45f,j),new(2.22f,.12f,.12f),"24796a").RotateZ(-s*.44f);
-                f.Bola(estufa,new(s,.4f,j*.73f),new(.8f,.9f,.8f),"419446");
+                if (JardimOriginal) f.Bola(estufa,new(s,.4f,j*.73f),new(.8f,.9f,.8f),"419446");
             }
             foreach(float y in new[]{.14f,2})
-                f.Caixa(estufa,new(0,y,s*2),new(4,.13f,.15f),"fff0c2");
+                if (JardimOriginal || s < 0 || y > 1) f.Caixa(estufa,new(0,y,s*2),new(4,.13f,.15f),"fff0c2");
             f.Caixa(estufa,new(s*.6f,1,2),new(.1f,2,.13f),"24796a");
         }
         f.Caixa(estufa,new(0,2.93f,0),new(.17f,.16f,4.25f),"cd743d");

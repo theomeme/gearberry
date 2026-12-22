@@ -9,6 +9,7 @@ sequenceDiagram
     participant C as Casa
     participant D as DemoSolar
     participant F as Fazenda
+    participant H as Irrigacao
     participant Q as QuintalSolar
     participant S as SalaDosPets
     C->>D: Clique ou tecla na grade
@@ -18,7 +19,12 @@ sequenceDiagram
         C->>D: Avancar(dt)
         opt Produção em andamento
             D->>F: Avancar(dt vezes ritmo)
-            F->>F: Energia, produção, distribuição e pedidos
+            F->>H: Passo de 0,25 s e chuva
+            opt Colheita pronta
+                H->>F: Vender ou oferecer broto à rede
+                F-->>H: Aceitar ou aguardar espaço
+            end
+            F->>F: Produção, distribuição e pedidos
         end
         D->>Q: Atualizar com estado e seleção
         C->>S: Atualizar com tempo escalado e Fazenda
@@ -39,3 +45,21 @@ Em cada passo, a rede calcula a demanda e a geração, usa a energia disponível
 - **Passear pela casa** permite uma rotina independente. Sair pela porta inicia uma nova fazenda nesse modo. Para recuperar uma rede gravada, use [Continuar](persistencia.md).
 
 Para conferir a cadeia completa, use os testes de campanha e travessia do [protocolo de validação](performance.md).
+
+## Poço e estufa no mapa
+
+[ADR 006](../adr/006-irrigacao-no-mapa.md) · [Irrigacao](../../game/Lar/Irrigacao.cs)
+
+```mermaid
+flowchart LR
+    P[Painel solar] --> B[Bomba do poço]
+    B -->|4 s de bombeamento| T[Tubo]
+    T -->|4 s de viagem| A[Reserva até 3 águas]
+    A -->|1 água| E[Estufa de vidro]
+    E -->|2 s de rega e 6 s de crescimento| C[Coletor]
+    C -->|2 s| D{Destino}
+    D -->|Venda| V[1 crédito]
+    D -->|Rede| R[Cozinha ou oficina]
+```
+
+A bomba para com chuva, pausa local ou tanque cheio. A estufa consome uma unidade ao iniciar um lote. Sem coletor, o cultivo maduro aguarda instalação. Em modo rede, o broto vai para a máquina ativa com menos unidades na entrada, respeitando o limite de seis. Em empate, vence a primeira da lista. Sem espaço, o lote permanece no coletor até a liberação ou a mudança para venda. A entrega de brotos não conta como ração, brinquedo ou água no abrigo.

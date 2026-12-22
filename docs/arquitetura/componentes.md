@@ -25,6 +25,7 @@ flowchart TD
     J --> M[Menu - CanvasLayer]
     C --> P[Exterior - Passeio]
     P --> O[Olhar - Camera3D]
+    P --> H1[HortaSolar]
     C --> H[Chale]
     C --> S[SalaDosPets]
     C --> Q[QuintalSolar]
@@ -38,6 +39,7 @@ flowchart TD
 | [Menu](../../game/Lar/Menu.cs) e [PainelMenu](../../game/Lar/PainelMenu.cs) | Menu, pausa, preferências e partida. O menu continua processando com a árvore pausada. |
 | Casa | Coordena entrada, montagem do chalé, porta, atualização dos pets e captura da sessão. |
 | [DemoSolar](../../game/Lar/DemoSolar.cs) | Classe C# que liga a interface à Fazenda e atualiza [QuintalSolar](../../game/Lar/QuintalSolar.cs), responsável pela representação da grade. |
+| [Irrigacao](../../game/Lar/Irrigacao.cs) | Simulação em C# da montagem, transporte, reserva e ciclo da estufa. [HortaSolar](../../game/Lar/HortaSolar.cs) desenha o estado no mapa. [ADR 006](../adr/006-irrigacao-no-mapa.md). |
 | [Fazenda](../../game/Lar/Energia.cs) | Regras de energia, máquinas, ligações, entregas, créditos e pedidos. Pode ser exercitada fora do Godot. |
 | [Passeio](../../game/Lar/Passeio.cs) | Herda de [Jardim](../../game/Lar/Jardim.cs). Controla a câmera de caminhada e os obstáculos de toda a fazenda, incluindo os cômodos. [Campo](../../game/Lar/Campo.cs) constrói o terreno. |
 | [SalaDosPets](../../game/Lar/SalaDosPets.cs) | Usa [Rotina](../../game/Lar/Rotina.cs) para o ciclo de alimentação e [Pet](../../game/Lar/Pet.cs) para representar os Mochis. |

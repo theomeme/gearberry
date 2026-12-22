@@ -67,6 +67,7 @@ public sealed class Fazenda
         new("Festa dos Mochis", 0, 46, 38, 16, 14, 120, "Equilibre os dois pedidos nos últimos 60 s.")
     ];
 
+    public Irrigacao Horta { get; init; } = new();
     public List<Maquina> Maquinas { get; init; } = [new() { Id = 1, Tipo = Tipo.Abrigo, Celula = 54 }];
     public List<Ligacao> Ligacoes { get; init; } = [];
     [JsonInclude] public int Creditos { get; private set; } = 45;
@@ -235,6 +236,7 @@ public sealed class Fazenda
             double disponivel = Energia + Passo * Geracao;
             double usado = Math.Min(disponivel, demanda * Passo);
             Energia = Math.Min(Capacidade, disponivel - usado);
+            Horta.Avancar(Passo, Chuva, this);
             Tempo += Passo;
             foreach (var l in Ligacoes) l.Fluxo = Math.Max(0, l.Fluxo - Passo);
             foreach (var m in Maquinas)
@@ -251,6 +253,22 @@ public sealed class Fazenda
                 if (m.Ativa && m.Saida > 0) Distribuir(m);
             ConferirPedido();
         }
+    }
+
+    internal bool ReceberBroto(bool enviarRede)
+    {
+        if (!enviarRede)
+        {
+            Creditos++;
+            return true;
+        }
+        Maquina? destino = null;
+        foreach (var m in Maquinas)
+            if (m.Ativa && Catalogo[m.Tipo].Entrada == Recurso.Broto && m.Entrada < LimiteEntrada &&
+                (destino == null || m.Entrada < destino.Entrada)) destino = m;
+        if (destino == null) return false;
+        destino.Entrada++;
+        return true;
     }
 
     void Distribuir(Maquina m)
@@ -304,7 +322,7 @@ public sealed class Fazenda
     }
 
     [JsonIgnore] public bool Valida =>
-        Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
+        Horta is { Valida: true } && Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
         Tempo >= 0 && double.IsFinite(Tempo) && Fracao is >= 0 and < Passo &&
         Maquinas is { Count: > 0 and <= Colunas * Linhas } && Ligacoes != null &&
         Maquinas.All(m => m != null && m.Id >= 1 && m.Id < ProximoId && NoMapa(m.Celula) && Liberada(m.Tipo) &&

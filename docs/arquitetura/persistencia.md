@@ -11,6 +11,7 @@ flowchart TD
     E --> R[Rotina, contadores e animações]
     P -. opcional .-> S[EstadoSolar]
     S --> F[Fazenda]
+    F --> H[Horta - Irrigacao]
     S --> G[Grade, ritmo e pausa]
     S -. opcional .-> A[Caminhada]
     A --> B[Pose no mundo e indicador de interior]
@@ -21,6 +22,8 @@ flowchart TD
 [Casa.Capturar](../../game/Lar/Casa.cs) reúne a sessão. [Partida.Salvar](../../game/Lar/Partida.cs) valida o estado, serializa com System.Text.Json, escreve um arquivo `.tmp` e o move sobre o destino. Estado inválido ou falha tratada de escrita retorna falso. O temporário reduz a exposição a escritas incompletas. Não há histórico automático de partidas nesse fluxo.
 
 Na V0.14, Caminhada contém X e Z no mundo e ângulos em radianos. Para manter o formato da V0.13, Partida ainda registra a pose interna em coordenadas do chalé e graus. No exterior, esse campo recebe uma pose interna de reserva. Com Interior verdadeiro ou no passeio independente, Casa recompõe a posição global a partir da pose local. Uma posição externa bloqueada após a reforma usa a vista 5.
+
+Na V0.15, Fazenda.Horta guarda a montagem, a opção de venda ou envio, os interruptores, a água, o transporte, o cultivo e os totais de colheitas e entregas. A ausência desse campo cria um kit novo. O teste C# removeu o campo e também rejeitou uma reserva acima do limite. Uma versão antiga pode perder esses dados ao salvar por cima da partida.
 
 ## Retomada
 

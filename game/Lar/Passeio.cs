@@ -13,9 +13,11 @@ public partial class Passeio : Jardim
     float giro, inclinacao, sensibilidade = 1;
     Vector2 pos;
     protected override Vector3 LugarPreto => new(4.97f, 0, .55f);
-    protected override Vector3 Estufa => Integrado ? new(-15.9f, 0, 2.65f) : base.Estufa;
+    protected override Vector3 Estufa => Integrado ? HortaSolar.Estufa : base.Estufa;
     protected override bool JardimOriginal => !Integrado;
 
+    public bool NoPoco => pos.DistanceTo(new(HortaSolar.Motor.X, HortaSolar.Motor.Z)) < 2.8f;
+    public bool NaEstufa => pos.DistanceTo(new(Estufa.X, Estufa.Z + 1)) < 3.55f;
     public bool Agachado { get; set; }
     public Vector3 Local => camera.Position - Ambientes.Origem;
     public bool Dentro => Integrado && Ambientes.Dentro(Local.X, Local.Z);
@@ -55,7 +57,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.14";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.15";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -95,10 +97,10 @@ public partial class Passeio : Jardim
         var moinho = Modelo("building_windmill_red", -13, -5, 6, .25f);
         pas = (Node3D)moinho.FindChild("*fan*", true, false);
         Modelo("Barn", Integrado ? 16 : 13, -6, 1, -.13f);
-        Modelo("building_well_red", 6.6f, 3, 3);
+        Modelo("building_well_red", HortaSolar.Poco.X, HortaSolar.Poco.Z, 3);
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 4; j++)
-                Modelo("Crops", -9.9f + i * 1.92f, .1f + j * 1.56f, 1.05f);
+                Modelo("Crops", -9.9f + i * 1.92f, (Integrado ? -1.1f : .1f) + j * 1.56f, 1.05f);
         for (int i = 0; i < 16; i++)
         {
             float a = Tau * i / 16;
@@ -110,13 +112,22 @@ public partial class Passeio : Jardim
         // Limites no plano XZ, com folga para o corpo do jogador.
         void Bloco(float x, float z, float l, float p) => blocos.Add(new Rect2(x - l / 2, z - p / 2, l, p).Grow(.24f));
         if (!Integrado) Bloco(3.5f, -5, 4.6f, 8.8f);
-        Bloco(Estufa.X, Estufa.Z, 4, 4.2f);
+        if (!Integrado) Bloco(Estufa.X, Estufa.Z, 4, 4.2f);
+        else
+        {
+            foreach (int lado in new[] { -1, 1 })
+                Bloco(Estufa.X + lado * 1.29f, Estufa.Z, 1.38f, 4.1f);
+            Bloco(Estufa.X, Estufa.Z - 2, 4, .14f);
+            Bloco(HortaSolar.Motor.X - .52f, HortaSolar.Motor.Z, 2.05f, .9f);
+            circulos.Add((new(HortaSolar.Tanque.X,HortaSolar.Tanque.Z), .79f));
+            circulos.Add((new(HortaSolar.Tanque.X,5.9f), .33f));
+        }
 
         if (Integrado)
             foreach (int lado in new[] { -1, 1 }) Bloco(lado * 1.47f, .45f, .32f, .32f);
         Bloco(-13, -5, 5.2f, 4.5f);
         Bloco(-3.22f, 2.55f, 3.2f, 3.6f);
-        Bloco(-8, 2.45f, 5.6f, 6.1f);
+        Bloco(-8, Integrado ? 1.25f : 2.45f, 5.6f, 6.1f);
         foreach (int s in new[] { -1, 1 }) Bloco(s * 5.25f, 5.9f, 7.68f, .18f);
         circulos.Add((new(6.6f, 3), 1.24f));
         if (!Integrado)
@@ -189,8 +200,8 @@ public partial class Passeio : Jardim
             }
         }
         if (!Integrado) { Arvore(-.5f, -4); Arvore(6.6f, -4); }
-        Arvore(6.1f, 5); Arvore(-6, 13);
-        Arvore(-10, 12); Arvore(-16, 3); Arvore(3, 17); Arvore(Integrado ? -9 : -7, -8);
+        Arvore(Integrado ? 8.2f : 6.1f, 5); Arvore(-6, 13);
+        Arvore(-10, 12); Arvore(Integrado ? -20 : -16, 3); Arvore(3, 17); Arvore(Integrado ? -9 : -7, -8);
     }
 
     void Flores()
@@ -200,7 +211,7 @@ public partial class Passeio : Jardim
         for (int i = 0; i < 4400; i++)
         {
             float x = R(-23, 23), z = R(-19, 19);
-            if (Integrado && (QuintalSolar.NaGrade(x, z) || Ambientes.Ocupa(new(x, z)))) continue;
+            if (Integrado && (Abs(x - Estufa.X) < 2 && Abs(z - Estufa.Z) < 2 || QuintalSolar.NaGrade(x, z) || Ambientes.Ocupa(new(x, z)))) continue;
             if (Campo.Trilha(x, z) < 1.25f || Campo.Lago(x, z) < 1.13f || !Livre(new(x, z))) continue;
             var p = new Vector3(x, Campo.Altura(x, z), z);
             float h = R(.09f, .32f);
@@ -241,6 +252,8 @@ public partial class Passeio : Jardim
     {
         (pos, giro, inclinacao) = vista switch
         {
+            9 => (new Vector2(3.38f, 5.30f), -.88f, -.17f),
+            0 => (new Vector2(Estufa.X, Estufa.Z + 4.48f), 0f, -.055f),
             2 => (new Vector2(-9, 8.4f), .35f, .09f),
             3 => (new Vector2(Integrado ? 13 : 10, 5), -.28f, .02f),
             5 => (new Vector2(Integrado ? -2.42f : -2.9f, Integrado ? -11.96f : -10.6f), -.31f, -.17f),

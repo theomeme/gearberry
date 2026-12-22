@@ -36,7 +36,7 @@ public partial class PainelMenu : Control
     readonly VBoxContainer botoes = new();
     readonly Label aviso = new();
     readonly TextureRect sombra = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize };
-    readonly Label versao = new() { Text = "V0.14   •   DEMO" };
+    readonly Label versao = new() { Text = "V0.15   •   DEMO" };
     readonly Font serifada = new SystemFont { FontNames = ["Georgia", "DejaVu Serif", "Times New Roman"], FontWeight = 700 };
     readonly Font fonte = new SystemFont { FontNames = ["Avenir Next", "Trebuchet MS", "DejaVu Sans"], FontWeight = 600 };
 

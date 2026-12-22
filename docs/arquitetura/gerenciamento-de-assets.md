@@ -2,7 +2,7 @@
 
 [System Design](system-design.md) · [ADR 002](../adr/002-assets-prontos.md) · [ADR 003](../adr/003-direcao-low-poly.md)
 
-## Bibliotecas visuais da V0.14
+## Bibliotecas visuais da V0.15
 
 Os modelos de terceiros listados aqui usam **CC0 1.0**. São arquivos GLB locais em [game/Modelos](../../game/Modelos). Os registros de origem abaixo incluem os links dos autores e, quando aplicável, os espelhos de distribuição.
 
@@ -14,6 +14,8 @@ Os modelos de terceiros listados aqui usam **CC0 1.0**. São arquivos GLB locais
 | Kenney · Furniture Kit 2.0 | 26 modelos para a casa e a sala dos Mochis | [Origem](../../game/Modelos/Kenney/README.md) · [Licença](../../game/Modelos/Kenney/License.txt) · [Mobiliario](../../game/Lar/Mobiliario.cs) |
 
 **Criações do projeto.** Os personagens usam [Mochis.glb](../../game/Modelos/Mochis.glb). O chalé, os emblemas solares, a pata, a rampa e o trenzinho são peças próprias. As quatro imagens do [menu](../../game/Capas) são capturas da V0.10. A [nova planta](renderizacao.md) reutiliza o Furniture Kit sem novos downloads. Os GLBs históricos Banco, Janela e Cozinha permanecem no diretório. A presença de um arquivo na pasta por si só não indica uso na cena atual.
+
+A V0.15 reutiliza o poço do KayKit e os canteiros de Quaternius. [HortaSolar](../../game/Lar/HortaSolar.cs) usa as primitivas do projeto para bomba, painel, adutora, tanque, aspersores, coletor e plantas. A estufa de [Jardim](../../game/Lar/Jardim.cs) ganhou entrada no passeio integrado. Nenhum pacote novo.
 
 ## Como avaliar uma nova peça
 

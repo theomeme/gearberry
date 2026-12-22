@@ -11,3 +11,5 @@ Os modelos abaixo usam [CC0 1.0](https://creativecommons.org/publicdomain/zero/1
 | cloud_big.glb | Kay Lousberg, mesmo pacote | Nuvens |
 
 O glTF do KayKit foi empacotado com o binário e a textura original no GLB. Consulte a [licença do autor](KayKit-LICENSE.txt). As árvores e as pedras vêm do [Nature Kit](NatureKit.md).
+
+Na V0.15, [Passeio](../Lar/Passeio.cs) mantém o poço do KayKit e recua os canteiros Crops para liberar a caminhada junto à cerca. [HortaSolar](../Lar/HortaSolar.cs) acrescenta peças próprias à cena sem alterar os GLBs.
