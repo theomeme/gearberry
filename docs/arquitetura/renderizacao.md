@@ -25,3 +25,7 @@ flowchart LR
 [Campo](../../game/Lar/Campo.cs) gera o terreno. Passeio agrupa vegetação repetida com MultiMesh. Há um sol e um ambiente compartilhado com a grade. Luzes locais sem sombras iluminam o interior. A V0.14 elimina o SubViewport da porta. A geometria externa pode contribuir para o custo de quadros internos mesmo com a porta fechada.
 
 O [teste de percurso](../../testes/solar.gd) verifica o movimento, a câmera, as gravações e as entregas. O [teste de travessia](../../testes/travessia.gd) mede a entrada com janela. Para inspeção visual, chegue de lado, recue, tente agachado e observe o alinhamento dos objetos pelas janelas. A [solução anterior](../adr/004-integracao-interior-exterior.md) permanece registrada.
+
+## Automação visível da V0.15
+
+[HortaSolar](../../game/Lar/HortaSolar.cs) monta as peças uma vez. O estado da [irrigação](fluxo-de-dados.md) determina quais aparecem. A carga percorre o tubo pela distância acumulada dos segmentos. A fração ainda não simulada suaviza o deslocamento. A cada colheita o carrinho inverte o sentido. A altura da água indica a reserva. O painel e as placas informam o estado da linha. A faixa junto à cerca e o corredor central da estufa ficam livres para o jogador.

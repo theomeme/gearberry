@@ -21,7 +21,7 @@ public partial class Casa : Node3D
     }
     public override void _Ready()
     {
-        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.14";
+        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.15";
         AddChild(exterior);
         var casa = Oficina.Grupo(this, "Chale", Ambientes.Origem);
         var sala = Oficina.Grupo(this, "SalaDosPets", Ambientes.Origem + new Vector3(8.6f, 0, 0), -90);
@@ -111,7 +111,7 @@ public partial class Casa : Node3D
 
     public override void _Process(double delta)
     {
-        float dt = Mathf.Min(.1f, (float)delta);
+        float dt = (float)delta;
         demo.Avancar(dt);
         if (demo.Ativa) pets.Atualizar(dt * demo.Velocidade, demo.Fazenda);
         else pets.Atualizar(dt);

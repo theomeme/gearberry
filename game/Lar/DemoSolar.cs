@@ -9,6 +9,7 @@ public sealed class DemoSolar
     static readonly Tipo[] Catalogo = [Tipo.Painel, Tipo.Bomba, Tipo.Bateria, Tipo.Estufa, Tipo.Cozinha, Tipo.Oficina];
 
     readonly QuintalSolar mundo;
+    readonly HortaSolar horta;
     readonly Sons sons;
     readonly Casa casa;
     readonly Passeio exterior;
@@ -33,6 +34,7 @@ public sealed class DemoSolar
         this.exterior = exterior;
         this.sons = sons;
         this.visitar = visitar;
+        horta = new HortaSolar(exterior);
         mundo = new QuintalSolar(casa, sala, oficina, exterior);
         casa.AddChild(camada);
         MontarInterface();
@@ -53,6 +55,7 @@ public sealed class DemoSolar
     {
         Ativa = camada.Visible = estado != null;
         mundo.Mostrar(Ativa);
+        horta.Mostrar(Ativa);
         if (estado == null)
         {
             exterior.RedeAtiva = null;
@@ -160,6 +163,21 @@ public sealed class DemoSolar
                 if (!Editando)
                 {
                     if (tecla == Key.Tab) camada.Visible = !camada.Visible;
+                    else if (tecla is Key.E or Key.Q)
+                    {
+                        if (tecla == Key.E && exterior.NoPoco) Fazenda.Horta.UsarPoco();
+                        else if (tecla == Key.E && exterior.NaEstufa) Fazenda.Horta.UsarEstufa();
+                        else if (tecla == Key.Q && exterior.NaEstufa) Fazenda.Horta.AlternarDestino();
+                        else return true;
+                        sons.Clicar();
+                        duracaoAviso = 0;
+                        AtualizarInterface();
+                    }
+                    else if (tecla is Key.Key9 or Key.Key0)
+                    {
+                        exterior.Ir(tecla == Key.Key9 ? 9 : 0);
+                        AtualizarInterface();
+                    }
                     else if (tecla is >= Key.Key1 and <= Key.Key5)
                     {
                         exterior.Ir((int)tecla - (int)Key.Key0);
@@ -225,12 +243,16 @@ public sealed class DemoSolar
         }
         int hover = Editando ? mundo.Celula(camada.GetViewport().GetMousePosition()) : -1;
         int id = selecionada?.Id ?? -1;
+        horta.Atualizar(Fazenda);
         mundo.Atualizar(Fazenda, Editando, hover, id, acao == Acao.Ligar ? id : -1,
             acao == Acao.Mover ? selecionada?.Tipo : compra);
-        if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0)
+        int zona = exterior.NoPoco ? 1 : exterior.NaEstufa ? 2 : exterior.Dentro ? 3 : 0;
+        if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0 || zona != zonaAnterior)
             AtualizarInterface();
+        zonaAnterior = zona;
     }
 
+    int zonaAnterior;
     const string Creme = "fff2d5", Ouro = "ffd38a", Claro = "cce3d7", Verde = "a7e8b1";
     readonly Font fonte = new SystemFont { FontNames = ["Avenir Next", "Trebuchet MS", "DejaVu Sans"], FontWeight = 600 };
     readonly Font titulo = new SystemFont { FontNames = ["Georgia", "DejaVu Serif", "Times New Roman"], FontWeight = 700 };
@@ -438,6 +460,47 @@ public sealed class DemoSolar
         }
     }
 
+    void PainelDaHorta()
+    {
+        var h = Fazenda.Horta;
+        bool noPoco = exterior.NoPoco, naEstufa = exterior.NaEstufa;
+        bool montarPoco = h.Etapa < MontagemRural.Aspersores;
+        bool pronta = h.Etapa == MontagemRural.Completa;
+        string etapa = h.Etapa switch
+        {
+            MontagemRural.Bomba => "Instalar a bomba",
+            MontagemRural.Painel => "Montar o painel solar",
+            MontagemRural.Tubo => "Ligar o tubo à estufa",
+            MontagemRural.Aspersores => "Instalar os aspersores",
+            MontagemRural.Coletor => "Instalar o coletor automático",
+            _ => ""
+        };
+        string poco = !h.BombaLigada ? "Bomba desligada" : Fazenda.Chuva ? "Chuva • sem sol" :
+            h.Agua == Irrigacao.Capacidade ? "Tanque cheio" :
+            h.Transporte < Irrigacao.Bombeamento ? "Bombeando" : "Água em trânsito";
+        string plantio = !h.CultivoLigado ? "Cultivo pausado" : h.Cultivo == 0 ? "Aguardando água" :
+            h.Cultivo < Irrigacao.Rega ? "Irrigando" : h.Cultivo < Irrigacao.Crescimento ? "Crescendo" :
+            h.Cultivo < Irrigacao.Ciclo ? "Colhendo" : "Sem destino livre na grade";
+        objetivo.Text = pronta ? $"Estufa    /    {plantio}" : $"Primeira colheita    ·    {(int)h.Etapa+1}/5";
+        recompensa.Text = pronta ? $"{poco}    ·    Reserva {h.Agua}/{Irrigacao.Capacidade}" :
+            $"{(montarPoco ? "Poço" : "Estufa")}    /    {etapa}";
+        progresso.Text = pronta ?
+            $"{h.Colheitas} colheitas    ·    {Fazenda.Creditos} créditos\n{(h.EnviarRede ? $"Rede   •   {h.Enviados} brotos enviados" : "Venda automática   •   +1 por broto")}" :
+            "Kit de montagem gratuito\n9   Poço      0   Estufa";
+        if (duracaoAviso > 0) return;
+        if (!pronta && (montarPoco ? noPoco : naEstufa))
+            dica.Text = $"E    {etapa}      •      Tab   Ocultar";
+        else if (!pronta)
+            dica.Text = montarPoco ? "Vá ao poço à direita da casa ou use 9.   •   WASD   Andar    Tab   Ocultar" :
+                "Siga o tubo até a estufa perto do moinho ou use 0.   •   Tab   Ocultar";
+        else if (noPoco)
+            dica.Text = $"E   {(h.BombaLigada ? "Desligar" : "Ligar")} bomba     0   Estufa     Tab   Ocultar";
+        else if (naEstufa)
+            dica.Text = $"E   {(h.CultivoLigado ? "Pausar" : "Retomar")} cultivo      Q   {(h.EnviarRede ? "Vender brotos" : "Enviar à cozinha ou oficina")}      9   Poço      Tab   Ocultar";
+        else
+            dica.Text = "WASD   Andar    1–4   Fazenda    5   Grade    6   Mochis    7   Casa    8   Varanda    9   Poço    0   Estufa";
+    }
+
     void AtualizarInterface()
     {
         var f = Fazenda;
@@ -455,7 +518,11 @@ public sealed class DemoSolar
                 acao == Acao.Mover ? "Clique num espaço livre para mover a peça com seus tubos.   •   Botão direito cancela." :
                 compra is Tipo t ? $"Clique num espaço livre para instalar {Fazenda.Nome(t)}.   •   Botão direito cancela." :
                 f.Dica;
-        if (!Editando) return;
+        if (!Editando)
+        {
+            if (!exterior.Dentro) PainelDaHorta();
+            return;
+        }
 
         saldo.Text = $"{f.Creditos} créditos";
         for (int i = 0; i < Catalogo.Length; i++)

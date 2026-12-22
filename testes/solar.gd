@@ -99,6 +99,12 @@ func iniciar():
     pasta = OS.get_temp_dir().path_join("gearberry-fazenda-" + str(Time.get_ticks_usec()))
     DirAccess.make_dir_recursive_absolute(pasta)
     await abrir()
+    if "caminho" in args:
+        await caminho_da_horta()
+        return
+    if "horta" in args:
+        await testar_horta()
+        return
     if "porta" in args:
         await visitar_casa()
         return
@@ -235,6 +241,9 @@ func iniciar():
     await clicar("Voltar ao menu")
     jogo.queue_free()
     await esperar()
+    if DisplayServer.get_name() == "headless":
+        OS.delay_msec(400)
+        await esperar()
     if DisplayServer.get_name() == "headless":
         OS.delay_msec(400)
         await esperar()
@@ -383,7 +392,118 @@ func visitar_casa():
     if DisplayServer.get_name() == "headless":
         OS.delay_msec(400)
         await esperar()
+    if DisplayServer.get_name() == "headless":
+        OS.delay_msec(400)
+        await esperar()
     DirAccess.remove_absolute(pasta.path_join("partida08.json"))
     DirAccess.remove_absolute(pasta)
     if not falhou: print("Porta OK. Fazenda, casa, Mochis, casa, fazenda. Água: ", antes.Agua, " -> ", depois.Agua)
+    quit(1 if falhou else 0)
+
+# Com --fixed-fps 20. As fotos não participam das verificações da simulação.
+func testar_horta():
+    await clicar("Explorar fazenda")
+    var camera = jogo.get_node("Casa/Exterior/Olhar")
+    var horta = jogo.get_node("Casa/Exterior/HortaSolar")
+    var gotas = horta.get_node("Cultivo/Aspersores/Gotas")
+    var coletor = horta.get_node("Cultivo/Coletor")
+    tecla(KEY_E)
+    await esperar()
+    conferir(not horta.get_node("Bomba").visible, "Instalação à distância")
+    tecla(KEY_0)
+    tecla(KEY_E)
+    conferir(not coletor.visible, "Cultivo instalado sem poço")
+    tecla(KEY_9)
+    await esperar(4)
+    await foto("poco")
+    for i in 3:
+        tecla(KEY_E)
+        await esperar(3)
+    conferir(horta.get_node("Bomba").visible and horta.get_node("PainelSolar").visible and horta.get_node("Adutora").visible, "Poço incompleto")
+    await foto("ligado")
+    tecla(KEY_1)
+    await esperar(95)
+    conferir(horta.get_node("Adutora/Agua").is_visible_in_tree(), "Água ausente no tubo")
+    await foto("adutora")
+    tecla(KEY_0)
+    tecla(KEY_E)
+    tecla(KEY_E)
+    await esperar(4)
+    conferir(coletor.visible, "Coletor ausente")
+    for i in 180:
+        if gotas.is_visible_in_tree(): break
+        await process_frame
+    conferir(gotas.is_visible_in_tree(), "Sem irrigação")
+    await esperar(8)
+    await foto("irrigacao")
+    await mover(KEY_W, func(): return camera.position.z <= 4.28)
+    await foto("dentro")
+    tecla(KEY_0)
+    await esperar(92)
+    await foto("cultivo")
+    for i in 100:
+        if coletor.position.z > -.5: break
+        await process_frame
+    conferir(coletor.position.z > -.5, "Coletor não se moveu")
+    await foto("coletor")
+    await esperar(33)
+    tecla(KEY_SPACE)
+    var antes = await salvar()
+    conferir(antes.Horta.Colheitas == 1 and antes.Creditos == 46 and antes.Maquinas.size() == 1, "Primeiro lote ou saldo incorreto")
+    await clicar("Voltar ao menu")
+    await clicar("Continuar")
+    await esperar(20)
+    var depois = await salvar()
+    conferir(antes.Horta == depois.Horta, "Pausa ou gravação perdeu a irrigação")
+    await clicar("Retomar")
+    tecla(KEY_SPACE)
+    tecla(KEY_Q)
+    tecla(KEY_R)
+    tecla(KEY_B)
+    await esperar(100)
+    tecla(KEY_B)
+    tecla(KEY_0)
+    await esperar()
+    var bloqueada = await salvar()
+    conferir(bloqueada.Horta.Cultivo == 10 and bloqueada.Horta.EnviarRede and bloqueada.Horta.Colheitas == 1, "Perda de broto sem destino na grade")
+    await clicar("Retomar")
+    tecla(KEY_Q)
+    tecla(KEY_6)
+    await esperar(95)
+    var fim = await salvar()
+    conferir(fim.Horta.Colheitas >= 3 and fim.Creditos == 45 + fim.Horta.Colheitas, "Colheita interrompida na casa")
+    jogo.queue_free()
+    await esperar()
+    if DisplayServer.get_name() == "headless":
+        OS.delay_msec(400)
+        await esperar()
+    DirAccess.remove_absolute(pasta.path_join("partida08.json"))
+    DirAccess.remove_absolute(pasta)
+    if not falhou: print("Horta OK. Lotes ", fim.Horta.Colheitas, " • créditos ", fim.Creditos)
+    quit(1 if falhou else 0)
+
+func caminho_da_horta():
+    await clicar("Explorar fazenda")
+    var camera = root.get_camera_3d()
+    await mover(KEY_W, func(): return camera.position.z <= 5.26)
+    await mover(KEY_D, func(): return camera.position.x >= 4.1)
+    for i in 3:
+        tecla(KEY_E)
+        await esperar()
+    await mover(KEY_A, func(): return camera.position.x <= -15.82)
+    for i in 2:
+        tecla(KEY_E)
+        await esperar()
+    await mover(KEY_W, func(): return camera.position.z < 3)
+    await esperar(265)
+    var dados = await salvar()
+    conferir(dados.Horta.Colheitas >= 1 and dados.Creditos > 45, "Percurso não entregou a primeira colheita")
+    jogo.queue_free()
+    await esperar()
+    if DisplayServer.get_name() == "headless":
+        OS.delay_msec(400)
+        await esperar()
+    DirAccess.remove_absolute(pasta.path_join("partida08.json"))
+    DirAccess.remove_absolute(pasta)
+    if not falhou: print("Percurso a pé OK. Colheitas ", dados.Horta.Colheitas)
     quit(1 if falhou else 0)

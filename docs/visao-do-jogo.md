@@ -325,3 +325,11 @@ O [teste em três vistas](desempenho-v0.13.md) indicou tempos de quadro menores 
 A câmera atravessa a porta de correr sem trocar de posição entre cenários. A varanda tem vista para a produção e o arco mantém a sala dos Mochis à direita. A nova estrutura usa duas alas, alpendre, janelas com floreiras e emblemas solares. O mobiliário continua usando o Furniture Kit. O celeiro e a estufa mudaram de lugar para liberar a planta. Os cinco Mochis ficam na sala, sem cópias decorativas na entrada da partida integrada.
 
 O [teste da passagem](desempenho-v0.14.md) confirmou a continuidade da câmera e da produção. Ainda falta observar se alguém encontra a grade pelo caminho lateral sem usar atalhos. A [decisão técnica](adr/005-casa-no-terreno.md) registra os custos de manter o conjunto no mesmo terreno.
+
+## V0.15 · Primeira colheita fora da grade
+
+O jogador instala bomba, painel dedicado e tubo no poço do KayKit. Depois, instala aspersores e coletor na estufa de vidro. A faixa junto à cerca permite seguir a água até o reservatório e entrar no corredor dos canteiros. A tubulação tem trajeto fixo e deixa o portão livre.
+
+O kit inicial é gratuito. A venda automática rende um crédito por lote. Como alternativa, a estufa entrega o broto diretamente a uma cozinha ou oficina da grade. Sem espaço disponível na rede, a colheita fica retida. A [decisão de arquitetura](adr/006-irrigacao-no-mapa.md) registra o custo dessa simplificação.
+
+O [teste a pé](arquitetura/performance.md) concluiu a primeira venda sem atalhos. A hipótese para o próximo playtest é que o jogador consiga identificar a falta de sol, o tanque cheio e a ausência de destino pela observação da linha e do painel.

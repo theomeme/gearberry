@@ -33,6 +33,10 @@ if [[ "${1:-}" == "--versao" ]]; then
         cp game/Desempenho.gd "$destino/game/"
         printf '\n[autoload]\nDesempenho="*res://Desempenho.gd"\n' >> "$destino/game/project.godot"
     fi
+    # Na V0.15 original, restaurar a casa no menu recaptura o mouse.
+    if [[ "$versao" == V0.15 ]]; then
+        sed -i '' '/^        casa\.Restaurar(inicial);$/d' "$destino/game/Lar/Menu.cs"
+    fi
     cd "$destino/game"
 else
     cd game

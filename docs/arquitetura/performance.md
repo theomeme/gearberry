@@ -68,3 +68,23 @@ A distância é medida em linha reta entre as posições da câmera. Na V0.14, a
 ## Registro mínimo por experimento
 
 Anote versão de referência e candidata, hipótese, critério de aceitação, ambiente, comando ou rota, resultado observado, limitações e decisão. Marque explicitamente o que ficou sem teste. Um resultado inconclusivo pede outra medição antes de atribuir uma causa.
+
+## V0.15 · Da bomba à primeira colheita
+
+Na V0.14, o poço e a estufa do mapa eram decorativos. A V0.15 exige que a primeira venda aconteça sem instalar máquinas na grade. No Mac M1 com Godot 4.8 .NET, estes dois cenários passaram em modo sem janela.
+
+```sh
+./Jogar.command --headless --script "$PWD/testes/solar.gd" --fixed-fps 20 -- "$(mktemp -d)" caminho
+./Jogar.command --headless --script "$PWD/testes/solar.gd" --fixed-fps 20 -- "$(mktemp -d)" horta
+```
+
+- **caminho** caminhou do portão ao poço, montou o kit, atravessou a faixa junto à cerca e entrou na estufa sem atalhos. A gravação registrou uma colheita e saldo acima de 45.
+- **horta** verificou a ordem de instalação, a água em trânsito, as gotas, o coletor, a pausa, a retomada e o bloqueio sem destino. Ao final, na casa, havia três colheitas e 48 créditos.
+- **Domínio C#** verificou nove lotes em 100 segundos a 5, 15, 60 e 144 FPS simulados, tanque cheio, chuva, venda, entrega à cozinha, retomada e validação de dados. O tempo de quadro inteiro agora alimenta a simulação, inclusive abaixo de 10 FPS.
+- **Regressão** passou nos dez pedidos da campanha, nos testes da porta e nos de interiores, menu, passeio, cozinha, banco, janela e Mochis.
+
+Para capturar imagens, remova `--headless` no cenário horta e indique uma pasta para as fotos. A taxa fixa serve à validação funcional. O desempenho gráfico da linha ativa e a facilidade de encontrá-la para quem joga pela primeira vez ainda precisam de avaliação.
+
+### Cursor da V0.15
+
+O [teste de menus](../../testes/menus.gd) reproduziu a captura indevida ao abrir o menu inicial. A restauração da partida agora ocorre ao começar ou retomar o jogo. No Mac M1, o teste com janela passou com o cursor livre no menu, na pausa e na grade, inclusive após retomar a construção, e capturado no passeio. Para repetir, execute `./Jogar.command --versao V0.15 --script "$PWD/testes/menus.gd" --fixed-fps 15`.

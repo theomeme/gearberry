@@ -8,9 +8,20 @@ Jogo para um jogador, em desenvolvimento com Godot 4 e C#. Para rodar em outra m
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.15 · Primeira colheita
+
+Execute `./Jogar.command` e escolha **Explorar fazenda**. O kit é gratuito e funciona fora da grade.
+
+1. Passe pelo portão e vire à direita. Perto do [poço](docs/v0.15-ligado.png), pressione **E** três vezes para instalar bomba, painel solar e tubo.
+2. Siga a [tubulação elevada](docs/v0.15-adutora.png) junto à cerca até a estufa de vidro perto do moinho. Pressione **E** duas vezes para instalar aspersores e coletor. Você pode entrar pelo meio dos canteiros.
+3. Observe a [irrigação](docs/v0.15-dentro.png), o [crescimento](docs/v0.15-cultivo.png) e a [colheita](docs/v0.15-coletor.png). Cada venda dá um crédito. A bomba solar para na chuva e quando a reserva de três águas está cheia.
+4. Na estufa, **Q** alterna entre venda e envio direto para a cozinha ou oficina da grade. Sem destino livre, o coletor espera. Pressione **Q** novamente para vender o lote.
+
+**9** leva ao poço e **0** à estufa. Depois da montagem, **E** pausa ou retoma a instalação próxima. **B** abre a grade, **Espaço** pausa a produção geral, **R** alterna 1× e 3× e **Tab** esconde a interface. Para o devlog, compare o poço da V0.14 com a bomba girando e acompanhe uma carga até a estufa.
+
 ## V0.14 · Casa no terreno da fazenda
 
-Execute `./Jogar.command` e escolha **Explorar fazenda**. Siga em frente pelo portão e atravesse a [porta verde](docs/v0.14-abrindo.png). À direita, o [arco](docs/v0.14-arco.png) leva aos Mochis. Em frente fica a varanda com vista para a produção. A placa Fazenda indica a [saída](docs/v0.14-saindo.png). Use **B** para construir, **Tab** para esconder os controles e **F3** para medir.
+Execute `./Jogar.command --versao V0.14` e escolha **Explorar fazenda**. Siga em frente pelo portão e atravesse a [porta verde](docs/v0.14-abrindo.png). À direita, o [arco](docs/v0.14-arco.png) leva aos Mochis. Em frente fica a varanda com vista para a produção. A placa Fazenda indica a [saída](docs/v0.14-saindo.png). Use **B** para construir, **Tab** para esconder os controles e **F3** para medir.
 
 ![Chalé do Jardim Solar no terreno](docs/v0.14-entrada.png)
 

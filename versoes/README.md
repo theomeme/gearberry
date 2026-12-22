@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.15](V0.15.zip), rode `./Jogar.command --versao V0.15` e escolha **Explorar fazenda**. Use **9**, pressione **E** três vezes no poço, use **0** e pressione **E** duas vezes na estufa. O lançador atual corrige a captura do cursor no menu apenas na cópia de execução. O ZIP original foi preservado. Compare a instalação com os modelos decorativos da V0.14. Veja o [percurso sem atalhos](../README.md). As versões usam o mesmo arquivo de partida. Salvar numa versão antiga pode descartar os dados da horta.
+
 Na [V0.14](V0.14.zip), execute `./Jogar.command --versao V0.14` e escolha **Explorar fazenda**. Caminhe em linha reta até a sala, vire à direita no arco e volte pela porta verde. Compare com `./Jogar.command --versao V0.13`, em que a porta fica à direita do portão. Confira a [medição em movimento](../docs/desempenho-v0.14.md). As duas versões compartilham o arquivo de partida. Evite sobrescrever o progresso pessoal durante a comparação.
 
 Para comparar os interiores, execute `./Jogar.command --versao V0.12` e depois `./Jogar.command --versao V0.13`. Em cada uma, escolha **Explorar fazenda**, use **7** e **6** e ligue **F3**. Espere o painel completar 120 quadros em cada posição. O atalho atual inclui o mesmo painel na cópia de execução da V0.12 sem alterar o ZIP. Veja o [teste de desempenho](../docs/desempenho-v0.13.md).

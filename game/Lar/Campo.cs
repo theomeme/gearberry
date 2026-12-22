@@ -17,11 +17,14 @@ static class Campo
     public static float Trilha(float x, float z)
     {
         float entrada = Max(Abs(x - .45f * Sin(z * .8f)), -z);
-        float ramal = Max(Abs(z - 8.5f + .55f * Cos(x * .48f)), Abs(x) - 13);
+        float ramal = Max(Abs(z - 8.5f + .55f * Cos(x * .48f)), Abs(x) - (x < 0 ? 16 : 13));
         float predios = Max(Abs(Abs(x) - 13 - .45f * Sin(z)), Max(z - 8, -z - 2));
         float fundos = Max(Abs(x - 11.5f), Max(z - 1, -z - 11));
         float acesso = Max(Abs(z + 11.95f), Max(-x - 2.9f, x - 11.5f));
-        return Min(Min(fundos, acesso), Min(entrada, Min(ramal, predios)));
+        float faixa = Max(Abs(z - 5.12f) * 2.15f, Abs(x + 5.4f) - 11);
+        float estufa = Max(Abs(x - HortaSolar.Estufa.X), Max(z - 8.4f, HortaSolar.Estufa.Z - z));
+        float poco = Max(Abs(z - 3.5f), Max(-x, x - 6));
+        return Min(Min(faixa, Min(estufa, poco)), Min(Min(fundos, acesso), Min(entrada, Min(ramal, predios))));
     }
 
     public static MeshInstance3D Chao()
