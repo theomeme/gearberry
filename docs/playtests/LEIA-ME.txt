@@ -1,0 +1,19 @@
+GEARBERRY   |   Jardim Solar   |   Demo V0.7
+Windows de 64 bits (x64)
+
+1. Extraia o ZIP inteiro. Mantenha as pastas e arquivos juntos.
+2. Abra Gearberry.exe na pasta extraída. O jogo inclui o runtime .NET.
+3. Selecione Jogar demo. A opção Passear pela casa abre o passeio livre.
+
+Você consegue manter o tapete iluminado durante a chuva?
+
+Na montagem, use o mouse e as ferramentas à esquerda.
+O botão direito remove uma peça. Z desfaz. Espaço testa a montagem.
+Durante o teste, a câmera muda sozinha. Use as teclas de 1 a 5 para escolher
+uma vista. Segure R para acelerar. B volta à montagem.
+Esc abre o menu de pausa. Use Salvar para continuar depois.
+
+Jogue enquanto estiver com vontade. Não precisa terminar os dois desafios.
+Depois me conte o que tentou, onde ficou confuso e o que faria se jogasse
+por mais cinco minutos. Se não abriu, envie a mensagem de erro e a versão
+do Windows. O jogo não envia respostas automaticamente.

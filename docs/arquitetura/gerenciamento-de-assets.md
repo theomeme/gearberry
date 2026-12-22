@@ -1,0 +1,23 @@
+# Gerenciamento de assets
+
+[System Design](system-design.md) · [ADR 002](../adr/002-assets-prontos.md) · [ADR 003](../adr/003-direcao-low-poly.md)
+
+## Bibliotecas visuais da V0.13
+
+Os modelos de terceiros listados aqui usam **CC0 1.0**. São arquivos GLB locais em [game/Modelos](../../game/Modelos). Os registros de origem abaixo incluem os links dos autores e, quando aplicável, os espelhos de distribuição.
+
+| Autor e pacote | Conteúdo incorporado | Uso e procedência |
+| --- | --- | --- |
+| Kenney · Nature Kit | 4 modelos de árvores e pedras | [Origem](../../game/Modelos/NatureKit.md) · [Jardim](../../game/Lar/Jardim.cs) |
+| Quaternius · Barn e Crops | Celeiro e canteiros | [Origem de cada modelo](../../game/Modelos/Fazenda.md) · [Passeio](../../game/Lar/Passeio.cs) |
+| Kay Lousberg · KayKit Medieval Hexagon | Moinho, poço e nuvens | [Conversão para GLB](../../game/Modelos/Fazenda.md) · [Licença](../../game/Modelos/KayKit-LICENSE.txt) |
+| Kenney · Furniture Kit 2.0 | 26 modelos para a casa e a sala dos Mochis | [Origem](../../game/Modelos/Kenney/README.md) · [Licença](../../game/Modelos/Kenney/License.txt) · [Mobiliario](../../game/Lar/Mobiliario.cs) |
+
+**Criações do projeto.** Os personagens usam [Mochis.glb](../../game/Modelos/Mochis.glb). A moldura redonda, a pata, a rampa e o trenzinho são peças próprias. As quatro imagens do [menu](../../game/Capas) são capturas da fazenda. Os GLBs históricos Banco, Janela e Cozinha permanecem no diretório. A presença de um arquivo na pasta por si só não indica uso na cena atual.
+
+## Como avaliar uma nova peça
+
+1. Registre autor, pacote, versão disponível, URL, licença e arquivos escolhidos. Guarde os avisos de licença. Confirme permissão de redistribuição no ZIP antes de incorporar a peça. Mantenha [referências visuais](../referencias) separadas.
+2. Importe apenas os modelos e texturas necessários. Confira a importação no Godot. Em Mobiliario, os limites da malha (AABB) orientam o alinhamento ao chão e a escala. As cores são ajustadas por instância.
+3. Compare com uma peça próxima na altura dos olhos. Verifique paleta, proporção, contato com o piso, leitura da passagem e colisão. Os obstáculos de movimentação precisam acompanhar a geometria visual.
+4. Repita a rota e o [teste de desempenho](performance.md). Se piorar, isole geometria, materiais ou sombras antes de concluir o motivo. Atualize este inventário e o registro de origem junto com os arquivos.

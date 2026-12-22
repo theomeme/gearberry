@@ -1,0 +1,42 @@
+# Componentes e bibliotecas
+
+[System Design](system-design.md) · [ADR 001](../adr/001-godot-csharp.md)
+
+## O que roda
+
+| Dependência | Uso no projeto | Fonte local |
+| --- | --- | --- |
+| Godot 4.8 .NET e API Godot em C# | Nós, cenas, entrada, áudio, interface, câmeras e renderização | [project.godot](../../game/project.godot) |
+| Godot.NET.Sdk 4.8.0 e .NET 10 | Compilação do projeto C# para net10.0 | [FazendaPets.csproj](../../game/FazendaPets.csproj) |
+| Bibliotecas padrão .NET | System.Collections.Generic e LINQ para a rede, System.Text.Json e System.IO para a partida | [Energia.cs](../../game/Lar/Energia.cs) e [Partida.cs](../../game/Lar/Partida.cs) |
+| GDScript do Godot | Painel global F3 e testes que dirigem a cena | [Desempenho.gd](../../game/Desempenho.gd) e [testes](../../testes) |
+| Kenney, Quaternius e KayKit | Coleções de modelos locais CC0, com procedência por arquivo | [Inventário de assets](gerenciamento-de-assets.md) |
+
+O projeto do jogo não declara pacotes adicionais via `PackageReference`. O [lançador macOS](../../Jogar.command) usa zsh, dotnet e Godot, além de unzip para versões arquivadas. Python 3 executa o [arquivador](../../versoes/salvar.py). Mermaid serve à documentação.
+
+## Cena principal
+
+```mermaid
+flowchart TD
+    R[Raiz do Godot] --> A[Desempenho - autoload]
+    R --> J[Jogo]
+    J --> C[Casa]
+    J --> K[Capa - Camera3D]
+    J --> M[Menu - CanvasLayer]
+    C --> O[Olhar - Camera3D]
+    C --> P[Exterior - Passeio]
+    C --> V[SubViewport da porta]
+```
+
+Árvore parcial. [Jogo.tscn](../../game/Lar/Jogo.tscn) instancia [Casa.tscn](../../game/Lar/Casa.tscn). [Casa.cs](../../game/Lar/Casa.cs) monta os filhos em execução. Para inspecioná-los, abra a árvore **Remota** com o jogo rodando.
+
+| Componente | Responsabilidade e limite |
+| --- | --- |
+| [Menu](../../game/Lar/Menu.cs) e [PainelMenu](../../game/Lar/PainelMenu.cs) | Menu, pausa, preferências e partida. O menu continua processando com a árvore pausada. |
+| Casa | Coordena entrada, câmera interna, travessia, atualização dos pets e captura da sessão. |
+| [DemoSolar](../../game/Lar/DemoSolar.cs) | Classe C# que liga a interface à Fazenda e atualiza [QuintalSolar](../../game/Lar/QuintalSolar.cs), responsável pela representação da grade. |
+| [Fazenda](../../game/Lar/Energia.cs) | Regras de energia, máquinas, ligações, entregas, créditos e pedidos. Pode ser exercitada fora do Godot. |
+| [Passeio](../../game/Lar/Passeio.cs) | Herda de [Jardim](../../game/Lar/Jardim.cs). Controla deslocamento externo e obstáculos. [Campo](../../game/Lar/Campo.cs) constrói o terreno. |
+| [SalaDosPets](../../game/Lar/SalaDosPets.cs) | Usa [Rotina](../../game/Lar/Rotina.cs) para o ciclo de alimentação e [Pet](../../game/Lar/Pet.cs) para representar os Mochis. |
+
+**Ponto de atenção.** A classe Casa conhece vários sistemas. Ao mudar uma receita, comece por Fazenda e pelos testes de domínio. Ao mudar a aparência de um tubo, comece por QuintalSolar. Isso mantém as regras testáveis sem abrir uma janela.

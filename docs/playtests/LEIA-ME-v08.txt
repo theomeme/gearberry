@@ -1,0 +1,22 @@
+Gearberry • Jardim Solar • Demo V0.8
+Windows 64 bits (x64)
+
+Extraia o ZIP inteiro. Abra Gearberry.exe dentro da pasta Gearberry.
+O pacote inclui o .NET. Escolha "Jogar demo" para começar uma fazenda.
+
+Os Mochis precisam de água. Quando a primeira entrega funcionar, decida como
+dividir a produção. Você pode mover as máquinas com os tubos conectados.
+
+Clique numa máquina para ver o estoque e as opções.
+Para criar um tubo, selecione a origem, use L e clique no destino.
+O botão direito cancela a ferramenta. A energia chega sem cabos.
+
+Espaço pausa a produção. R alterna a velocidade entre 1× e 3×.
+B alterna entre construção e passeio. Durante o passeio, use 2 para ver
+os Mochis e 3 para ir à varanda. A fazenda continua funcionando.
+Esc abre o menu. Use Salvar antes de sair e Continuar para retomar a partida.
+
+Jogue enquanto tiver vontade. Depois me conte quanto tempo jogou, o que
+mudou na fazenda por iniciativa própria e onde sentiu que só estava esperando.
+Se o jogo não abrir, envie a mensagem de erro e a versão do Windows.
+O jogo não envia respostas automaticamente.

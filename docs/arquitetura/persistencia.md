@@ -1,0 +1,27 @@
+# Persistência local
+
+[System Design](system-design.md) · [Fluxo de dados](fluxo-de-dados.md)
+
+[Menu](../../game/Lar/Menu.cs) usa por padrão `user://partida08.json` para uma partida e `user://preferencias.cfg` para ajustes via ConfigFile. O nome do JSON foi mantido desde a V0.8. Versões que compartilham essa pasta e nome podem sobrescrever a mesma partida. Use as pastas isoladas dos testes para comparar versões.
+
+```mermaid
+flowchart TD
+    P[Partida] --> C[Pose interna, agachamento e painel]
+    P --> E[EstadoDosPets]
+    E --> R[Rotina, contadores e animações]
+    P -. opcional .-> S[EstadoSolar]
+    S --> F[Fazenda]
+    S --> G[Grade, ritmo e pausa]
+    S -. opcional .-> A[Caminhada]
+    A --> B[Pose externa e indicador de interior]
+```
+
+## Gravação
+
+[Casa.Capturar](../../game/Lar/Casa.cs) reúne a sessão. [Partida.Salvar](../../game/Lar/Partida.cs) valida o estado, serializa com System.Text.Json, escreve um arquivo `.tmp` e o move sobre o destino. Estado inválido ou falha tratada de escrita retorna falso. O temporário reduz a exposição a escritas incompletas. Não há histórico automático de partidas nesse fluxo.
+
+## Retomada
+
+**Continuar** usa a partida lida pelo menu. A leitura rejeita propriedades duplicadas, verifica posição livre, limites de câmera, rotina, ritmo e [validade da fazenda](../../game/Lar/Energia.cs). Uma correção específica reposiciona o jogador na região afetada pela mudança do sofá. Dados inválidos ou falha tratada de leitura resultam em ausência de partida utilizável.
+
+**Compatibilidade verificada.** O [teste solar](../../testes/solar.gd) remove o campo Passeio de uma gravação, retoma a rede e continua jogando. O caso porta salva na sala dos Mochis, retoma e volta ao exterior. A cobertura é parcial. Para alterar o formato, teste uma gravação anterior, uma atual e dados inválidos em pasta isolada. Registre campos opcionais, valores padrão e qualquer migração necessária.
