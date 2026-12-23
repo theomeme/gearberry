@@ -6,7 +6,17 @@ namespace Gearberry;
 public sealed class Celeiro
 {
     public const int Capacidade = 12;
-    public const double Intervalo = 4;
+    // Segundos entre duas saídas para a grade.
+    [JsonInclude] public bool Rapido { get; private set; }
+    [JsonIgnore] public double Intervalo => Rapido ? 2 : 4;
+
+    // A caixa em viagem mantém a fração do percurso.
+    internal void Acelerar()
+    {
+        if (Rapido) return;
+        Rapido = true;
+        Espera /= 2;
+    }
     [JsonInclude] public int Alvo { get; private set; }
     [JsonInclude] public int Turno { get; private set; }
 
@@ -24,7 +34,7 @@ public sealed class Celeiro
     [JsonInclude] public double Espera { get; private set; }
 
     internal bool Valido(int enviados) =>
-        Turno is >= 0 and < 5 && Alvo >= 0 && Estoque is >= 0 and <= Capacidade && Espera is >= 0 and <= Intervalo &&
+        Turno is >= 0 and < 5 && Alvo >= 0 && Estoque is >= 0 and <= Capacidade && Espera >= 0 && Espera <= Intervalo &&
         ParaCozinha >= 0 && ParaOficina >= 0 && (long)Estoque + ParaCozinha + ParaOficina <= enviados;
 
     public void Alternar() => Automatico = !Automatico;

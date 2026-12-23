@@ -124,6 +124,14 @@ public partial class Jardim : Node3D
 
     protected virtual Vector3 Estufa => new(-3.7f,0,-2.5f);
     protected virtual bool JardimOriginal => true;
+
+    // Conclui a coleta de lixo das cenas anteriores com o motor ainda inteiro. Se ela começasse
+    // durante o encerramento do Godot, poderia abortar o processo.
+    public override void _ExitTree()
+    {
+        System.GC.Collect();
+        System.GC.WaitForPendingFinalizers();
+    }
     void CercaECanteiros()
     {
         for (int i=0;i<=12;i++)

@@ -78,7 +78,7 @@ public partial class Menu : CanvasLayer
         GetViewport().SetInputAsHandled();
         switch (tela)
         {
-            case Tela.Jogo: Pausar(); break;
+            case Tela.Jogo: if (!casa.CancelarObra()) Pausar(); break;
             case Tela.Pausa: Jogar(pausa, mouse); break;
             case Tela.AjustesInicio: case Tela.AjustesPausa: VoltarDosAjustes(); break;
             case Tela.SairDesktop: case Tela.SairMenu: case Tela.Substituir: Mostrar(Tela.Pausa); break;

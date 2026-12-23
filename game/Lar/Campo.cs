@@ -25,7 +25,8 @@ static class Campo
         float faixa = Max(Abs(z - 5.12f) * 2.15f, Abs(x + 5.4f) - 11);
         float estufa = Max(Abs(x - HortaSolar.Estufa.X), Max(z - 8.4f, HortaSolar.Estufa.Z - z));
         float poco = Max(Abs(z - 3.5f), Max(-x, x - 6));
-        return Min(Min(faixa, Min(estufa, poco)), Min(Min(fundos, acesso), Min(entrada, Min(ramal, predios))));
+        float mina = Max(Abs(x + 11.6f) - 2.5f, Abs(z - 12.1f) - 2.9f);
+        return Min(mina, Min(Min(faixa, Min(estufa, poco)), Min(Min(fundos, acesso), Min(entrada, Min(ramal, predios)))));
     }
 
     public static MeshInstance3D Chao()
@@ -36,7 +37,7 @@ static class Campo
         for (int j = 0; j <= n; j++)
             for (int i = 0; i <= n; i++)
             {
-                float x = (i - n / 2) * .25f - Max(0,80-i)*.86f, z = (j - n / 2) * .25f;
+                float x = (i - n / 2) * .25f - Max(0,80-i)*1.85f, z = (j - n / 2) * .25f;
                 float ondulacao = Sin(x * 1.7f + Cos(z)) * Cos(z * 1.2f);
                 var grama = new Color("85b94b").Lerp(new Color("adc95d"), .5f + .32f * ondulacao);
                 float margem = Min(Trilha(x, z), (Lago(x, z) - 1) * 6);

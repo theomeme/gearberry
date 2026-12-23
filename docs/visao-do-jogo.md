@@ -353,3 +353,52 @@ O jogador coleta madeira e pedra em primeira pessoa, monta a bancada e transform
 ## V0.20 · Produzir para expandir
 
 Depois de construir a bancada, a primeira coleta permite escolher entre uma estufa imediata e duas máquinas permanentes. Em conjunto elas repõem o custo de uma estufa a cada 12 segundos de simulação. O jogador decide quando gastar o estoque. O ritmo é provisório. Ver [ADR 011](adr/011-extracao.md).
+
+## V0.21 · Interagir antes de expandir
+
+O jogador vê qual objeto receberá E e qual ação está disponível. Ao mudar o olhar, pode escolher entre vizinhos sem sair do lugar. O [ADR 012](adr/012-foco.md) registra os critérios. A próxima prioridade é escolher o terreno da estufa, depois os caminhos da água e das cargas. O [roadmap](roadmap.md) mantém a indústria e as ideias de evolução dos Mochis.
+
+## V0.22 · Planejamento do terreno
+
+A estufa principal serve de modelo para as adicionais. Antes de gastar materiais, o jogador vê onde ficará a porta e decide como deixar espaço para circulação. Cada clique confirma uma obra, inclusive em série. Posição e orientação permanecem na partida. A irrigação manual é a próxima hipótese do [roadmap](roadmap.md). Ver [ADR 013](adr/013-posicionamento.md).
+
+## V0.23 · Um poço para várias estufas
+
+A água só entra em uma estufa se houver um caminho contínuo até o poço. O jogador pode compartilhar o tronco, cortar ramais e criar circuitos com rotas alternativas. Uma estufa isolada consome a água que já recebeu. A hipótese é que o [mapa](v0.23-ramais.png) e os pulsos no terreno ajudem a diagnosticar interrupções. Falta observar esse diagnóstico sem dicas. Ver [ADR 014](adr/014-tubulacoes.md).
+
+## V0.24 · Colheita em rede
+
+O jogador escolhe o trajeto entre cada coletor e o celeiro. Cruzamentos criam distribuidores. Uma rota interrompida conserva a carga e a vaga. O reservatório ao lado de cada estufa mostra as unidades disponíveis para o próximo cultivo. A hipótese é que o jogador consiga diferenciar falta de água de uma coleta interrompida durante o passeio. Ver [ADR 015](adr/015-esteiras.md).
+
+## V0.25 · Ler a produção nas esteiras
+
+As caixas andam a 4 m/s e ocupam um metro cada. Com o celeiro cheio, a fila cresce da doca em direção às estufas. A hipótese é que o jogador perceba o gargalo caminhando pela fazenda e decida entre abrir consumo, pausar estufas ou vender excedentes. Falta observar isso com jogadores. Ver [ADR 016](adr/016-fila-fisica.md).
+
+## V0.26 · Escolher o que o forno produz
+
+A mina transforma minério e areia em componentes. Um único forno alterna entre ferro e vidro, e os componentes pagam uma saída mais rápida do celeiro ou motores para as máquinas. A hipótese é que o jogador escolha conforme o gargalo que vê na fazenda, seja a fila de brotos ou a falta de materiais. Falta observar isso com jogadores e avaliar o ritmo de 12 segundos por lote. Ver [ADR 017](adr/017-mineracao.md).
+
+## V0.27 · Desenhar a própria linha
+
+O jogador escolhe o lugar das máquinas da mina, repete as que precisar e traça as esteiras entre elas. A hipótese é que decidir o traçado e achar o gargalo interessa mais que melhorar postos fixos. Os testes confirmam que dobrar a perfuratriz e o forno quase dobra o ferro e que dobrar só a perfuratriz não ajuda. Falta observar se jogadores percebem isso olhando a linha e se terminam o traçado na bancada sem ajuda. Ver [ADR 018](adr/018-industria-modular.md).
+
+## V0.28 · Pesquisar com a ajuda dos Mochis
+
+**Decisão.** Cada descoberta tem dois custos, pagos na torre do moinho. A inspiração vem das entregas aos Mochis e os componentes vêm da mina. Todas podem ser obtidas em uma partida e a segunda de cada ramo exige a primeira. Nada disponível até a V0.27 volta a ficar bloqueado. Ver [ADR 019](adr/019-pesquisa.md).
+
+| Ramo | Descoberta | Inspiração | Componentes | O que muda |
+| --- | --- | --- | --- | --- |
+| Fazenda | Saída rápida, já existente | 30 | 5 | O celeiro envia um broto a cada dois segundos |
+| Fazenda | Posto de troca | 90 | 15 | 12 brotos vendidos viram 1 componente, em vez de créditos |
+| Indústria | Motores reforçados, já existentes | 15 | 10 | As máquinas trabalham em dobro |
+| Indústria | Separador | 45 | 30 | O jogador escolhe que item segue para cada lado |
+| Mochis | Brinquedo mecânico | 30 | 10 | 3 brotos e 1 componente rendem 9 de inspiração |
+| Mochis | Esteira elevada com piso de vidro | 60 | 20 | Linhas se cruzam e a carga passa sob os pés |
+
+**Inspiração.** Uma ração rende 2 e um brinquedo rende 3, o mesmo que os brotos gastos em cada um. Partidas anteriores recebem até 60 pelas entregas já feitas.
+
+**Hipótese aberta.** Equilibrar as duas fontes faz jogadores escolherem ordens diferentes e saberem explicar a escolha. Os testes confirmam as regras e os efeitos, sem responder a essa pergunta. Pergunte a cada pessoa por que comprou a primeira descoberta e o que pretende comprar depois.
+
+**Ideia descartada.** Ampliar o celeiro de 12 para 36 vagas mudaria pouco. A chuva dura 20 segundos e o estoque atual já cobre 24 com a saída rápida.
+
+**Limite conhecido.** Depois das seis descobertas, a inspiração fica sem uso até uma próxima leva.

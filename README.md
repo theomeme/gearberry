@@ -10,9 +10,99 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.28 · Pesquisa na torre
+
+Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. As descobertas compradas na V0.27 continuam valendo.
+
+1. Entregue rações e brinquedos aos Mochis. Cada ração rende 2 de **inspiração** e cada brinquedo rende 3. O total aparece no canto superior direito e fica dourado quando uma descoberta está ao alcance.
+2. Produza **componentes** na mina, conforme o guia da V0.27 abaixo.
+3. Pressione **U** para abrir a [pesquisa](docs/v0.28-pesquisa.png) na torre do moinho. São três ramos com duas descobertas cada, e a segunda exige a primeira.
+4. Com o **separador**, abra o editor da mina com **L**, aponte para uma esteira e use **C** para escolher o item. Ele só passa por ali, e os outros seguem pela [outra saída](docs/v0.28-separador.png).
+5. Com a **esteira elevada**, use **X** no editor e marque a subida e a descida, de 4 a 12 metros em linha reta. Ela passa [por cima das outras](docs/v0.28-cruzamento.png). Suba pela escada para ver a carga [sob o piso de vidro](docs/v0.28-vidro.png).
+
+O posto de troca e o brinquedo mecânico podem ser desligados no mesmo painel.
+
+## V0.27 · Indústria modular
+
+Execute `./Jogar.command --versao V0.27` e escolha **Explorar fazenda**. Colete madeira e pedra, monte a bancada com **H** e **E** e junte 10 tábuas e 14 pedras. A serraria e a pedreira da V0.20 ajudam.
+
+1. Pressione **M** duas vezes para ir à jazida e **N** para construir. **1–5** escolhem estufa, perfuratriz, draga, forno ou montadora. **R** gira e **E** confirma. A [prévia](docs/v0.27-previa.png) mostra entrada e saída, e o vermelho [explica o bloqueio](docs/v0.27-ocupada.png). Perfuratriz e draga precisam ficar na jazida.
+2. Sem esteiras, olhe para uma máquina e use **E** para recolher o produto e [abastecer com o inventário](docs/v0.27-forno.png). **Q** alterna o forno entre ferro e vidro. **Delete** ou **Backspace** desmonta e devolve tudo.
+3. Pressione **L** e ligue uma saída **S** a uma entrada **E**. Clique para marcar curvas. As [setas](docs/v0.27-mapa.png) mostram o sentido. **Z** desfaz e o botão direito remove um trecho.
+4. Termine a linha na **bancada**. O que as máquinas não aceitam [segue para o inventário](docs/v0.27-linha.png). Sem essa saída, a sobra para a esteira.
+5. Com quatro ferros e quatro tábuas, construa a montadora. Para produzir mais, repita a perfuratriz e o forno.
+
+As esteiras são gratuitas e o limite é de 40 máquinas. Partidas da V0.26 mantêm as máquinas no lugar e recebem uma linha pronta.
+
+## V0.26 · Mineração
+
+Execute `./Jogar.command --versao V0.26` e escolha **Explorar fazenda**. Colete madeira e pedra, monte a bancada com **H** e **E** e, se quiser produzir sem coletar, instale a serraria e a pedreira conforme o guia da V0.20.
+
+1. Pressione **M** para a extração e **M** de novo para o [pátio da mina](docs/v0.26-patio.png). Olhe para uma fundação e use **E** para construir. A bancada também constrói, em **Mineração**.
+2. Instale a perfuratriz, a draga e o forno. Juntos custam 10 tábuas e 14 pedras.
+3. Olhe para o [forno](docs/v0.26-forno.png) e use **Q** para alternar entre ferro e vidro. Ele faz um de cada vez.
+4. Com quatro ferros e quatro tábuas, construa a montadora. Dois ferros e um vidro rendem um componente. A placa avisa quando [falta um insumo](docs/v0.26-motores.png).
+5. Na bancada, escolha a [melhoria](docs/v0.26-melhorias.png). A saída rápida envia um broto do celeiro a cada dois segundos. Os motores dobram o ritmo da extração e da mina.
+
+Cada lote leva 12 segundos. Sem insumos, a máquina espera e conserva o ciclo. Partidas anteriores continuam e recebem o pátio vazio.
+
+## V0.25 · Esteiras em movimento
+
+Execute `./Jogar.command --versao V0.25` e escolha **Explorar fazenda**. Monte o poço, a estufa e a esteira conforme o guia da V0.24 abaixo e escolha **Celeiro** como destino.
+
+1. Use **1** para ver as [caixas andando](docs/v0.25-transporte.png). As setas da faixa e as barras dos distribuidores acompanham a pausa com **Espaço** e o ritmo de **R**.
+2. Deixe o celeiro chegar a 12/12, sem cozinha nem oficina na grade. A [fila](docs/v0.25-fila.png) cresce a partir da doca. O HUD e a [placa ao lado do celeiro](docs/v0.25-doca.png) mostram quantas caixas aguardam.
+3. Ligue uma cozinha com água na grade em **B**. Cada vaga aberta faz a fila andar.
+
+As caixas andam a 4 m/s, com um metro para cada uma, e a rede comporta até 64. Rotas longas demoram mais. Partidas da V0.24 conservam as caixas em viagem.
+
+## V0.24 · Esteiras e reservatórios
+
+Execute `./Jogar.command --versao V0.24` e escolha **Explorar fazenda**. Numa partida nova, monte o poço com **9** e três toques em **E**. Abra **P**, clique no poço e na entrada **1**, feche com **P**. Use **0** e dois toques em **E** para instalar os aspersores e o coletor.
+
+1. Pressione **V** durante o passeio. Clique na saída **1**, marque as curvas e termine na **doca** do celeiro. **R** inverte a próxima curva.
+2. Confira o destino no cabeçalho. Use **Q** no mapa para trocar **Venda** por **Celeiro**. A escolha vale para toda a fazenda.
+3. Ligue as demais estufas ao poço com **P**. Em **V**, clique em uma esteira e termine na saída da outra estufa. A [junção amarela](docs/v0.24-esteiras.png) funciona como distribuidor. As setas mostram o caminho mais curto até a doca.
+4. O botão direito solta a ponta ou remove um trecho destacado. **Z** desfaz no editor atual. Uma [rota isolada](docs/v0.24-interrupcao.png) aparece em coral. A caixa conserva a vaga e retoma a viagem quando a saída volta a alcançar o celeiro.
+5. Feche com **V** ou **Esc** para [acompanhar as caixas](docs/v0.24-transporte.png). **J** visita a última estufa. Veja o nível azul no [reservatório lateral](docs/v0.24-tanque.png). Para vê-lo encher, pause o cultivo com **0** e **E** e mantenha a bomba ligada no sol.
+
+As esteiras são gratuitas. A viagem leva seis segundos ativos, independentemente da extensão. Partidas anteriores com o coletor instalado recebem rotas editáveis. A torre ainda controla a distribuição do celeiro para as máquinas.
+
+## V0.23 · Desenhe a rede de irrigação
+
+Execute `./Jogar.command --versao V0.23` e escolha **Explorar fazenda**.
+
+1. Vá ao poço com **9** e use **E** três vezes. Abra o mapa com **P** durante o passeio.
+2. Clique no poço, nos pontos de passagem e na entrada **1**. **R** inverte a curva antes de confirmar o próximo trecho. Feche com **P** ou **Esc**. Use **0** e **E** duas vezes para montar os aspersores e o coletor.
+3. Construa outra estufa conforme o guia abaixo. Abra **P**, clique em qualquer ponto do tubo azul e termine na entrada **2**. Confira [as duas ligadas](docs/v0.23-ramais.png) e [a água no terreno](docs/v0.23-campo.png).
+4. O botão direito solta a ponta em edição. Com a ponta solta, o botão direito sobre um tubo remove o trecho destacado. Observe [o ramal isolado](docs/v0.23-corte.png). **Z** desfaz a última edição enquanto o mapa estiver aberto. Use a roda para ampliar, o botão do meio para arrastar e **F** para enquadrar a rede.
+
+Cruzamentos unem os tubos. Azul indica conexão ao poço, mesmo durante chuva ou pausa da bomba. Coral indica isolamento. Tubos são gratuitos e podem atravessar construções. Cada estufa conectada recebe uma unidade a cada oito segundos de bombeamento até encher sua reserva. Partidas antigas com a bomba instalada recebem uma rede inicial editável.
+
+## V0.22 · Escolha o lugar da estufa
+
+Execute `./Jogar.command --versao V0.22` e escolha **Explorar fazenda**. Cada expansão requer o kit do poço e da estufa principal, a bancada, 4 tábuas e 3 pedras. Para obter o primeiro lote, monte o kit com **9** e três toques em **E**, depois **0** e dois toques em **E**. Use **H**, colete na árvore e na rocha com **E** e volte com **H**. Abra a bancada com **E**, construa-a e escolha **Serrar tudo**.
+
+1. Escolha **Posicionar estufa** na bancada ou use **N** durante o passeio. **J** leva ao campo aberto enquanto a prévia estiver ativa.
+2. Ande com **WASD**, aponte com a câmera e ajuste a distância com a roda do mouse. **R** gira a [entrada](docs/v0.22-girada.png) em 90°. **X** alterna entre encaixe de 25 cm e movimento livre.
+3. A [prévia verde](docs/v0.22-livre.png) permite confirmar com clique esquerdo ou **E**. O [vermelho](docs/v0.22-ocupado.png) explica o bloqueio. Clique direito ou **Esc** cancela sem gastar materiais.
+4. Para construir várias, use **G** e escolha **Em série**. Confirme cada posição. Ao terminar, **J** visita a [última porta](docs/v0.22-construida.png). Entre pelo [corredor](docs/v0.22-dentro-extra.png) e use **E** para pausar o cultivo local.
+
+As estufas antigas foram espaçadas para acomodar o modelo maior. O jogador ainda não pode deslocar uma estufa confirmada. A irrigação e as esteiras seguem automáticas.
+
+## V0.21 · Interações em primeira pessoa
+
+Execute `./Jogar.command --versao V0.21` e escolha **Explorar fazenda**. Aproxime-se e olhe para o objeto. A mira branca fica no centro. O ponto dourado indica o alvo e o cartão mostra o que **E** fará.
+
+1. Vá ao [poço](docs/v0.21-poco.png) com **9**. Vire de costas e pressione **E**. [Sem o marcador](docs/v0.21-costas.png), a bomba continua por instalar. Volte a olhar para o poço e use **E** três vezes, acompanhando cada etapa.
+2. Use **0** e pressione **E** duas vezes. Observe a [estufa](docs/v0.21-estufa.png) crescer. **Q** alterna o destino da colheita ao mirar na estufa principal ou no celeiro.
+3. Aproxime-se do espaço entre a rocha e a bancada. Gire a câmera para escolher o alvo. **I** abre o inventário, **H** visita a bancada, **M** mostra a extração, **G** abre a logística e **B** alterna a grade. **Tab** oculta ou restaura o HUD.
+
+O [roadmap](docs/roadmap.md) prioriza a escolha do terreno e dos trajetos antes da indústria. Nesta versão, os locais de expansão e as rotas ainda são predefinidos.
+
 ## V0.20 · Serraria e pedreira
 
-Execute `./Jogar.command` e escolha **Explorar fazenda**.
+Execute `./Jogar.command --versao V0.20` e escolha **Explorar fazenda**.
 
 1. Use **H** para ir à clareira. Colete com **E** na árvore à esquerda e na rocha à direita. Volte com **H**, abra a bancada com **E**, construa a bancada e escolha **Serrar tudo**.
 2. Na [bancada](docs/v0.20-bancada.png), invista as 4 tábuas e 3 pedras nas duas máquinas. A serraria custa 2 tábuas e 1 pedra. A pedreira custa 2 tábuas e 2 pedras. Também é possível construir com **E** junto a cada posto.

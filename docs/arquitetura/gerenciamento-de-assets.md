@@ -30,3 +30,23 @@ Na V0.16, [Expedicao](../../game/Lar/Expedicao.cs) acrescenta prateleiras, caixa
 A V0.17 reutiliza o moinho do KayKit e acrescenta o [terminal](../../game/Lar/Terminal.cs) com primitivas do projeto, sem novos pacotes ou alterações nos GLBs.
 
 Na V0.20, a equipe do projeto criou os dois postos em [Extracao.cs](../../game/Lar/Extracao.cs) com formas de [Oficina.cs](../../game/Lar/Oficina.cs). A entrega preserva as bibliotecas e licenças externas existentes.
+
+## V0.24 · Reuso
+
+O [Factory Kit 3.0](../../game/Modelos/Factory/README.md) de Kenney fornece retas e distribuidores da coleta manual. Os tanques usam as primitivas e os materiais de HortaSolar. Nenhum novo arquivo de modelo ou textura foi importado.
+
+## V0.25 · Reuso
+
+A faixa animada é um shader do projeto e os rotores e alertas são primitivas locais. As caixas, retas e distribuidores continuam vindo do [Factory Kit 3.0](../../game/Modelos/Factory/README.md). Nenhum novo arquivo de modelo ou textura foi importado.
+
+## V0.26 · Máquinas da mina
+
+A equipe do projeto criou perfuratriz, draga, forno, montadora e motores em [Mina.cs](../../game/Lar/Mina.cs) com as formas de [Oficina.cs](../../game/Lar/Oficina.cs). Nenhum novo arquivo de modelo ou textura foi importado.
+
+## V0.27 · Esteiras e entrada do inventário
+
+As esteiras da mina reutilizam `conveyor-long-sides.glb`, do pacote Factory já registrado acima, e o shader próprio [Correia](../../game/Lar/Correia.gdshader). Portas, funil da bancada, marcos da jazida e itens usam primitivas do projeto. Nenhum novo arquivo de modelo ou textura foi importado.
+
+## V0.28 · Portais e esteira elevada
+
+Portais do separador, escada, corrimãos e piso de vidro usam primitivas do projeto. A correia elevada reutiliza `conveyor-long-sides.glb` e o shader próprio [Correia](../../game/Lar/Correia.gdshader). Nenhum novo arquivo de modelo ou textura foi importado.

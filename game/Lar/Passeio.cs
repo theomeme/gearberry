@@ -17,13 +17,6 @@ public partial class Passeio : Jardim
     protected override bool JardimOriginal => !Integrado;
 
     public bool PainelAberto { get; set; }
-    public int Modulo => SetorCultivo.Proximo(pos,RedeAtiva?.Linha.Modulos.Count ?? 0);
-    public bool NoDistribuidor => RedeAtiva?.Horta.Etapa == MontagemRural.Completa && pos.DistanceTo(new(11.42f,-11.1f)) < 3.65f;
-    public bool NaTorre => Integrado && pos.DistanceTo(Terminal.Local) < 3.15f;
-    public bool NoCeleiro => Integrado && pos.DistanceTo(new(15.4f, -1.45f)) < 5;
-    public bool NoPoco => pos.DistanceTo(new(HortaSolar.Motor.X, HortaSolar.Motor.Z)) < 2.8f ||
-        pos.DistanceTo(new(HortaSolar.Poco.X, HortaSolar.Poco.Z)) < 2.8f;
-    public bool NaEstufa => pos.DistanceTo(new(Estufa.X, Estufa.Z + 1)) < 3.55f;
     public bool Agachado { get; set; }
     public Vector3 Local => camera.Position - Ambientes.Origem;
     public bool Dentro => Integrado && Ambientes.Dentro(Local.X, Local.Z);
@@ -63,7 +56,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.20";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.28";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -128,7 +121,6 @@ public partial class Passeio : Jardim
             Bloco(Terminal.Local.X, Terminal.Local.Y, 1.72f, .66f);
             Bloco(HortaSolar.Motor.X - .52f, HortaSolar.Motor.Z, 2.05f, .9f);
             circulos.Add((new(HortaSolar.Tanque.X,HortaSolar.Tanque.Z), .79f));
-            circulos.Add((new(HortaSolar.Tanque.X,5.9f), .33f));
         }
 
         if (Integrado)
@@ -194,7 +186,7 @@ public partial class Passeio : Jardim
         int numero=200;
         void Arvore(float x, float z)
         {
-            if (Integrado && x < -18.7f) x -= 82;
+            if (Integrado && x < -18.7f) x -= 154;
             if (z < -15 && Abs(x) < 14) z -= 14;
             bool pinho = sorte.Next(3) == 0;
             var arvore = Modelo(pinho ? "tree_pine" : "tree_oak", x, z, R(3.2f, 6), R(0, Tau));
@@ -203,13 +195,16 @@ public partial class Passeio : Jardim
                 m.SetSurfaceOverrideMaterial(0, f.Cor(pinho ? "276557" : sorte.Next(2) == 0 ? "589744" : "81ad45"));
                 m.SetSurfaceOverrideMaterial(1, f.Cor("81452d"));
             }
+            // A mina ocupa o lugar de duas árvores. O número continua reservado para não
+            // trocar a identidade das fontes nas partidas salvas.
+            if (Integrado && NoPatio(x,z)) { numero++; arvore.QueueFree(); return; }
             Registrar(numero++,arvore,Insumo.Madeira);
             circulos.Add((new(x, z), .63f));
         }
         for (int i = 0; i < 42; i++)
         {
             float a = Tau * i / 42;
-            f.Bola(this, new((Integrado && Cos(a) < -.42f ? 112 : 37) * Cos(a), -3, (Sin(a) < 0 ? 47 : 37) * Sin(a)), new(21, R(12, 26), 20), "80a977");
+            f.Bola(this, new((Integrado && Cos(a) < -.42f ? 197 : 37) * Cos(a), -3, (Sin(a) < 0 ? 47 : 37) * Sin(a)), new(21, R(12, 26), 20), "80a977");
             for (int j = 0; j < 4; j++)
             {
                 float x = R(-26, 26), z = R(17, 27) * (j % 2 == 0 ? 1 : -1);
@@ -254,16 +249,18 @@ public partial class Passeio : Jardim
         AddChild(new MultiMeshInstance3D { Multimesh = lote });
     }
 
-    bool Livre(Vector2 p)
+    bool Livre(Vector2 p) => LivreFixo(p) && LivrePonte(p) && RedeAtiva?.Industria.Maquinas.Exists(m=>m.Ocupa(p.X,p.Y,.24f)) != true;
+
+    bool LivreFixo(Vector2 p)
     {
         if (Integrado && Ambientes.Ocupa(p))
             return Ambientes.Livre(p.X - Ambientes.Origem.X, p.Y - Ambientes.Origem.Z);
         var local = (p - new Vector2(16,-6)).Rotated(-.13f);
         if (Integrado && local.Y is >= 4 and <= 5.2f && Abs(local.X) is >= .93f and <= 3.7f) return false;
         if (new Rect2(-3.8f, -4.25f, 7.6f, 8.5f).HasPoint((p - new Vector2(Integrado ? 16 : 13, -6)).Rotated(-.13f))) return false;
-        if (p.X > 22 || p.X < (Integrado ? -95 : -22) || p.Y > 18 || p.Y < -29 || Campo.Lago(p.X, p.Y) < 1.05f) return false;
+        if (p.X > 22 || p.X < (Integrado ? Gearberry.Terreno.LimiteOeste : -22) || p.Y > 18 || p.Y < -29 || Campo.Lago(p.X, p.Y) < 1.05f) return false;
         if (RedeAtiva?.Horta.Etapa == MontagemRural.Completa && Abs(p.X-11.42f)<.9f && Abs(p.Y+11.1f)<.91f) return false;
-        if (RedeAtiva != null && !SetorCultivo.Livre(p,RedeAtiva.Linha.Modulos.Count)) return false;
+        if (RedeAtiva != null && !SetorCultivo.Livre(p,RedeAtiva.Linha)) return false;
         if (RedeAtiva != null && !QuintalSolar.Livre(RedeAtiva, p)) return false;
         foreach (var b in blocos) if (b.HasPoint(p)) return false;
         foreach (var (c, r) in circulos) if (c.DistanceSquaredTo(p) < r * r) return false;
@@ -274,9 +271,10 @@ public partial class Passeio : Jardim
     {
         (pos, giro, inclinacao) = vista switch
         {
+            16 => VisitaMina(),
             15 => (new Vector2(-4.5f,12.5f),Pi,-.075f),
             14 => (new Vector2(-4.5f,12.25f),0f,RedeAtiva?.Bolsa.Construida==true ? -.26f : -.49f),
-            11 => (new Vector2(-19.8f,7.1f), RedeAtiva?.Linha.Total==2 ? 2.1f : 1.37f, -.11f),
+            11 => VisitaEstufa(),
             12 => (new Vector2(7,8.3f), .67f, .23f),
             13 => (new Vector2(8.7f,-9.95f), -1.17f, .21f),
             10 => (Terminal.Local + new Vector2(0, 2.85f), 0f, -.08f),
@@ -297,8 +295,15 @@ public partial class Passeio : Jardim
     {
         // A altura dos olhos independe do cômodo e da proximidade da porta.
         float altura = Integrado ? 1.55f : 1.62f;
-        camera.Position = new(pos.X, Campo.Altura(pos.X, pos.Y) + (Agachado || Input.IsKeyPressed(Key.C) ? .78f : altura), pos.Y);
+        camera.Position = new(pos.X, Campo.Altura(pos.X, pos.Y) + AlturaPonte(pos) + (Agachado || Input.IsKeyPressed(Key.C) ? .78f : altura), pos.Y);
         camera.Rotation = new(inclinacao, giro, 0);
+    }
+
+    public override void _ExitTree()
+    {
+        if (Integrado) correiasMina.Liberar();
+        carpintaria.Liberar();
+        base._ExitTree();
     }
 
     public override void _Process(double delta)

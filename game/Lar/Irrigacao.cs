@@ -2,13 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace Gearberry;
 
-// Um único lote percorre o tubo por vez. A água é reservada ao iniciar o cultivo.
+// Cada estufa conectada recebe lotes próprios. A água é reservada ao iniciar o cultivo.
 public enum MontagemRural { Bomba, Painel, Tubo, Aspersores, Coletor, Completa }
 
 internal enum DestinoBroto { Aguardar, Venda, Celeiro }
 
 public sealed class Irrigacao
 {
+    public Terreno? Local { get; init; }
     public const int Capacidade = 3;
     public const double Bombeamento = 4, Percurso = 8, Rega = 2, Crescimento = 8, Ciclo = 10;
     [JsonInclude] public MontagemRural Etapa { get; private set; }
@@ -66,7 +67,8 @@ public sealed class Irrigacao
             CultivoLigado = fazenda.Horta.CultivoLigado;
             EnviarRede = fazenda.Horta.EnviarRede;
         }
-        if (BombaLigada && !chuva && Agua < Capacidade)
+        if (!fazenda.Tubos.Ligada(fazenda.Linha,origem)) Transporte=0;
+        else if (BombaLigada && !chuva && Agua < Capacidade)
         {
             Transporte += passo;
             if (Transporte >= Percurso)

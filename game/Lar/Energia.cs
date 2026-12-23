@@ -19,6 +19,8 @@ public sealed class Maquina
     [JsonInclude] internal int Entrada { get; set; }
     [JsonInclude] internal int Saida { get; set; }
     [JsonInclude] internal int UltimoDestino { get; set; }
+    // Parte da saída da oficina que levou um componente.
+    [JsonInclude] internal int Mecanicos { get; set; }
 }
 
 public sealed class Ligacao
@@ -30,12 +32,35 @@ public sealed class Ligacao
     [JsonInclude] public double Fluxo { get; internal set; }
 }
 
-public sealed class Fazenda
+public sealed class Fazenda : IJsonOnDeserialized
 {
+    RedeEsteiras? esteiras;
+    public RedeEsteiras Esteiras { get => esteiras ??= new(); init => esteiras=value ?? throw new System.Text.Json.JsonException(); }
+    Tubulacao? tubos;
+    public Tubulacao Tubos { get => tubos ??= new(); init => tubos=value ?? throw new System.Text.Json.JsonException(); }
+
+    Industria? industria;
+    public Industria Industria { get => industria ??= new(); init => industria=value ?? throw new System.Text.Json.JsonException(); }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        if(industria==null && Bolsa!=null) Industria.Importar(Bolsa);
+        if(pesquisa==null && Bolsa!=null && Celeiro!=null) Pesquisa.Importar(Refeicoes,Brinquedos,Celeiro.Rapido,Bolsa.Motores);
+        // Ausência indica uma partida anterior. Uma rede vazia explícita deve permanecer vazia.
+        if(tubos==null && Horta is { Etapa: >= MontagemRural.Aspersores } &&
+            Linha?.Modulos is { Count: < Logistica.Maximo } && Linha.Modulos.TrueForAll(m=>m!=null))
+            Tubos.Importar(Linha);
+        if(esteiras==null && Horta is { Etapa: MontagemRural.Completa } &&
+            Linha?.Modulos is { Count: < Logistica.Maximo } && Linha.Modulos.TrueForAll(m=>m!=null))
+            Esteiras.Importar(Linha);
+        if(Linha?.Modulos is { Count: < Logistica.Maximo } && Linha.Modulos.TrueForAll(m=>m!=null))
+            Linha.Migrar(this);
+    }
+
     public const int Colunas = 10, Linhas = 7;
     internal const int LimiteEntrada = 6;
     const int LimiteSaida = 3;
-    const double Passo = .25;
+    const double Passo = 1.0 / Logistica.MetrosPorSegundo;
 
     record Modelo(string Nome, string Receita, int Custo, int Etapa, Recurso? Entrada = null,
         int Quantidade = 0, Recurso? Saida = null, int Segundos = 0);
@@ -70,24 +95,123 @@ public sealed class Fazenda
 
     public Inventario Bolsa { get; init; } = new();
     public Logistica Linha { get; init; } = new();
-    public string? Expandir(int quantidade)
+    public string? PodeExpandir(Terreno local)
     {
         if (Horta.Etapa != MontagemRural.Completa) return "Monte o poço e a estufa primeiro.";
-        if (quantidade <= 0 || quantidade > Logistica.Maximo - Linha.Total) return "Sem terrenos suficientes.";
-        if (Bolsa.GastarEstufas(quantidade) is { } erro) return erro;
-        for (int i = 0; i < quantidade; i++)
-        {
-            var modulo = new Irrigacao();
-            for (int j = 0; j < 3; j++) modulo.UsarPoco();
-            modulo.UsarEstufa();
-            modulo.UsarEstufa();
-            Linha.Modulos.Add(modulo);
-        }
+        if (Linha.Total>=Logistica.Maximo) return "Limite de 200 estufas atingido.";
+        if (!local.Valido()) return "Fora dos limites da fazenda.";
+        if (!Linha.Cabe(local)) return "Muito perto de outra estufa.";
+        if (!Industria.Livre(local)) return "Há uma máquina ou esteira neste lugar.";
+        if (!Bolsa.Construida) return "Construa a bancada com H e E.";
+        if (Bolsa.Lotes(Inventario.Estufa)==0) return "Faltam tábuas ou pedras.";
         return null;
     }
 
+    public string? Expandir(Terreno local)
+    {
+        if (PodeExpandir(local) is {} motivo) return motivo;
+        if (Bolsa.GastarEstufas(1) is { } erro) return erro;
+        var modulo = new Irrigacao { Local=local };
+        for (int j = 0; j < 3; j++) modulo.UsarPoco();
+        modulo.UsarEstufa();
+        modulo.UsarEstufa();
+        Linha.Modulos.Add(modulo);
+        return null;
+    }
+
+    public string? PodeMontar(Extrator tipo,Terreno local)
+    {
+        if (!Bolsa.Construida) return "Construa a bancada com H e E.";
+        if (Industria.PodeMontar(tipo,local) is {} erro) return erro;
+        for (int i=0;i<Linha.Modulos.Count;i++)
+            if (new MaquinaMina { Tipo=tipo,Local=local }.Ocupa(Linha.Local(i).X,Linha.Local(i).Z,2.45f)) return "Muito perto de uma estufa.";
+        return Bolsa.Lotes(Inventario.Projeto(tipo).Instalacao)==0 ? "Faltam materiais para esta máquina." : null;
+    }
+
+    public string? Montar(Extrator tipo,Terreno local)
+    {
+        if ((PodeMontar(tipo,local) ?? Bolsa.PagarMaquina(tipo)) is {} erro) return erro;
+        Industria.Montar(tipo,local);
+        return null;
+    }
+
+    // Desmontar devolve o custo, os insumos e a produção guardada. Mudar de ideia não custa nada.
+    public string? Desmontar(int id)
+    {
+        if (Industria.PorId(id) is not {} m) return "Máquina inexistente.";
+        foreach (var item in Inventario.Projeto(m.Tipo).Instalacao.Entradas) Bolsa.Guardar(item.Tipo,item.Quantidade);
+        Esvaziar(m);
+        Bolsa.Guardar(m.Produto.Tipo,m.Saida);
+        Industria.Desmontar(m);
+        Industria.Recolher(Bolsa);
+        return null;
+    }
+
+    void Esvaziar(MaquinaMina m)
+    {
+        foreach (var (tipo,n) in m.Entrada) Bolsa.Guardar(tipo,n);
+        m.Entrada.Clear();
+    }
+
+    // Trocar a receita conserva o progresso e devolve o que estava guardado.
+    public string? TrocarReceita(int id)
+    {
+        if (Industria.PorId(id) is not { Tipo: Extrator.Forno } m) return "Só o forno tem duas receitas.";
+        Esvaziar(m);
+        Bolsa.Guardar(m.Produto.Tipo,m.Saida);
+        m.Saida=0;
+        m.Vidro=!m.Vidro;
+        Industria.MudouReceita();
+        return null;
+    }
+
+    // O que E faria agora: recolher a saída e completar as entradas com o inventário.
+    public (int recolher,int abastecer) Manual(MaquinaMina m)
+    {
+        int n=0;
+        foreach (var item in m.Lote.Entradas) n+=Math.Min(m.Limite(item.Tipo)-m.Guardado(item.Tipo),Bolsa.Quantidade(item.Tipo));
+        return (m.Saida,n);
+    }
+
+    public (int recolher,int abastecer) Atender(int id)
+    {
+        if (Industria.PorId(id) is not {} m) return default;
+        var feito=Manual(m);
+        if (Bolsa.Guardar(m.Produto.Tipo,m.Saida)) m.Saida=0;
+        foreach (var item in m.Lote.Entradas)
+            while (Bolsa.Quantidade(item.Tipo)>0 && m.Receber(item.Tipo)) Bolsa.Retirar(item.Tipo,1);
+        return feito;
+    }
+
+    public int RecolherVolumes() => Industria.Recolher(Bolsa);
+
     public Central Central { get; init; } = new();
     public Celeiro Celeiro { get; init; } = new();
+    Pesquisa? pesquisa;
+    public Pesquisa Pesquisa { get => pesquisa ??= new(); init => pesquisa=value ?? throw new System.Text.Json.JsonException(); }
+
+    public string? PodePesquisar(Descoberta d)
+    {
+        var p=Pesquisa.Projeto(d);
+        if (Pesquisa.Tem(d)) return "Descoberta concluída.";
+        if (Pesquisa.Requer(d) is {} antes && !Pesquisa.Tem(antes)) return $"Requer {Pesquisa.Projeto(antes).Nome.ToLowerInvariant()}.";
+        int ideias=p.Inspiracao-Pesquisa.Inspiracao, pecas=p.Componentes-Bolsa.Quantidade(Insumo.Componente);
+        if (ideias<=0 && pecas<=0) return null;
+        string falta=ideias>0 ? $"{ideias} de inspiração" : "";
+        if (pecas>0) falta+=(falta=="" ? "" : " e ")+$"{pecas} componente{(pecas==1 ? "" : "s")}";
+        return $"Falta {falta}.";
+    }
+
+    public string? Pesquisar(Descoberta d)
+    {
+        if (PodePesquisar(d) is {} erro) return erro;
+        Bolsa.Retirar(Insumo.Componente,Pesquisa.Projeto(d).Componentes);
+        Pesquisa.Concluir(d);
+        if (d==Descoberta.SaidaRapida) Celeiro.Acelerar();
+        if (d==Descoberta.Motores) Bolsa.Motorizar();
+        return null;
+    }
+
     public Irrigacao Horta { get; init; } = new();
     public List<Maquina> Maquinas { get; init; } = [new() { Id = 1, Tipo = Tipo.Abrigo, Celula = 54 }];
     public List<Ligacao> Ligacoes { get; init; } = [];
@@ -270,6 +394,7 @@ public sealed class Fazenda
             bool chuva = Chuva;
             Tempo += Passo;
             Bolsa.Avancar(Passo);
+            Industria.Avancar(Bolsa,Passo,Tempo);
             Linha.Avancar(this, Passo, chuva);
             foreach (var l in Ligacoes) l.Fluxo = Math.Max(0, l.Fluxo - Passo);
             foreach (var m in Maquinas)
@@ -281,6 +406,12 @@ public sealed class Fazenda
                 m.Progresso = Math.Max(0, m.Progresso - 1);
                 m.Entrada -= modelo.Quantidade;
                 m.Saida++;
+                // Sem componentes a oficina continua com o brinquedo comum.
+                if (m.Tipo == Tipo.Oficina && Pesquisa.Mecanicos && Bolsa.Quantidade(Insumo.Componente) > 0)
+                {
+                    Bolsa.Retirar(Insumo.Componente, 1);
+                    m.Mecanicos++;
+                }
             }
             foreach (var m in Maquinas)
                 if (m.Ativa && m.Saida > 0 && !(suspender && m.Tipo == Tipo.Oficina)) Distribuir(m, suspender);
@@ -294,12 +425,13 @@ public sealed class Fazenda
     {
         if (enviarRede)
         {
-            if (Celeiro.Estoque + Linha.EmTransito.Count < Celeiro.Capacidade)
-                return Linha.Embarcar(Tempo, origem) ? DestinoBroto.Celeiro : DestinoBroto.Aguardar;
-            if (!Central.VenderExcedente) return DestinoBroto.Aguardar;
+            if (!Esteiras.Ligada(Linha,origem)) return DestinoBroto.Aguardar;
+            if (!Central.VenderExcedente || Celeiro.Estoque + Linha.EmTransito.Count < Celeiro.Capacidade)
+                return Linha.Embarcar(this, origem) ? DestinoBroto.Celeiro : DestinoBroto.Aguardar;
             Central.Vendidos++;
         }
-        Creditos++;
+        if (!Pesquisa.Trocar) Creditos++;
+        else if (Pesquisa.ReceberBroto()) Bolsa.Guardar(Insumo.Componente, 1);
         return DestinoBroto.Venda;
     }
 
@@ -330,6 +462,7 @@ public sealed class Fazenda
         else if (melhor.Recurso == Recurso.Racao)
         {
             Refeicoes++;
+            Pesquisa.Inspirar(Pesquisa.PorRacao);
             RacoesPedido++;
             RacoesRecentes.Add(Tempo);
             Central.Entregas.Add(Tempo);
@@ -337,6 +470,8 @@ public sealed class Fazenda
         else
         {
             Brinquedos++;
+            Pesquisa.Inspirar(m.Mecanicos > 0 ? Pesquisa.PorMecanico : Pesquisa.PorBrinquedo);
+            if (m.Mecanicos > 0) m.Mecanicos--;
             BrinquedosPedido++;
             BrinquedosRecentes.Add(Tempo);
         }
@@ -356,14 +491,17 @@ public sealed class Fazenda
     }
 
     [JsonIgnore] public bool Valida =>
-        Bolsa != null && Bolsa.Valido(Tempo) && Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Celeiro != null && Linha != null && Linha.Valida(this) &&
+        Esteiras.Valida() && Tubos.Valida() && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
+        (Industria.Filtros.Count == 0 || Pesquisa.Tem(Descoberta.Separador)) && (Industria.Elevadas.Count == 0 || Pesquisa.Tem(Descoberta.EsteiraElevada)) &&
+        Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Linha != null && Linha.Valida(this) &&
         Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
         Tempo >= 0 && double.IsFinite(Tempo) && Fracao is >= 0 and < Passo &&
         Maquinas is { Count: > 0 and <= Colunas * Linhas } && Ligacoes != null &&
         Maquinas.All(m => m != null && m.Id >= 1 && m.Id < ProximoId && NoMapa(m.Celula) && Liberada(m.Tipo) &&
             (m.Id == 1 ? m.Tipo == Tipo.Abrigo && m.Ativa && m.Nivel == 1 : m.Tipo != Tipo.Abrigo) &&
             m.Nivel is >= 1 and <= 3 && (Etapa >= 3 || m.Nivel == 1) && m.Progresso is >= 0 and < 1 &&
-            m.Entrada is >= 0 and <= LimiteEntrada && m.Saida is >= 0 and <= LimiteSaida) &&
+            m.Entrada is >= 0 and <= LimiteEntrada && m.Saida is >= 0 and <= LimiteSaida &&
+            m.Mecanicos >= 0 && m.Mecanicos <= (m.Tipo == Tipo.Oficina ? m.Saida : 0)) &&
         (Celeiro.Alvo == 0 || Celeiro.Estoque > 0 && PorId(Celeiro.Alvo)?.Tipo is Tipo.Cozinha or Tipo.Oficina) &&
         PorId(1) != null && Maquinas.DistinctBy(m => m.Id).Count() == Maquinas.Count &&
         Maquinas.DistinctBy(m => m.Celula).Count() == Maquinas.Count && Energia >= 0 && Energia <= Capacidade &&

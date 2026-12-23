@@ -14,9 +14,13 @@ flowchart TD
     F -. opcional .-> I[Bolsa - materiais, bancada e reposições]
     I -. opcional .-> EX[Serraria e Pedreira - instalação, atividade e progresso]
     F --> H[Horta - Irrigacao]
+    F -. opcional em versões antigas .-> TB[Tubos - segmentos A e B em XZ]
     F -. opcional .-> T[Central - regras, limites, excedentes e histórico]
     F -. opcional .-> L[Linha - módulos, modo, fila e vez]
-    L --> X[Origem e instante de cada embarque]
+    L --> MO[Módulos de cultivo]
+    MO -. opcional .-> LOC[Local - X, Z e giro]
+    F -. opcional em versões antigas .-> RE[Esteiras - segmentos A e B]
+    L --> X[Origem, instante e espera de cada embarque]
     F --> D[Celeiro - estoque, espera, modo, vez e totais]
     S --> G[Grade, ritmo e pausa]
     S -. opcional .-> A[Caminhada]
@@ -54,3 +58,37 @@ Na ausência de `Fazenda.Bolsa`, o jogo mantém os módulos existentes e inicia 
 ## V0.20 · Produção
 
 Cada posto em `Fazenda.Bolsa` guarda `Instalada`, `Ligada` e `Progresso` em segundos no intervalo [0, 12). Um posto instalado exige bancada. Um posto ausente na gravação começa desligado, sem instalação nem progresso. Os itens da V0.19 continuam disponíveis. O tempo fora do jogo não gera lotes.
+
+## V0.22 · Implantação
+
+`Linha.Modulos[i].Local` contém X e Z em metros e Giro entre 0 e 3. O save valida limites, orientação e distância entre módulos. A cena verifica o terreno no momento de construir. A área de caminhada chega a X = −164 m. O marcador, o modo em série e as escolhas ainda não confirmadas são transitórios.
+
+Sem Local, a função Terreno.Legado calcula posições pelo índice com oito módulos por coluna e passo de 5,6 m. A ordem mantém pausas, ciclos e referências das cargas. Caso o personagem esteja dentro de um obstáculo após a migração, o passeio usa sua vista de segurança.
+
+## V0.23 · Rede editável
+
+`Fazenda.Tubos.Canos` guarda segmentos ortogonais unitários, inclusive os isolados. A validação confere a ordem das extremidades e os limites. Uma coleção vazia preserva a remoção completa. Se faltar o campo Tubos e a bomba estiver instalada, a leitura cria um tronco em Z = 6 com derivações para as entradas existentes. A posição e o giro definem cada entrada. O alcance é recalculado após carregar. A prévia e o histórico de desfazer terminam ao fechar o painel. Ver [ADR 014](../adr/014-tubulacoes.md).
+
+## V0.24 · Rotas de coleta
+
+`Fazenda.Esteiras` usa o formato de segmentos unitários de Tubos em coleção independente. Ausência do campo em uma partida com coletor gera um tronco em Z = 5 e conexões para as saídas existentes. Uma rede explicitamente vazia permanece vazia. `Carga.Espera` começa em zero nas versões antigas. A validação exige tempo ativo entre zero inclusive e seis segundos exclusive. O nível do tanque é derivado de Agua. Ver [ADR 015](../adr/015-esteiras.md).
+
+## V0.25 · Posição das caixas
+
+`Carga.Posicao` guarda X e Z da junta ocupada e `Carga.Parada` indica fila. A validação recusa duas caixas na mesma junta, posições fora do terreno, mais de 64 caixas e uma espera maior que o tempo desde o embarque. A regra de seis segundos da V0.24 deixou de valer. Uma partida sem `Posicao` converte a fração já percorrida em metros da rota atual e recua a caixa até uma junta livre em caso de disputa. Sem rota, a caixa volta à saída da estufa quando a ligação for refeita. Ver [ADR 016](../adr/016-fila-fisica.md).
+
+## V0.26 · Mina e melhorias
+
+`Fazenda.Bolsa` ganha `Perfuratriz`, `Draga`, `Forno` e `Montadora` no formato das máquinas da V0.20, além de `FundirVidro` e `Motores`. `Itens` aceita `Minerio`, `Areia`, `Ferro`, `Vidro` e `Componente`. `Celeiro.Rapido` reduz o intervalo de saída. Campos ausentes começam desligados e sem estoque. Ao instalar a saída rápida, a espera da caixa em viagem é dividida por dois para manter a posição. Os números das duas árvores removidas não são reutilizados. Ver [ADR 017](../adr/017-mineracao.md).
+
+## V0.27 · Máquinas e esteiras da mina
+
+`Fazenda.Industria` guarda `Maquinas`, `Canos`, `Invertidos`, `Volumes` e `ProximoId`. Cada máquina leva número, tipo, posição, giro, receita, progresso, insumos e produto. `Canos` usa o formato de segmentos de Tubos, e `Invertidos` lista os que correm no sentido contrário. Cada item registra tipo, junta atual e junta anterior. A validação recusa máquinas sobrepostas, extração fora da jazida, números repetidos, dois itens na mesma junta e reservas acima do limite.
+
+Uma partida da V0.26 converte cada máquina instalada para o mesmo lugar, com receita e progresso, e recebe uma linha que passa pelas entradas e termina na bancada. Os campos `Perfuratriz`, `Draga`, `Forno`, `Montadora` e `FundirVidro` são lidos uma vez e deixam de ser gravados. Salvar na V0.26 descarta as máquinas novas. Ver [ADR 018](../adr/018-industria-modular.md).
+
+## V0.28 · Descobertas
+
+`Fazenda.Pesquisa` guarda `Inspiracao`, `Feitas`, `Trocar`, `Mecanicos` e `Brotos`, a contagem do posto de troca. Cada oficina registra em `Mecanicos` quantos brinquedos prontos levaram componente. `Industria` ganha `Filtros`, com trecho e item, e `Elevadas`, com início e fim no sentido da carga. O item suspenso leva `Alto`. A validação recusa uma segunda descoberta sem a primeira, melhorias sem a descoberta correspondente, separador ou elevada sem pesquisa e dois itens no mesmo metro do mesmo nível.
+
+Uma partida sem `Pesquisa` recebe as descobertas das melhorias já compradas e inspiração pelas entregas antigas, até 60. Salvar na V0.27 descarta pesquisa, separadores e elevadas. Ver [ADR 019](../adr/019-pesquisa.md).

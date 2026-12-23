@@ -8,6 +8,7 @@ public partial class Casa : Node3D
     readonly Label titulo = new(), ajuda = new();
     readonly CanvasLayer painel = new();
     public float Sensibilidade { get; set; } = 1;
+    public bool CancelarObra() => demo.FecharTubos() || demo.CancelarObra();
     public void OcultarPainel() { painel.Hide(); demo.Ocultar(); }
     DemoSolar demo = null!;
     readonly Passeio exterior = new() { Name = "Exterior", Integrado = true };
@@ -21,7 +22,7 @@ public partial class Casa : Node3D
     }
     public override void _Ready()
     {
-        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.20";
+        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.28";
         AddChild(exterior);
         var casa = Oficina.Grupo(this, "Chale", Ambientes.Origem);
         var sala = Oficina.Grupo(this, "SalaDosPets", Ambientes.Origem + new Vector3(8.6f, 0, 0), -90);

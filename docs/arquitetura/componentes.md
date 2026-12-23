@@ -25,12 +25,19 @@ flowchart TD
     J --> M[Menu - CanvasLayer]
     C --> P[Exterior - Passeio]
     P --> W[Carpintaria e fontes]
+    P --> PV[PreviaEstufa]
+    D --> PO[Posicionamento]
+    D --> TU[Editor de redes] --> MT[MapaTubos - água, coleta e mina]
+    H1 --> AD[Adutora - MultiMesh]
     P --> EX[Serraria e Pedreira]
+    P --> MI[Máquinas da mina - uma por instância]
+    P --> EM[EsteirasMina - MultiMesh]
     D --> N[Inventario - painel]
+    D --> HUD[HudPasseio] --> E[Interacao - cartão]
     P --> O[Olhar - Camera3D]
     P --> H1[HortaSolar]
     H1 --> T[Terminal]
-    H1 --> AL[AlaOeste - MultiMesh]
+    H1 --> AL[AlaOeste - MultiMesh] --> AQ[AguaReservatorios]
     H1 --> L[Logistica - esteiras e ramais]
     C --> D[Fazenda - CanvasLayer] --> CT[Central - painel]
     H1 --> B[Celeiro] --> X[Expedicao]
@@ -46,9 +53,11 @@ flowchart TD
 | --- | --- |
 | [Menu](../../game/Lar/Menu.cs) e [PainelMenu](../../game/Lar/PainelMenu.cs) | Menu, pausa, preferências e partida. O menu continua processando com a árvore pausada. |
 | Casa | Coordena entrada, montagem do chalé, porta, atualização dos pets e captura da sessão. |
+| [Posicionamento](../../game/Lar/Posicionamento.cs) | Passeio consulta o espaço e DemoSolar controla prévia e confirmação. Terreno em Logistica.cs guarda a posição e a orientação. [ADR 013](../adr/013-posicionamento.md). |
+| [Foco](../../game/Lar/Foco.cs) e [HudPasseio](../../game/Lar/HudPasseio.cs) | Passeio resolve o alvo. DemoSolar apresenta os comandos e o estado em uma camada de interface. [ADR 012](../adr/012-foco.md). |
 | [DemoSolar](../../game/Lar/DemoSolar.cs) | Classe C# que liga a interface à Fazenda e atualiza [QuintalSolar](../../game/Lar/QuintalSolar.cs), responsável pela representação da grade. |
 | [Central](../../game/Lar/Central.cs) | Regras em C# puro. [PainelTorre](../../game/Lar/PainelTorre.cs) integra comandos e monitor na classe DemoSolar. [Terminal](../../game/Lar/Terminal.cs) exibe as luzes e o estoque. [ADR 008](../adr/008-central-da-torre.md). |
-| [Inventario](../../game/Lar/Inventario.cs) | Receitas, saldos, prazos e ciclos em C# puro. [Extracao](../../game/Lar/Extracao.cs) representa os postos do [ADR 011](../adr/011-extracao.md). [Coleta](../../game/Lar/Coleta.cs) identifica alvos no passeio. [PainelInventario](../../game/Lar/PainelInventario.cs) apresenta as ações. [ADR 010](../adr/010-materiais.md). |
+| [Inventario](../../game/Lar/Inventario.cs) | Receitas, saldos, prazos e ciclos em C# puro. [Extracao](../../game/Lar/Extracao.cs) representa os postos do [ADR 011](../adr/011-extracao.md). [Coleta](../../game/Lar/Coleta.cs) registra as fontes e mostra a reposição. [PainelInventario](../../game/Lar/PainelInventario.cs) apresenta as ações. [ADR 010](../adr/010-materiais.md). |
 | [Logistica](../../game/Lar/Logistica.cs) | Ciclos, seleção de origem e reservas. [Esteiras](../../game/Lar/Esteiras.cs) e [SetorCultivo](../../game/Lar/SetorCultivo.cs) desenham o mundo. [PainelLogistica](../../game/Lar/PainelLogistica.cs) integra a torre. [ADR 009](../adr/009-logistica-modular.md). |
 | [Celeiro](../../game/Lar/Celeiro.cs) | Estoque, espera e alternância em C# puro. [Expedicao](../../game/Lar/Expedicao.cs) representa a saída na fachada. [ADR 007](../adr/007-celeiro.md). |
 | [Irrigacao](../../game/Lar/Irrigacao.cs) | Simulação em C# da montagem, transporte, reserva e ciclo da estufa. [HortaSolar](../../game/Lar/HortaSolar.cs) desenha o estado no mapa. [ADR 006](../adr/006-irrigacao-no-mapa.md). |
@@ -57,3 +66,29 @@ flowchart TD
 | [SalaDosPets](../../game/Lar/SalaDosPets.cs) | Usa [Rotina](../../game/Lar/Rotina.cs) para o ciclo de alimentação e [Pet](../../game/Lar/Pet.cs) para representar os Mochis. |
 
 **Ponto de atenção.** A classe Casa conhece vários sistemas. Ao mudar uma receita, comece por Fazenda e pelos testes de domínio. Ao mudar a aparência de um tubo, comece por QuintalSolar. Isso mantém as regras testáveis sem abrir uma janela.
+
+## Rede de irrigação da V0.23
+
+[MapaTubos](../../game/Lar/MapaTubos.cs) usa Control e a API de desenho do Godot. [Tubulacao](../../game/Lar/Tubulacao.cs) usa coleções do .NET e independe da cena. [TubosCampo](../../game/Lar/TubosCampo.cs) usa primitivas e MultiMesh do Godot. As dependências e as bibliotecas de modelos permanecem as mesmas. Ver [ADR 014](../adr/014-tubulacoes.md).
+
+## Esteiras da V0.24
+
+[MapaTubos](../../game/Lar/MapaTubos.cs) controla dois modos. [RedeCampo](../../game/Lar/Tubulacao.cs) reúne traçado, corte e busca. [RedeEsteiras](../../game/Lar/Logistica.cs) define a doca e as saídas. [Esteiras](../../game/Lar/Esteiras.cs) interpola as caixas e [SetorCultivo](../../game/Lar/SetorCultivo.cs) exibe a reserva de cada módulo. Sem novas dependências. Ver [ADR 015](../adr/015-esteiras.md).
+
+## Fila física da V0.25
+
+[Logistica](../../game/Lar/Logistica.cs) decide a posição de cada caixa em C# puro. [Esteiras](../../game/Lar/Esteiras.cs) desenha faixas, rotores, caixas e alertas. O shader próprio [Correia](../../game/Lar/Correia.gdshader) move a superfície. Sem novas dependências. Ver [ADR 016](../adr/016-fila-fisica.md).
+
+## Mina da V0.26
+
+Descreve a versão arquivada. Os postos fixos da mina deram lugar à indústria da V0.27, abaixo.
+
+[Inventario](../../game/Lar/Inventario.cs) guarda materiais, receitas e as seis máquinas. [Extracao](../../game/Lar/Extracao.cs) monta a base comum dos postos e atualiza o movimento. [Mina](../../game/Lar/Mina.cs) desenha as quatro máquinas novas e define o pátio. [PainelInventario](../../game/Lar/PainelInventario.cs) divide a bancada em carpintaria e mineração. Sem novas dependências. Ver [ADR 017](../adr/017-mineracao.md).
+
+## Indústria da V0.27
+
+[Industria](../../game/Lar/Industria.cs) contém máquinas, rede com sentido e itens em C# puro. Ela herda o traçado de `RedeCampo`, em [Tubulacao](../../game/Lar/Tubulacao.cs). [Inventario](../../game/Lar/Inventario.cs) mantém receitas, custos, serraria e pedreira. [Mina](../../game/Lar/Mina.cs) cria e remove os modelos conforme a lista de máquinas e verifica os obstáculos. [EsteirasMina](../../game/Lar/EsteirasMina.cs) desenha as faixas e cada item. [Posicionamento](../../game/Lar/Posicionamento.cs) atende estufas e máquinas, e [MapaMina](../../game/Lar/MapaMina.cs) acrescenta a camada **L** ao editor de tubos e esteiras. Sem novas dependências. Ver [ADR 018](../adr/018-industria-modular.md).
+
+## Pesquisa da V0.28
+
+[Pesquisa](../../game/Lar/Pesquisa.cs) contém custos, ordem e efeitos ligáveis em C# puro. `Fazenda` soma a inspiração nas entregas e debita os dois custos. [Industria](../../game/Lar/Industria.cs) ganha separadores e esteiras elevadas como um segundo nível da mesma rede. [PainelPesquisa](../../game/Lar/PainelPesquisa.cs) acrescenta a página **U** à central da torre. [PonteMina](../../game/Lar/PonteMina.cs) define as medidas da elevada, a subida e os limites do passeio, e [EsteirasMina](../../game/Lar/EsteirasMina.cs) a desenha. Sem novas dependências. Ver [ADR 019](../adr/019-pesquisa.md).

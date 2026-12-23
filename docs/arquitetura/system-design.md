@@ -1,6 +1,6 @@
 # System Design do Gearberry
 
-**Referência jogável · V0.20** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
+**Referência jogável · V0.28** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
 
 A pergunta central é se o jogador consegue construir uma rede, caminhar até o abrigo e reconhecer o efeito da produção nos Mochis. A arquitetura mantém uma única fazenda por partida ativa. Uma câmera acompanha o passeio da entrada aos Mochis enquanto a produção continua. O jogo é local e para um jogador.
 
@@ -10,15 +10,39 @@ flowchart LR
     M -->|inicia ou retoma| C[Casa]
     C --> D[DemoSolar]
     D -->|comandos e tempo| F[Fazenda]
-    P -->|fonte próxima| D
+    D -->|posição e giro| OB[Prévia de estufa ou máquina]
+    OB -->|confirmação válida| F
+    P -->|foco por alcance e direção| D
+    D -->|alvo e estado| HUD[HUD de passeio]
+    HUD -->|ação disponível| U
     F -->|coleta e receitas| N[Inventário]
-    N -->|ciclos independentes| EX[Serraria e pedreira]
+    N -->|ciclos| EX[Serraria e pedreira]
     EX -->|lotes| N
+    F --> IN[Industria]
+    N -->|custo e carga manual| IN
+    IN -->|sobra, componentes e devoluções| N
+    IN -->|máquinas e itens| EM[Mina e EsteirasMina]
     N -->|materiais disponíveis| D
+    F -->|entregas geram inspiração| PQ[Pesquisa]
+    N -->|componentes| PQ
+    D -->|escolha na torre| PQ
+    PQ -->|saída rápida| B
+    PQ -->|motores| N
+    PQ -->|separador e esteira elevada| IN
     F -->|passos de tempo| L[Logistica]
-    L -->|até 200 ciclos| I[Irrigacao]
+    D -->|P, V ou L| MP[Editor de redes]
+    MP -->|trechos com sentido| IN
+    MP -->|curvas e distribuidores| EC[RedeEsteiras]
+    F --> EC
+    EC -->|alcance da doca| L
+    EC -->|trajeto das caixas| E
+    MP -->|traçado e corte| TB[Tubulacao]
+    F --> TB
+    TB -->|alcance do poço| I[Irrigacao]
+    TB --> TC[TubosCampo]
+    L -->|até 200 ciclos| I
     L -->|cargas e módulos| E[Esteiras e SetorCultivo]
-    L -->|entrega após viagem| B
+    L -->|entrega na doca se houver vaga| B
     D -->|terminal e painel| R[Central]
     F -->|avalia regras| R
     R -->|preferência e disponibilidade| B
@@ -37,11 +61,23 @@ flowchart LR
 
 As setas indicam responsabilidade e circulação dos dados. Por exemplo, quem passa a fazenda para a sala é Casa. A simulação desconhece as câmeras e os modelos 3D.
 
+## Direção de construção
+
+Na V0.22 a posição de cada nova estufa é independente da ordem de produção. A prévia e a confirmação usam as mesmas verificações de espaço. Na V0.23 o jogador traça os tubos até as entradas orientadas das estufas. Na V0.24 o editor também define os trajetos até o celeiro. Cada estufa mostra a própria reserva lateral. Na V0.25 as caixas ocupam espaço na esteira e formam fila quando o celeiro enche. Na V0.26 a mina produz componentes para acelerar o celeiro ou as máquinas. Na V0.27 as máquinas da mina podem ser repetidas, posicionadas e ligadas por esteiras com sentido. Na V0.28 as entregas aos Mochis e os componentes pagam descobertas na torre. Consulte o [roadmap](../roadmap.md).
+
 ## Onde começar uma mudança
 
 | Pergunta | Guia | Decisão |
 | --- | --- | --- |
 | Onde termina a cena e começa a regra de jogo? | [Componentes e bibliotecas](componentes.md) | [001 · Godot e C#](../adr/001-godot-csharp.md) |
+| Como o jogador libera novas peças? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [019 · Pesquisa](../adr/019-pesquisa.md) |
+| Como as máquinas se ligam e para onde vai cada item? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [018 · Indústria modular](../adr/018-industria-modular.md) |
+| Como a mina produz e o que ela melhora? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [017 · Mineração](../adr/017-mineracao.md) |
+| Como a fila se forma e anda? | [Fluxo](fluxo-de-dados.md) e [renderização](renderizacao.md) | [016 · Fila física](../adr/016-fila-fisica.md) |
+| Como rotear caixas e recuperar cargas? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [015 · Esteiras](../adr/015-esteiras.md) |
+| Como ligar várias estufas ao poço? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [014 · Tubulações](../adr/014-tubulacoes.md) |
+| Como posicionar e girar estufas? | [Renderização](renderizacao.md) e [persistência](persistencia.md) | [013 · Posicionamento](../adr/013-posicionamento.md) |
+| Como decidir o alvo de E? | [Renderização](renderizacao.md) e [fluxo](fluxo-de-dados.md) | [012 · Foco e interação](../adr/012-foco.md) |
 | Como automatizar os materiais? | [Fluxo de dados](fluxo-de-dados.md) | [011 · Extração](../adr/011-extracao.md) |
 | Como coletar materiais e construir? | [Fluxo de dados](fluxo-de-dados.md) | [010 · Materiais](../adr/010-materiais.md) |
 | Como expandir e acompanhar as caixas? | [Fluxo de dados](fluxo-de-dados.md) | [009 · Logística modular](../adr/009-logistica-modular.md) |

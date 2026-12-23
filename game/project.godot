@@ -26,4 +26,4 @@ environment/defaults/default_clear_color=Color(0.49, 0.8, 0.91, 1)
 Desempenho="*res://Desempenho.gd"
 
 [gearberry]
-versao="V0.20"
+versao="V0.28"

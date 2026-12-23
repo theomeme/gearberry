@@ -12,6 +12,16 @@ public sealed class Oficina(bool simples = false)
     readonly SphereMesh esfera = new() { RadialSegments = simples ? 10 : 18, Rings = simples ? 5 : 10 };
     readonly CylinderMesh cilindro = new() { Height = 1, RadialSegments = simples ? 12 : 40 };
     readonly Shader acabamento = GD.Load<Shader>("res://Lar/Acabamento.gdshader");
+    // Solta as referências do C# ao sair da cena. Deixá-las para o coletor de lixo
+    // disputava com o encerramento do Godot e podia abortar o processo.
+    public void Liberar()
+    {
+        foreach (var m in materiais.Values) m.Dispose();
+        materiais.Clear();
+        caixa.Dispose();
+        esfera.Dispose();
+        cilindro.Dispose();
+    }
     public const string Pinho = "m995c34", Madeira = "m7a4728", Nogueira = "m583623", Creme = "pe9d2b5",
         Verde = "v7b805d", Musgo = "v4d604c", Latao = "bce904a", Cobre = "bb36436", Ferro = "b434141", Luz = "lffda8b";
     public readonly Random Sorte = new(93);

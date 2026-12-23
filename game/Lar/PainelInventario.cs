@@ -10,19 +10,79 @@ public sealed partial class DemoSolar
     readonly Button construir = new(), serrar = new(), serrarTudo = new(), ampliar = new();
     readonly Label[] faltas = [new(),new(),new()];
 
-    readonly Button[] comandosExtracao = [new(),new()];
-    readonly Label[] estadosExtracao = [new(),new()];
+    readonly Control paginaBase = new(), paginaMina = new();
+    readonly Button abaMina = new();
+    readonly Label[] totaisMina = [new(),new(),new(),new(),new()];
+    readonly Label[] processosMina = [new(),new(),new(),new()];
+    readonly Label estadoPesquisa = new();
+    readonly Button[] comandosExtracao = [new(),new(),new(),new(),new(),new()];
+    readonly Label[] estadosExtracao = [new(),new(),new(),new(),new(),new()];
+
+    public static string Nome(Insumo tipo,int n=1) => tipo switch
+    {
+        Insumo.Madeira => n==1 ? "madeira" : "madeiras",
+        Insumo.Pedra => n==1 ? "pedra" : "pedras",
+        Insumo.Tabua => n==1 ? "tábua" : "tábuas",
+        Insumo.Minerio => n==1 ? "minério" : "minérios",
+        Insumo.Areia => "areia",
+        Insumo.Ferro => "ferro",
+        Insumo.Vidro => "vidro",
+        _ => n==1 ? "componente" : "componentes"
+    };
+
+    static string Rotulo(Insumo tipo)
+    {
+        string nome=Nome(tipo,tipo is Insumo.Pedra or Insumo.Tabua or Insumo.Componente ? 2 : 1);
+        return char.ToUpper(nome[0])+nome[1..];
+    }
+
+    static string Lista(Parcela[] itens)
+    {
+        string texto="";
+        foreach(var item in itens)
+            texto+=(texto=="" ? "" : " + ")+$"{item.Quantidade} {Nome(item.Tipo,item.Quantidade)}";
+        return texto;
+    }
 
     static string EstadoExtracao(Inventario bolsa, Extrator tipo)
     {
         var m=bolsa.Maquina(tipo);
-        var projeto=Inventario.Projeto(tipo);
-        var lote=projeto.Lote;
-        var custo=projeto.Instalacao.Entradas;
-        string produto=tipo==Extrator.Serraria ? "tábuas" : "pedras";
-        if (!m.Instalada)
-            return $"{custo[0].Quantidade} tábuas + {custo[1].Quantidade} {(custo[1].Quantidade==1 ? "pedra" : "pedras")}   →   {lote.Quantidade} {produto} / {Producao.Ciclo} s";
-        return $"+{lote.Quantidade} {produto}   ·   {(m.Ligada ? "próximo lote em" : "pausa, faltam")} {System.Math.Ceiling(Producao.Ciclo-m.Progresso)} s";
+        if (!m.Instalada) return "Custo   "+Lista(Inventario.Projeto(tipo).Instalacao.Entradas);
+        string saida="+"+Lista(Inventario.Lote(tipo).Saidas);
+        double resta=System.Math.Ceiling((Producao.Ciclo-m.Progresso)/bolsa.Ritmo);
+        return $"{saida}   ·   {(m.Ligada ? "próximo lote em" : "pausa, faltam")} {resta} s";
+    }
+
+    // No painel há espaço para mostrar o que a máquina consome.
+    static string ReceitaExtracao(Inventario bolsa, Extrator tipo)
+    {
+        if (bolsa.Maquina(tipo).Instalada) return EstadoExtracao(bolsa,tipo);
+        return $"{Lista(Inventario.Projeto(tipo).Instalacao.Entradas)}   →   {Lista(Inventario.Lote(tipo).Saidas)} / {Producao.Ciclo} s";
+    }
+
+    static string Processo(Inventario bolsa, Receita lote)
+    {
+        string entradas=lote.Entradas.Length==0 ? "" : Lista(lote.Entradas)+"   →   ";
+        return $"{entradas}{Lista(lote.Saidas)} / {Producao.Ciclo/bolsa.Ritmo} s";
+    }
+
+    void TrocarReceita(MaquinaMina forno)
+    {
+        Fazenda.TrocarReceita(forno.Id);
+        Avisar($"Forno {forno.Id} preparado para {(forno.Vidro ? "vidro com areia" : "ferro com minério")}. O que havia nele voltou ao inventário.");
+    }
+
+    void Informar(string? erro,string sucesso)
+    {
+        estadoBolsa.Text=erro ?? sucesso;
+        estadoBolsa.AddThemeColorOverride("font_color",new Color(erro==null ? Verde : "ff9987"));
+    }
+
+    void MostrarPagina(bool mina)
+    {
+        paginaMina.Visible=mina;
+        paginaBase.Visible=!mina;
+        AtualizarBolsa();
     }
 
     static string Comando(Producao m) => !m.Instalada ? "Construir" : m.Ligada ? "Pausar" : "Retomar";
@@ -38,45 +98,15 @@ public sealed partial class DemoSolar
         AtualizarBolsa();
     }
 
-    void PainelColeta()
-    {
-        var b=Fazenda.Bolsa;
-        progresso.Text=$"Madeira  {b.Quantidade(Insumo.Madeira)}     Pedra  {b.Quantidade(Insumo.Pedra)}\nTábuas  {b.Quantidade(Insumo.Tabua)}";
-        if (exterior.ExtratorProximo is {} tipo)
-        {
-            objetivo.Text=tipo.ToString();
-            recompensa.Text=EstadoExtracao(b,tipo);
-            if (duracaoAviso<=0) dica.Text=$"E   {Comando(b.Maquina(tipo))}     I   Inventário     H   Bancada";
-        }
-        else if (exterior.VistaExtracao)
-        {
-            objetivo.Text="Serraria   /   Pedreira";
-            int n=b.Lotes(Inventario.Estufa);
-            recompensa.Text=n==0 ? "Meta por estufa   •   4 tábuas e 3 pedras" :
-                n==1 ? "Materiais para 1 estufa" : $"Materiais para {n} estufas";
-            if (duracaoAviso<=0) dica.Text="Aproxime-se e use E     I   Ver produção     H   Bancada     G   Expandir";
-        }
-        else if (exterior.AlvoColeta is {} alvo)
-        {
-            int espera=b.Restante(alvo.Id,Fazenda.Tempo);
-            objetivo.Text=alvo.Tipo==Insumo.Madeira ? "Madeira   /   Árvore" : "Pedra   /   Rocha";
-            recompensa.Text=espera>0 ? $"Reposição em {espera} s" : $"Coleta   +{Inventario.Rendimento(alvo.Tipo)}";
-            if (duracaoAviso<=0) dica.Text=espera>0 ? "Recurso em reposição     H   Bancada     I   Inventário" :
-                $"E   {(alvo.Tipo==Insumo.Madeira ? "Cortar árvore" : "Quebrar rocha")}     H   Bancada     I   Inventário";
-        }
-        else
-        {
-            objetivo.Text=b.Construida ? "Bancada de trabalho" : "Construir bancada";
-            recompensa.Text=b.Construida ? "Fabricar tábuas e estufas" : "4 madeiras   +   2 pedras";
-            if (duracaoAviso<=0) dica.Text="E   Abrir bancada     A   Madeira à esquerda     D   Pedra à direita     I   Inventário";
-        }
-    }
-
     void AbrirBolsa(bool abrir)
     {
         camada.Show();
+        if (abrir)
+        {
+            paginaMina.Visible=exterior.VistaMina;
+            paginaBase.Visible=!paginaMina.Visible;
+        }
         mochila.Visible=exterior.PainelAberto=abrir;
-        pedido.Visible=rodape.Visible=!abrir;
         Input.MouseMode=abrir ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         estadoBolsa.Text="";
         duracaoAviso=0;
@@ -86,16 +116,16 @@ public sealed partial class DemoSolar
     void Fabricar(int acao)
     {
         if (!exterior.NaBancada) return;
+        if (acao==3) { Planejar(); return; }
         var b=Fazenda.Bolsa;
         int lotes=acao==2 ? b.Lotes(Inventario.Serragem) : 1;
         string? erro=acao switch
         {
             0 => b.Construir(),
-            1 or 2 => b.Serrar(lotes),
-            _ => Fazenda.Expandir(1)
+            _ => b.Serrar(lotes)
         };
         estadoBolsa.Text=erro ?? (acao==0 ? "Bancada construída! Agora você pode serrar madeira." :
-            acao==3 ? "Estufa instalada na ala oeste. Feche e use J para visitar." : $"+{2*lotes} tábuas no inventário");
+            $"+{2*lotes} tábuas no inventário");
         estadoBolsa.AddThemeColorOverride("font_color",new Color(erro==null ? Verde : "ff9987"));
         sons.Clicar();
         AtualizarBolsa();
@@ -107,31 +137,78 @@ public sealed partial class DemoSolar
         mochila.Hide();
         Texto(mochila,tituloBolsa,28,14,560,42,28);
         Botao(mochila,new(),"FecharBolsa","I   Fechar",656,19,136,39,()=>AbrirBolsa(false));
+        mochila.AddChild(paginaBase);
+        mochila.AddChild(paginaMina);
+        paginaMina.Hide();
+        Botao(mochila,abaMina,"AbaMina","",474,19,170,39,()=>MostrarPagina(!paginaMina.Visible));
+        MontarPaginaMina();
         string[] nomes=["MADEIRA","PEDRA","TÁBUAS"];
-        string[] receitas=["Bancada de trabalho","2 tábuas","Estufa da ala oeste"];
+        string[] receitas=["Bancada de trabalho","2 tábuas","Estufa"];
         for(int i=0;i<3;i++)
         {
             var fundo=new Panel { Position=new(28+258*i,78), Size=new(248,93) };
             fundo.AddThemeStyleboxOverride("panel",Caixa("204740","598573"));
-            mochila.AddChild(fundo);
+            paginaBase.AddChild(fundo);
             Texto(fundo,new(),18,9,210,24,14,Verde,texto:nomes[i]);
             Texto(fundo,totais[i],18,32,214,48,31);
-            Texto(mochila,new(),30,201+i*73,354,28,18,texto:receitas[i]);
-            Texto(mochila,faltas[i],30,229+i*73,426,25,15,Claro);
+            Texto(paginaBase,new(),30,201+i*73,354,28,18,texto:receitas[i]);
+            Texto(paginaBase,faltas[i],30,229+i*73,426,25,15,Claro);
         }
-        Botao(mochila,construir,"ConstruirBancada","Construir bancada",479,205,312,44,()=>Fabricar(0));
-        Botao(mochila,serrar,"Serrar","Serrar 2",479,278,139,44,()=>Fabricar(1));
-        Botao(mochila,serrarTudo,"SerrarTudo","Serrar tudo",629,278,162,44,()=>Fabricar(2));
-        Botao(mochila,ampliar,"ConstruirEstufa","Construir estufa",479,351,312,44,()=>Fabricar(3));
+        Botao(paginaBase,construir,"ConstruirBancada","Construir bancada",479,205,312,44,()=>Fabricar(0));
+        Botao(paginaBase,serrar,"Serrar","Serrar 2",479,278,139,44,()=>Fabricar(1));
+        Botao(paginaBase,serrarTudo,"SerrarTudo","Serrar tudo",629,278,162,44,()=>Fabricar(2));
+        Botao(paginaBase,ampliar,"ConstruirEstufa","Posicionar estufa",479,351,312,44,()=>Fabricar(3));
         foreach (var tipo in new[]{Extrator.Serraria,Extrator.Pedreira})
         {
             int i=(int)tipo, y=413+i*65;
-            Texto(mochila,new(),30,y,354,27,18,texto:tipo.ToString());
-            Texto(mochila,estadosExtracao[i],30,y+27,444,24,15,Claro);
-            Botao(mochila,comandosExtracao[i],tipo.ToString(),"",479,y+4,312,44,()=>AcionarExtrator(tipo));
+            Texto(paginaBase,new(),30,y,354,27,18,texto:tipo.ToString());
+            Texto(paginaBase,estadosExtracao[i],30,y+27,444,24,15,Claro);
+            Botao(paginaBase,comandosExtracao[i],tipo.ToString(),"",479,y+4,312,44,()=>AcionarExtrator(tipo));
         }
         Texto(mochila,estadoBolsa,29,547,762,37,16,Verde);
         Texto(mochila,ajudaBolsa,29,591,762,40,15,Ouro);
+    }
+
+    static readonly Insumo[] MateriaisMina=[Insumo.Minerio,Insumo.Areia,Insumo.Ferro,Insumo.Vidro,Insumo.Componente];
+
+    void MontarPaginaMina()
+    {
+        for(int i=0;i<5;i++)
+        {
+            var fundo=new Panel { Position=new(28+154*i,78), Size=new(147,93) };
+            fundo.AddThemeStyleboxOverride("panel",Caixa("204740","598573"));
+            paginaMina.AddChild(fundo);
+            Texto(fundo,new(),14,9,128,24,14,Verde,texto:Rotulo(MateriaisMina[i]).ToUpper());
+            Texto(fundo,totaisMina[i],14,32,120,48,31);
+        }
+        for(int i=2;i<6;i++)
+        {
+            var tipo=(Extrator)i;
+            int y=186+(i-2)*61;
+            Texto(paginaMina,new(),30,y,110,27,18,texto:tipo.ToString());
+            Texto(paginaMina,processosMina[i-2],146,y+1,328,27,15,Verde);
+            Texto(paginaMina,estadosExtracao[i],30,y+27,444,24,15,Claro);
+            Botao(paginaMina,comandosExtracao[i],tipo.ToString(),"Posicionar "+tipo.ToString().ToLowerInvariant(),479,y+4,312,44,()=>Planejar(tipo));
+        }
+        Texto(paginaMina,new(),30,447,430,27,18,Ouro,texto:"Pesquisa na torre do moinho");
+        Texto(paginaMina,estadoPesquisa,30,475,444,24,15,Claro);
+        Botao(paginaMina,new(),"IrPesquisa","U   Abrir pesquisa",479,451,312,44,()=>{ AbrirBolsa(false); AbrirPesquisa(); });
+    }
+
+    void AtualizarPaginaMina()
+    {
+        var b=Fazenda.Bolsa;
+        for(int i=0;i<5;i++) totaisMina[i].Text=b.Quantidade(MateriaisMina[i]).ToString();
+        for(int i=0;i<4;i++) processosMina[i].Text=i==2 ? $"ferro ou vidro, 2 em {Producao.Ciclo/b.Ritmo} s" : Processo(b,Inventario.Lote((Extrator)(i+2)));
+        for(int i=2;i<6;i++)
+        {
+            var tipo=(Extrator)i;
+            int n=Fazenda.Industria.Quantas(tipo);
+            var custo=Inventario.Projeto(tipo).Instalacao;
+            estadosExtracao[i].Text=$"Custo   {Lista(custo.Entradas)}    ·    {(n==0 ? "nenhuma" : n)} no terreno";
+            comandosExtracao[i].Disabled=!b.Construida || b.Lotes(custo)==0 || Fazenda.Industria.Maquinas.Count>=Industria.Maximo;
+        }
+        estadoPesquisa.Text=$"{Fazenda.Pesquisa.Total}/{Pesquisa.Todas.Length} descobertas    ·    "+(Disponiveis is var prontas and > 0 ? $"{prontas} ao seu alcance" : $"{Fazenda.Pesquisa.Inspiracao} de inspiração");
     }
 
     void AtualizarBolsa()
@@ -150,17 +227,20 @@ public sealed partial class DemoSolar
         serrar.Disabled=serrarTudo.Disabled=!local || !b.Construida || b.Lotes(Inventario.Serragem)==0;
         serrarTudo.Text=$"Serrar tudo  (+{2*b.Lotes(Inventario.Serragem)})";
         ampliar.Disabled=!local || !b.Construida || Possiveis==0 || Fazenda.Horta.Etapa!=MontagemRural.Completa;
-        foreach (var tipo in new[]{Extrator.Serraria,Extrator.Pedreira})
+        abaMina.Text=paginaMina.Visible ? "Carpintaria" : "Mineração";
+        AtualizarPaginaMina();
+        foreach (var tipo in Inventario.Fixas)
         {
             var m=b.Maquina(tipo);
             var botao=comandosExtracao[(int)tipo];
             botao.Text=Comando(m)+" "+tipo.ToString().ToLowerInvariant();
             botao.Disabled=!m.Instalada && (!local || !b.Construida || !b.PodeInstalar(tipo));
-            estadosExtracao[(int)tipo].Text=EstadoExtracao(b,tipo);
+            estadosExtracao[(int)tipo].Text=ReceitaExtracao(b,tipo);
         }
-        ajudaBolsa.Text=!local ? "H   Bancada     M   Ver máquinas     E   Coletar na árvore e na rocha" :
+        ajudaBolsa.Text=paginaMina.Visible ? !b.Construida ? "Construa primeiro a bancada com H e E." :
+            $"M   Ir à mina     L   Ligar esteiras     •     Termine a linha na bancada para guardar a sobra" : !local ? "H   Bancada     M   Ver máquinas     E   Coletar na árvore e na rocha" :
             !b.Construida ? "Colete com E na clareira. A árvore fica à esquerda e a rocha à direita." :
             Fazenda.Horta.Etapa!=MontagemRural.Completa ? "Feche com I. Monte primeiro o poço (9 e E três vezes) e a estufa (0 e E duas vezes)." :
-            $"M   Extração     G   Lotes     J   Ala oeste     •     {Fazenda.Linha.Total} / 200 estufas";
+            $"M   Extração     G   Logística     J   Última estufa     •     {Fazenda.Linha.Total} / 200 estufas";
     }
 }

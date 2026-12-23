@@ -17,12 +17,32 @@ public sealed partial class DemoSolar
     {
         camada.Show();
         duracaoAviso = 0;
+        exterior.Mirar(Fazenda,false);
         var h = Fazenda.Horta;
         if (tecla == Key.Q)
         {
-            if (!exterior.NaEstufa && !exterior.NoCeleiro) Avisar("Para mudar o destino, vá à estufa (0) ou ao celeiro (3).");
+            if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is { Tipo: Extrator.Forno } forno)
+            {
+                TrocarReceita(forno);
+                sons.Clicar();
+                AtualizarInterface();
+                return;
+            }
+            if (!exterior.NaEstufa && exterior.Modulo<0 && !exterior.NoCeleiro) Avisar("Para mudar o destino, vá à estufa (0) ou ao celeiro (3).");
             else if (h.Etapa != MontagemRural.Completa) Avisar("Termine a montagem do poço (9) e da estufa (0) antes de escolher o destino.");
-            else h.AlternarDestino();
+            else
+            {
+                h.AlternarDestino();
+                Avisar(h.EnviarRede ? "Destino geral • Celeiro     V   Conferir esteiras" : "Destino geral • Venda");
+            }
+        }
+        else if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is {} maquina)
+        {
+            string produto=Nome(maquina.Produto.Tipo,maquina.Saida);
+            var (saiu,entrou)=Fazenda.Atender(maquina.Id);
+            Avisar(saiu+entrou==0 ? maquina.Falta() is {} falta ? $"Sem {Nome(falta)} no inventário." : "Nada para carregar agora." :
+                (saiu>0 ? $"+{saiu} {produto} no inventário" : "")+(saiu>0 && entrou>0 ? "     •     " : "")+
+                (entrou>0 ? $"{entrou} {(entrou==1 ? "item colocado" : "itens colocados")} na entrada" : ""));
         }
         else if (exterior.ExtratorProximo is {} tipo)
         {
@@ -43,7 +63,7 @@ public sealed partial class DemoSolar
         {
             h.UsarPoco();
             if (h.Etapa == MontagemRural.Aspersores && h.BombaLigada)
-                Avisar("Poço ligado!   •   Agora vá à estufa com 0 e use E para instalar os aspersores.");
+                Avisar("Poço ligado!   •   Use P para traçar os tubos até a estufa.");
         }
         else if (exterior.NaEstufa)
         {
@@ -52,28 +72,26 @@ public sealed partial class DemoSolar
             else h.UsarEstufa();
         }
         else if (exterior.NoCeleiro) Fazenda.Celeiro.Alternar();
-        else Avisar("Aproxime-se para usar E.     9   Poço     0   Estufa     3   Celeiro     T   Torre");
+        else Avisar("Aproxime-se e olhe para o objeto que deseja usar.");
         sons.Clicar();
         AtualizarInterface();
     }
 
-    void PainelDoMoinho()
+    void Desmontar()
     {
-        var c = Fazenda.Central;
-        objetivo.Text = "Torre do moinho";
-        recompensa.Text = "Central de controle da fazenda";
-        progresso.Text = $"Celeiro    {Fazenda.Celeiro.Estoque}/{Celeiro.Capacidade} brotos\nPrioridade    {c.Efetiva()}";
-        if (duracaoAviso <= 0) dica.Text = "E   Abrir central     •     Ajuste as prioridades e regras da fazenda";
+        if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is not {} m) return;
+        string nome=$"{m.Tipo} {m.Id} "+(m.Tipo==Extrator.Forno ? "desmontado" : "desmontada");
+        Fazenda.Desmontar(m.Id);
+        sons.Clicar();
+        exterior.AtualizarColeta(Fazenda,false);
+        Avisar($"{nome}. Custo e materiais voltaram ao inventário.");
+        AtualizarInterface();
     }
 
     void ExibirTorre(bool abrir)
     {
-        logistica.Hide();
-        aba.Text="G   Logística";
-        monitor.Hide();
-        alternarPainel.Text = "Máquinas";
+        FecharPaginas();
         exterior.PainelAberto = torre.Visible = abrir;
-        pedido.Visible = rodape.Visible = !abrir;
         Input.MouseMode = abrir ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         duracaoAviso = 0;
         AtualizarInterface();
@@ -100,17 +118,17 @@ public sealed partial class DemoSolar
     {
         Painel(torre,"Central",950,588);
         torre.Hide();
-        Texto(torre,new(),30,15,232,45,23,texto:"Central da fazenda");
-        Texto(torre,situacaoTorre,265,23,235,32,14,Verde,HorizontalAlignment.Right);
-        Botao(torre,alternarPainel,"MaquinasTorre","Máquinas",646,20,132,38,() =>
+        Texto(torre,new(),30,9,350,34,23,texto:"Central da fazenda");
+        Texto(torre,situacaoTorre,30,43,350,24,14,Verde);
+        Botao(torre,alternarPainel,"MaquinasTorre","Máquinas",668,20,120,38,() =>
         {
-            logistica.Hide();
-            aba.Text="G   Logística";
-            monitor.Visible = !monitor.Visible;
+            bool mostrar = !monitor.Visible;
+            FecharPaginas();
+            monitor.Visible = mostrar;
             alternarPainel.Text = monitor.Visible ? "Regras" : "Máquinas";
             AtualizarTorre();
         });
-        Botao(torre,new(),"FecharTorre","E   Fechar",792,20,128,38,()=>ExibirTorre(false));
+        Botao(torre,new(),"FecharTorre","E   Fechar",798,20,122,38,()=>ExibirTorre(false));
         string[] titulos = ["POÇO  /  ESTUFA","CELEIRO","ENERGIA DA GRADE","ABRIGO"];
         for (int i = 0; i < 4; i++)
         {
@@ -190,12 +208,13 @@ public sealed partial class DemoSolar
         var h = f.Horta;
         var b = f.Celeiro;
         situacaoTorre.Text = $"{f.Creditos} créditos    •    {(pausada ? "Pausado" : $"{ritmo}×")}    •    {(f.Chuva ? "Chuva" : "Sol")}";
-        string bomba = !h.BombaLigada ? "Parada" : f.Chuva ? "Sem sol" : h.Agua == Irrigacao.Capacidade ? "Cheio" : "Ligada";
+        string bomba = !f.Tubos.Ligada(f.Linha,0) ? "Sem tubo • P" : !h.BombaLigada ? "Parada" : f.Chuva ? "Sem sol" : h.Agua == Irrigacao.Capacidade ? "Cheio" : "Ligada";
         string cultivo = !h.CultivoLigado ? "Parada" : h.Cultivo == 0 ? "Sem água" : h.Cultivo == Irrigacao.Ciclo ? "Lotada" : "Ativa";
         leituras[0].Text = $"{bomba}  ·  {h.Agua}/3 águas\n{cultivo}  ·  {h.Colheitas} lote{(h.Colheitas == 1 ? "" : "s")}";
         leituras[1].Text = $"{b.Estoque}/{Celeiro.Capacidade} brotos\nCozinha {b.ParaCozinha}   Oficina {b.ParaOficina}";
         leituras[2].Text = $"+{f.Geracao:0}/s   −{f.Consumo:0}/s\n" + (f.Capacidade == 0 ? "Sem bateria" : $"Carga   {100*f.Energia/f.Capacidade:0.#}%");
         leituras[3].Text = $"{f.Refeicoes} rações\n{f.Brinquedos} brinquedos";
+        if (pesquisa.Visible) { AtualizarPesquisa(); return; }
         if (logistica.Visible) { AtualizarLogistica(); return; }
         if (monitor.Visible) { AtualizarMonitor(); return; }
         rota.Disabled = h.Etapa != MontagemRural.Completa;
@@ -212,7 +231,7 @@ public sealed partial class DemoSolar
         string envio = !b.Automatico ? "Saída pausada no celeiro" : b.Estoque == 0 ? "Aguardando brotos" :
             f.ProximaEntrega() is { } m ? $"Próxima entrega → {m.Tipo} #{m.Id}" : "Sem máquina livre na grade";
         destino.Text = $"Prioridade atual   ·   {c.Efetiva()}\n{envio}";
-        motivos[0].Text = $"{c.Vendidos} excedentes vendidos   ·   " + (!h.EnviarRede ? "Requer envio da estufa ao celeiro" :
+        motivos[0].Text = $"{c.Vendidos} excedentes vendidos   ·   " + (f.Pesquisa.Trocar ? $"Posto de troca {f.Pesquisa.Brotos}/{Pesquisa.BrotosPorComponente}   ·   " : "") + (!h.EnviarRede ? "Requer envio da estufa ao celeiro" :
             b.Estoque == Celeiro.Capacidade ? "Celeiro cheio" : "Ainda há espaço no celeiro");
         motivos[1].Text = $"{c.Entregas.Count} entregues nos últimos 60 s   ·   " + (c.FaltamRacoes() ? "Cozinha tem preferência" : "Vale a prioridade escolhida");
         motivos[2].Text = f.Capacidade == 0 ? "Instale uma bateria na grade para usar esta regra" :
