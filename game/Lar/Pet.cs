@@ -6,6 +6,7 @@ public sealed class Pet
     readonly Node3D raiz, corpo, broto;
     readonly Vector3 centro;
     readonly Lado esquerda, direita;
+    public Vector2 Chao => new(raiz.GlobalPosition.X, raiz.GlobalPosition.Z);
 
     public Pet(Node3D mochis, string cor)
     {
@@ -31,8 +32,9 @@ public sealed class Pet
         }
     }
 
-    public void Animar(float t, Vector3 posicao, float giro, float inclinacao = 0, float andar = 0, float repouso = 0)
+    public void Animar(float t, Pose pose)
     {
+        var (posicao, giro, inclinacao, andar, repouso) = pose;
         float fase = t * (2.1f - .85f * repouso);
         float respirar = Mathf.Sin(fase);
         float passo = Mathf.Sin(10 * t) * andar;

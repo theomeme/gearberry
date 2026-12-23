@@ -36,12 +36,24 @@ public sealed partial class DemoSolar
                 Avisar(h.EnviarRede ? "Destino geral • Celeiro     V   Conferir esteiras" : "Destino geral • Venda");
             }
         }
+        else if (exterior.Foco == Passeio.Alvo.Bebedouro)
+        {
+            sons.Clicar();
+            AbrirTubos(Camada.Agua);
+            return;
+        }
+        else if (exterior.Foco == Passeio.Alvo.Mochi)
+        {
+            casa.Acariciar(exterior.MochiProximo);
+            AtualizarInterface();
+            return;
+        }
         else if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is {} maquina)
         {
-            string produto=Nome(maquina.Produto.Tipo,maquina.Saida);
+            var produto=maquina.Produto.Tipo;
             var (saiu,entrou)=Fazenda.Atender(maquina.Id);
             Avisar(saiu+entrou==0 ? maquina.Falta() is {} falta ? $"Sem {Nome(falta)} no inventário." : "Nada para carregar agora." :
-                (saiu>0 ? $"+{saiu} {produto} no inventário" : "")+(saiu>0 && entrou>0 ? "     •     " : "")+
+                (saiu>0 ? $"+{Quantos(saiu,produto)} no inventário" : "")+(saiu>0 && entrou>0 ? "     •     " : "")+
                 (entrou>0 ? $"{entrou} {(entrou==1 ? "item colocado" : "itens colocados")} na entrada" : ""));
         }
         else if (exterior.ExtratorProximo is {} tipo)
@@ -208,7 +220,7 @@ public sealed partial class DemoSolar
         var h = f.Horta;
         var b = f.Celeiro;
         situacaoTorre.Text = $"{f.Creditos} créditos    •    {(pausada ? "Pausado" : $"{ritmo}×")}    •    {(f.Chuva ? "Chuva" : "Sol")}";
-        string bomba = !f.Tubos.Ligada(f.Linha,0) ? "Sem tubo • P" : !h.BombaLigada ? "Parada" : f.Chuva ? "Sem sol" : h.Agua == Irrigacao.Capacidade ? "Cheio" : "Ligada";
+        string bomba = !f.Tubos.Ligada(f.Linha,0) ? "Sem tubo" : !h.BombaLigada ? "Parada" : f.Chuva ? "Sem sol" : h.Agua == Irrigacao.Capacidade ? "Cheio" : "Ligada";
         string cultivo = !h.CultivoLigado ? "Parada" : h.Cultivo == 0 ? "Sem água" : h.Cultivo == Irrigacao.Ciclo ? "Lotada" : "Ativa";
         leituras[0].Text = $"{bomba}  ·  {h.Agua}/3 águas\n{cultivo}  ·  {h.Colheitas} lote{(h.Colheitas == 1 ? "" : "s")}";
         leituras[1].Text = $"{b.Estoque}/{Celeiro.Capacidade} brotos\nCozinha {b.ParaCozinha}   Oficina {b.ParaOficina}";

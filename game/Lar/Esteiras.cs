@@ -7,13 +7,13 @@ namespace Gearberry;
 
 public sealed class Esteiras
 {
-    const float Altura = 2.24f;
+    internal const float Altura = 2.24f;
     static readonly Vector3 Porta = new(15,Altura,-1), Saida = new(11.42f,Altura,-1),
         Divisor = new(11.42f,Altura,-11.1f);
     readonly Node3D estrutura, entrada, saida, despacho;
     readonly MultiMesh trechos, distribuidores, bases, isolados, suportes;
     RedeEsteiras? anterior;
-    int revisao;
+    int revisao, estufas;
     readonly MultiMesh correias, rotores;
     readonly List<Vector3> centros=new();
     readonly ShaderMaterial movimento=new() { Shader=GD.Load<Shader>("res://Lar/Correia.gdshader") };
@@ -113,10 +113,22 @@ public sealed class Esteiras
 
     static Vector3 Local(Junta p) => new(p.X,Altura,p.Z);
 
-    void MontarColeta(RedeEsteiras rede)
+    void MontarColeta(RedeEsteiras rede,Logistica linha)
     {
         anterior=rede;
         revisao=rede.Revisao;
+        estufas=linha.Total;
+        // A esteira passa sobre a estufa sem apoiar no canteiro nem fechar o corredor.
+        bool SobreEstufa(Junta p)
+        {
+            if (Abs(p.X-HortaSolar.Estufa.X)<2.1f && Abs(p.Z-HortaSolar.Estufa.Z)<2.2f) return true;
+            for (int i=0;i<linha.Modulos.Count;i++)
+            {
+                var local=SetorCultivo.Transformar(linha.Local(i)).AffineInverse()*new Vector3(p.X,0,p.Z);
+                if (Abs(local.X)<2.1f && Abs(local.Z)<2.2f) return true;
+            }
+            return false;
+        }
         centros.Clear();
         List<Transform3D> faixas=[];
         List<Transform3D> ativos=[], secos=[], juncoes=[], apoios=[], colunas=[];
@@ -144,7 +156,7 @@ public sealed class Esteiras
             if(!reta || (p.X+p.Z)%6==0)
             {
                 float altura=Altura-Campo.Altura(p.X,p.Z);
-                if(altura>.1f) colunas.Add(new(Basis.FromScale(new(.12f,altura,.12f)),centro-Vector3.Up*altura/2));
+                if(altura>.1f && !SobreEstufa(p)) colunas.Add(new(Basis.FromScale(new(.12f,altura,.12f)),centro-Vector3.Up*altura/2));
             }
             if(reta) continue;
             apoios.Add(new(Basis.FromScale(new(.83f,.17f,.83f)),centro));
@@ -222,16 +234,19 @@ public sealed class Esteiras
         foreach (var fim in linhas.Values) Trecho(ramais,Divisor with { Z=fim.Z },fim);
     }
 
+    // Na camada de água, as esteiras saem da frente e o mapa desenha só o caminho delas.
+    public bool Oculta { get; set; }
+
     public void Atualizar(Fazenda fazenda,bool grade)
     {
         var h=fazenda.Horta;
         var b=fazenda.Celeiro;
         var fila=fazenda.Linha.EmTransito;
-        estrutura.Visible=!grade && h.Etapa==MontagemRural.Completa;
+        estrutura.Visible=!grade && !Oculta && h.Etapa==MontagemRural.Completa;
         if (!estrutura.Visible) return;
         var rede=fazenda.Esteiras;
         entrada.Visible=rede.Canos.Count>0 || fila.Count>0;
-        if(anterior!=rede || revisao!=rede.Revisao) MontarColeta(rede);
+        if(anterior!=rede || revisao!=rede.Revisao || estufas!=fazenda.Linha.Total) MontarColeta(rede,fazenda.Linha);
         AtualizarRamos(fazenda);
         Animar(fazenda);
         int paradas=fazenda.Linha.NaFila;

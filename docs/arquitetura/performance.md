@@ -26,7 +26,7 @@ O [roteiro](../../testes/roteiro.gd) abre o jogo, simula teclado e mouse e salva
 
 ```sh
 ./Jogar.command --script "$PWD/testes/roteiro.gd" -- "$PWD/.tools/roteiro" "foto:menu;clicar:Explorar fazenda;foto:entrada;olhar:200:0;olhar:-200:0;andar:W:2:5;foto:fazenda;andar:W:3:8;camera:Casa/Exterior/Olhar;foto:casa;tecla:6;foto:mochis"
-./Jogar.command --headless --script "$PWD/testes/roteiro.gd" --fixed-fps 60 -- "$(mktemp -d)" "clicar:Explorar fazenda;andar:W:8:20;parado:W:1"
+./Jogar.command --headless --script "$PWD/testes/roteiro.gd" --fixed-fps 60 -- "$(mktemp -d)" "clicar:Explorar fazenda;andar:W:8:20;tecla:8;andar:D:4:2;parado:D:1"
 ```
 
 O primeiro comando abre uma janela e prende o cursor durante o passeio. O segundo confere uma colisão sem janela. Sem janela, `foto` não salva imagem e `olhar` não confere o giro.
@@ -46,15 +46,16 @@ Escolha o percurso pela mudança:
 
 - **Toda mudança.** Rode os três comandos de regras e integração.
 - **Movimento ou colisão.** Percorra o trecho alterado com `andar` e inclua um obstáculo com `parado`.
+- **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto.
 - **Visual.** Faça as mesmas capturas antes e depois, em pastas separadas, abra as imagens e compare. Código de saída 0 não avalia a aparência.
 - **Desempenho.** Siga a seção abaixo, sem outros testes em paralelo.
 
-A distância é medida em linha reta entre as posições da câmera. Na V0.14, a câmera permanece a mesma na soleira. A segunda rota termina no guarda-corpo da varanda. O roteiro não avalia som nem sensação de controle.
+A distância é medida em linha reta entre as posições da câmera. Na V0.14, a câmera permanece a mesma na soleira. Desde a V0.29, a segunda rota atravessa a casa até o quintal, volta à varanda e para no canto do guarda-corpo. O roteiro não avalia som nem sensação de controle.
 
 ## Imagem e fluidez
 
 1. Escolha **Explorar fazenda**. Compare **7** na casa, **6** nos Mochis e **1** na entrada como controle. Abra **F3** e espere 120 quadros em cada posição. O [painel](../../game/Desempenho.gd) mede intervalos entre quadros desenhados e consulta os monitores do Godot.
-2. Para registrar números, siga os [comandos do relatório](../desempenho-v0.13.md#repetir) com janela visível e sem taxa fixa. O [teste](../../testes/desempenho.gd) aquece por 35 quadros e amostra 120 intervalos com o painel fechado. Mantenha máquina, resolução, versão da engine e câmera comparáveis.
+2. Para registrar números, siga os [comandos do relatório](../desempenho-v0.13.md#repetir) com janela visível e sem taxa fixa. O [teste](../../testes/desempenho.gd) aquece por 35 quadros e amostra 120 intervalos com o painel fechado. Mantenha máquina, resolução, versão da engine e câmera comparáveis. Deixe a janela do jogo descoberta. O macOS não desenha uma janela coberta por outra, e cada quadro parece levar 1,5 s. Desde a V0.29, o teste encerra com um aviso nesse caso.
 3. Compare a média e o P95 em milissegundos. P95 indica o tempo dentro do qual terminaram 95% dos quadros. Investigue picos mesmo quando a média melhora. Use chamadas de desenho, primitivas e memória como pistas. Se a diferença for pequena, repita as execuções antes de decidir.
 
 **Evidência anterior.** No M1 a 1280 × 720, o P95 caiu de 45,33 para 18,49 ms na casa e de 47,33 para 19,77 ms nos Mochis. A média da entrada ficou em 16,67 ms. A referência de 60 FPS equivale a 16,67 ms por quadro. Ainda houve quadros acima disso. As medições são de uma execução por versão, com câmera parada.
@@ -347,3 +348,63 @@ As diferenças estão dentro da variação entre execuções. O último caso uso
 **Inspeção visual** — Conferir [árvore](../v0.28-pesquisa.png), [editor](../v0.28-editor.png), [separador](../v0.28-separador.png), [cruzamento](../v0.28-cruzamento.png) e [vidro](../v0.28-vidro.png). A primeira captura mostrou o trilho por cima da correia na subida e um vidro opaco demais. Os dois foram ajustados. Falta observar jogadores, em especial a ordem que escolhem e o motivo.
 
 A cópia arquivada passou com `./Jogar.command --versao V0.28 --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb28zip pesquisa`. Os catorze diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.
+
+## V0.29 · Cenário, vista aérea e água da casa
+
+**Referência e critério** — Partir da V0.28 e atravessar a varanda nos dois sentidos, reduzir as paredes invisíveis, fechar o horizonte, cobrir menos da tela durante a construção com as 70 células clicáveis, levar a água do poço até os Mochis e abrir partidas antigas. O tempo de quadro em 1280 × 720 deve ficar em até 10% da referência.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. O último comando precisa de janela.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear29 aerea
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear29 agua
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear29 carinho
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear29 textos
+./Jogar.command --script "$PWD/testes/cenario.gd" --fixed-fps 30 -- /tmp/gear29
+```
+
+**Testes automatizados** — Em 5, 15, 60 e 144 passos por segundo, passaram percurso da água, corte do ramal, chuva, bomba desligada, rodada completa, tigela cheia pela grade, gravação durante a ida, migração e recusa de sete arquivos incoerentes. A planta da casa liga a porta da frente a todos os cômodos e ao quintal, e nenhuma posição que a V0.28 podia gravar ficou presa.
+
+- `aerea` clica nas 70 células em quatro giros e confere roda, arraste, enquadramento, ficha aberta e retorno à grade ou ao passeio. Os painéis cobrem 22% da tela, ou 29% com a ficha. Na V0.28 eram 44%.
+- `agua` traça o ramal a partir da casa, espera a porção, acompanha os Mochis, reabre a partida e corta o cano.
+- `carinho` percorre os cinco Mochis e confere que a partida não muda.
+- `textos` abre 65 telas em 1280 × 720, com os onze estados dos pedidos, e acusa texto cortado, fora do painel ou coberto por um vizinho. Ele encontrou a moeda do prêmio sobre o nome de um pedido. A letra foi reduzida e a repetição passou.
+- `cenario` anda da frente da casa ao quintal e volta. As áreas medidas estão no [ADR 020](../adr/020-planta-da-casa.md).
+- `menus` confere a escala do cenário em quatro tamanhos de janela e a preferência gravada.
+
+**Migração** — Partidas da V0.28 com 7 e 200 estufas, com chuva e dentro da casa, abriram e voltaram a ser gravadas. As únicas diferenças são a tigela nova e os dois campos de animação removidos. Partidas novas criadas pelas cópias da V0.14, V0.16, V0.18, V0.20, V0.22, V0.24, V0.25, V0.26 e V0.27 também abriram. No sentido contrário, oito partidas gravadas pela V0.29 abriram na V0.28 e só perderam a tigela.
+
+**Medição gráfica** — Metal Forward+, sem sincronização vertical, partida com 7 estufas, versões alternadas no mesmo dia. Média em milissegundos, V0.28 → V0.29, de duas rodadas em 1280 × 720, três em 1920 × 1080 e de duas a quatro em 2560 × 1440. No maior tamanho, a V0.29 usa a escala automática de 75% com FSR.
+
+| Vista | 1280 × 720 | 1920 × 1080 | 2560 × 1440 |
+| --- | --- | --- | --- |
+| Entrada | 9,2 → 8,6 | 14,4 → 14,0 | 19,7 → 16,4 |
+| Sala | 9,1 → 8,5 | 15,3 → 14,6 | 22,5 → 16,9 |
+| Mochis | 9,1 → 8,7 | 15,3 → 15,4 | 23,0 → 17,7 |
+| Varanda | 8,1 → 8,0 | 13,3 → 13,8 | 19,0 → 15,8 |
+| Moinho | 8,6 → 8,7 | 13,6 → 14,1 | 19,7 → 16,5 |
+| Celeiro | 6,8 → 7,0 | 10,3 → 11,8 | 14,9 → 14,2 |
+| Lago | 6,3 → 5,7 | 9,7 → 9,2 | 13,9 → 11,9 |
+| Quintal | 7,1 → 6,7 | 11,6 → 11,5 | 16,9 → 14,0 |
+| Mina | 6,9 → 7,2 | 10,3 → 10,8 | 14,6 → 13,3 |
+| Ala oeste | 6,7 → 7,2 | 10,8 → 11,7 | 15,8 → 14,1 |
+
+Em 1280 × 720, a diferença vai de −10% a +7%, dentro do critério. Em 1920 × 1080, o celeiro ficou 14% mais lento nas três rodadas. Em 2560 × 1440, sala, Mochis e moinho ainda ficam em torno do limite de 60 quadros por segundo, que é de 16,7 ms.
+
+| Vista de cima em 1280 × 720 | 7 estufas | 200 estufas |
+| --- | --- | --- |
+| Passeio, para comparar | 8,6 ms | 15,6 ms |
+| Grade | 7,5 ms | 9,4 ms |
+| Obras | 8,8 ms | 11,9 ms |
+| Água | 10,5 ms | 17,2 ms |
+| Coleta | 10,9 ms | 16,4 ms |
+| Mina | 8,3 ms | 13,1 ms |
+
+A grade antiga ficava entre 6,1 e 7,3 ms. Com 200 estufas, a camada de água teve um quadro isolado de 46 ms. No caso `escala`, 200 estufas levaram 14,6 ms, com P95 de 14,8 ms. A abertura do jogo passou de cerca de 0,7 s para 0,9 s, e a memória de vídeo de 356 para 372 MiB.
+
+**Inspeção visual** — Conferir [fundo](../v0.29-fundo.png), [chuva](../v0.29-chuva.png), [varanda](../v0.29-varanda.png), [grade](../v0.29-grade.png), [obras](../v0.29-obras.png), [água](../v0.29-agua.png), [mina](../v0.29-mina.png), [registro](../v0.29-registro.png), [tigela](../v0.29-tigela.png), [inventário](../v0.29-inventario.png) e [comandos](../v0.29-comandos.png). As capturas mostraram as lâmpadas externas clareando a sala através da parede, corrigidas antes de concluir. O jogo ainda não tem som de chuva, vento ou passos. Falta observar jogadores, em especial se descobrem as camadas da vista aérea e se notam os Mochis indo beber.
+
+**Regressão** — Os testes de domínio e 29 roteiros do Godot passaram sem janela, seis por vez, em 14 segundos. `cenario` e o percurso com teclado e mouse passaram com janela.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.29 --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear29zip agua` e em outros 13 casos de `solar.gd`. Os dezesseis diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.

@@ -180,17 +180,21 @@ public partial class Jardim : Node3D
             f.Caixa(estufa,new(s*.6f,1,2),new(.1f,2,.13f),"24796a");
         }
         f.Caixa(estufa,new(0,2.93f,0),new(.17f,.16f,4.25f),"cd743d");
+        // O sol atravessa o vidro e ilumina os canteiros. Só a estrutura faz sombra.
+        if (!JardimOriginal)
+            foreach (MeshInstance3D parte in estufa.FindChildren("*","MeshInstance3D",true,false))
+                if (parte.MaterialOverride == vidro) parte.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
 
     public override void _Process(double delta)
     {
         if (!JardimOriginal) return;
         tempo += (float)delta;
-        pets[0].Animar(tempo,new(.3f,0,4.1f),-12);
-        pets[1].Animar(tempo+1,new(-.68f,0,3.6f),32);
-        pets[2].Animar(tempo+2,new(1.26f,0,3.5f),-35);
-        pets[3].Animar(tempo,LugarPreto,-28);
-        pets[4].Animar(tempo,new(-1.3f,0,.45f),25);
+        pets[0].Animar(tempo, new(new(.3f,0,4.1f),-12));
+        pets[1].Animar(tempo+1, new(new(-.68f,0,3.6f),32));
+        pets[2].Animar(tempo+2, new(new(1.26f,0,3.5f),-35));
+        pets[3].Animar(tempo, new(LugarPreto,-28));
+        pets[4].Animar(tempo, new(new(-1.3f,0,.45f),25));
     }
 
     void Vista(int n)

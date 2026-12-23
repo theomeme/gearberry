@@ -17,19 +17,21 @@ public sealed class HortaSolar
     readonly Node3D[] mudas = new Node3D[8];
     readonly Node3D[] pingos = new Node3D[32];
     readonly Node3D[] frutos = new Node3D[8], recolhidos = new Node3D[8];
-    readonly Label3D placaPoco, placaEstufa;
+    readonly Label3D placaPoco, placaEstufa, placaCasa;
     readonly TubosCampo rede;
 
     readonly Terminal terminal;
     readonly Esteiras esteiras;
     readonly SetorCultivo setor;
     readonly Expedicao expedicao;
+    // As placas ficam em uma camada própria. Dentro dos cômodos, a câmera do passeio não as desenha.
+    internal const uint CamadaDasPlacas = 1 << 9;
     internal static Label3D Placa(Node3D pai, Vector3 local)
     {
         var texto = new Label3D {
             Position = local, FontSize = 46, PixelSize = .005f, Modulate = new("fff3c6"),
             OutlineModulate = new("113a37"), OutlineSize = 14, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-            VisibilityRangeEnd = 18, VisibilityRangeEndMargin = 2
+            VisibilityRangeEnd = 18, VisibilityRangeEndMargin = 2, Layers = CamadaDasPlacas
         };
         pai.AddChild(texto);
         return texto;
@@ -45,6 +47,7 @@ public sealed class HortaSolar
         var g = Grupo(baseRural, "Cultivo", Estufa);
         placaPoco = Placa(baseRural, Poco + new Vector3(-.7f, 3.36f, .7f));
         placaEstufa = Placa(g, new(0, 3.28f, 2));
+        placaCasa = Placa(baseRural, new(Tubulacao.Casa.X, 1.72f, -.2f));
         bomba = Grupo(baseRural, "Bomba", Motor);
         painel = Grupo(baseRural, "PainelSolar", Motor + new Vector3(-.92f, 0, 0));
         f.Caixa(baseRural, Motor + new Vector3(-.52f,.08f,0), new(2.12f,.16f,.92f), Madeira);
@@ -128,6 +131,8 @@ public sealed class HortaSolar
     }
 
     public void Mostrar(bool ativa) => baseRural.Visible = ativa;
+    public bool SemEsteiras { set => esteiras.Oculta = value; }
+    public float Distancia { set => setor.Afastar(value); }
 
     public void Atualizar(Fazenda fazenda, bool grade, int modulo)
     {
@@ -169,6 +174,8 @@ public sealed class HortaSolar
         }
         placaPoco.Text = tubo.Visible ? fazenda.Chuva ? "POÇO  ·  Sem sol" : !h.BombaLigada ? "POÇO  ·  Pausa" :
             bombeando ? "POÇO  ·  Ligado" : "POÇO  ·  Em espera" : "POÇO  ·  9";
+        placaCasa.Visible = tubo.Visible;
+        placaCasa.Text = $"CASA  ·  {(Bebedouro.Ligado(fazenda) ? $"Água {fazenda.Bebedouro.Agua}/{Bebedouro.Capacidade}" : "Sem tubo")}";
         placaEstufa.Text = coletor.Visible ? $"ESTUFA  ·  Água {h.Agua}/3  ·  {h.Colheitas} colheitas" : "ESTUFA  ·  0";
     }
 }

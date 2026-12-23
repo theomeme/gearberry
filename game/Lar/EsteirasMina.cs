@@ -7,7 +7,7 @@ namespace Gearberry;
 // Esteiras na altura das portas das máquinas. Acompanham o terreno e mostram cada item.
 public sealed class EsteirasMina
 {
-    const float Altura = .6f;
+    internal const float Altura = .6f;
     sealed record Parte(MultiMesh Lote, Transform3D Encaixe);
     readonly Node3D raiz;
     readonly ShaderMaterial movimento = new() { Shader=GD.Load<Shader>("res://Lar/Correia.gdshader") };
@@ -84,7 +84,7 @@ public sealed class EsteirasMina
         recursos.Clear();
     }
 
-    const float Subida = .8f;
+    internal const float Subida = .8f;
     static Vector3 Local(Junta p,bool alto=false) => new(p.X,Campo.Altura(p.X,p.Z)+Altura+(alto ? Subida : 0),p.Z);
 
     static void Aplicar(MultiMesh m,List<Transform3D> lista)

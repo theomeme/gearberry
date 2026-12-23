@@ -71,6 +71,7 @@ public sealed class Mobiliario(Oficina f)
         Vaso(casa, new(3.65f, 0, 2.8f), 1.72f);
         Vaso(casa, new(-3.9f, 0, -6), 1.45f);
         Vaso(casa, new(3.9f, 0, -6), 1.45f);
+        Movel(casa, "benchCushion", new(-1.35f, 0, -4.57f), new(2.31f, .78f, .83f), 180, Mel);
         var oficina = Grupo(casa, "Oficina", new(4.02f, 0, -2.61f), -90);
         Movel(oficina, "desk", default, new(2.14f, .9f, .86f));
         Movel(oficina, "stoolBar", new(0, 0, .51f), new(.5f, .67f, .5f));

@@ -1,6 +1,6 @@
 # ADR 013 · Posição, rotação e modelo compartilhado das estufas
 
-**Status** — A coleta automática por trajetos fixos foi substituída pelo [ADR 015](015-esteiras.md) na V0.24. A ligação automática da água foi substituída pelo [ADR 014](014-tubulacoes.md) na V0.23. Aceito na V0.22. Substitui a disposição automática do [ADR 009](009-logistica-modular.md), a compra em lote do [ADR 010](010-materiais.md) e a busca por células do [ADR 012](012-foco.md). [System Design](../arquitetura/system-design.md)
+**Status** — A coleta automática por trajetos fixos foi substituída pelo [ADR 015](015-esteiras.md) na V0.24. A ligação automática da água foi substituída pelo [ADR 014](014-tubulacoes.md) na V0.23. Aceito na V0.22. Substitui a disposição automática do [ADR 009](009-logistica-modular.md), a compra em lote do [ADR 010](010-materiais.md) e a busca por células do [ADR 012](012-foco.md). Estendido na V0.29 pelo [ADR 022](022-vista-aerea.md), que também posiciona obras vistas de cima. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

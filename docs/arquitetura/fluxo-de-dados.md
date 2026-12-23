@@ -2,7 +2,7 @@
 
 [System Design](system-design.md) · [Componentes](componentes.md)
 
-**Exemplo jogável.** Na grade de 10 × 7, instale um painel e uma bomba. Selecione a bomba, pressione **L** e clique no abrigo. Pressione **B** para caminhar. Com energia e a conexão ativa, acompanhe a contagem de água e o bebedouro.
+**Exemplo jogável.** Na grade de 10 × 7, instale um painel e uma bomba. Selecione a bomba, pressione **L** e clique no abrigo. Pressione **B** para caminhar. Com energia e a conexão ativa, acompanhe a contagem de água e a tigela na sala dos Mochis. O poço também enche essa tigela, como mostra a [seção da V0.29](#v029--da-rede-à-tigela).
 
 ```mermaid
 sequenceDiagram
@@ -13,6 +13,7 @@ sequenceDiagram
     participant L as Logistica
     participant H as Irrigacao
     participant B as Celeiro
+    participant W as Bebedouro
     participant Q as QuintalSolar
     participant S as SalaDosPets
     C->>D: Clique ou tecla na grade
@@ -33,6 +34,7 @@ sequenceDiagram
                 end
                 F-->>H: Aceitar ou aguardar espaço
             end
+            F->>W: Avançar percurso e vez de beber
             F->>F: Produção e distribuição pelos tubos
             F->>R: Atualizar entregas em 60 s e obter prioridade
             F->>B: Avançar viagem de 4 s ao destino
@@ -40,6 +42,7 @@ sequenceDiagram
         end
         D->>Q: Atualizar com estado e seleção
         C->>S: Atualizar com tempo escalado e Fazenda
+        S->>W: Ler porções e vez
         S->>S: Comparar contadores e animar
     end
 ```
@@ -52,8 +55,8 @@ Em cada passo, a rede calcula a demanda e a geração, usa a energia disponível
 
 ## O que o jogador vê
 
-- [SalaDosPets.Receber](../../game/Lar/SalaDosPets.cs) compara os totais de água, refeições e brinquedos com o estado local. A água reinicia o temporizador do jato. A ração inicia o ciclo quando ele está livre. O brinquedo depende do intervalo entre jogadas. Várias entregas podem resultar em uma única reação visível.
-- **B** muda a interação. **Espaço** zera o ritmo da produção e do ciclo integrado. **Esc** pausa a árvore para abrir o menu. Atravessar a porta preserva a rede e a câmera de caminhada, conforme o [ADR 005](../adr/005-casa-no-terreno.md).
+- [SalaDosPets.Receber](../../game/Lar/SalaDosPets.cs) compara os totais de refeições e brinquedos com o estado local. Desde a V0.29, a água da tigela vem do Bebedouro. A ração inicia o ciclo quando ele está livre. O brinquedo depende do intervalo entre jogadas. Várias entregas podem resultar em uma única reação visível.
+- **B** muda a interação. **Espaço** zera o ritmo da produção e do ciclo integrado. **Esc** fecha o que estiver aberto por cima do jogo. Sem nada aberto, pausa a árvore e mostra o menu. Atravessar a porta preserva a rede e a câmera de caminhada, conforme o [ADR 005](../adr/005-casa-no-terreno.md).
 - **Passear pela casa** permite uma rotina independente. Sair pela porta inicia uma nova fazenda nesse modo. Para recuperar uma rede gravada, use [Continuar](persistencia.md).
 
 Para conferir a cadeia completa, use os testes de campanha e travessia do [protocolo de validação](performance.md).
@@ -279,3 +282,44 @@ flowchart LR
 A inspiração é somada quando a entrega chega ao abrigo. O brinquedo mecânico debita o componente ao ficar pronto. Com o posto de troca ligado, a venda de brotos deixa de render créditos.
 
 Na mina, a busca de caminho considera o chão e as elevadas. Um trecho com separador só entra na rota do item marcado, e as outras saídas da mesma junta deixam de servir a esse item. Na subida, o item disputa a vez com as saídas do chão. O [ADR 019](../adr/019-pesquisa.md) registra custos e alternativas.
+
+## V0.29 · Da rede à tigela
+
+```mermaid
+flowchart TD
+    P[Poço com a bomba ligada] --> R{Tubos chegam ao registro da casa?}
+    R -->|Não| V[Esvaziar o cano]
+    R -->|Sim| T{Chove ou a tigela está cheia?}
+    T -->|Sim| E[Aguardar com a porção no lugar]
+    T -->|Não| A[8 s de percurso]
+    G[Bomba da grade ligada ao abrigo] -->|1 porção por entrega| B
+    A --> B[Tigela com até 4 porções]
+    B --> S{Há água e passaram 20 s?}
+    S -->|Não| D[Mochis em seus lugares]
+    S -->|Sim| M[O Mochi da vez bebe 1 porção]
+    M --> O{Os cinco beberam?}
+    O -->|Sim| I[1 de inspiração]
+    O -->|Não| B
+    I --> B
+```
+
+A ordem é amarelo, azul, preto, branco e cinza. O Mochi da vez sai antes, para o gole coincidir com os 20 segundos. Com a tigela vazia o relógio para em 11 segundos, o tempo em que a visita começaria. A água entregue pela grade também conta para os pedidos, e a do poço não. Quando a tigela está cheia, a entrega da grade conta e a porção se perde. O [ADR 023](../adr/023-agua-na-casa.md) registra custos e alternativas.
+
+## V0.29 · Comandos vistos de cima
+
+```mermaid
+flowchart LR
+    U[Mouse e teclado] --> D[DemoSolar]
+    D -->|roda, arraste, WASD, E e F| V[VistaAerea]
+    D -->|clique| C{Camada aberta}
+    V -->|tela para terreno| C
+    C -->|Grade| F[Instalar, mover ou ligar]
+    C -->|Obras| O[Validar e construir]
+    C -->|Água, Coleta ou Mina| R[Traçar, remover ou desfazer]
+    F --> Z[Fazenda]
+    O --> Z
+    R --> Z
+    Z -->|estado| P[Painéis e peças no terreno]
+```
+
+A câmera não altera a simulação. As camadas abertas a pé voltam ao passeio, e as abertas pela grade voltam à grade. O desfazer vale enquanto a camada estiver aberta. Ver [ADR 022](../adr/022-vista-aerea.md).

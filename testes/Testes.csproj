@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../game/Lar/Inventario.cs" Link="Inventario.cs" />
+    <Compile Include="../game/Lar/PlantaBaixa.cs" Link="PlantaBaixa.cs" />
+    <Compile Include="../game/Lar/Bebedouro.cs" Link="Bebedouro.cs" />
     <Compile Include="../game/Lar/Tubulacao.cs" Link="Tubulacao.cs" />
     <Compile Include="../game/Lar/Pesquisa.cs" Link="Pesquisa.cs" />
     <Compile Include="../game/Lar/Industria.cs" Link="Industria.cs" />

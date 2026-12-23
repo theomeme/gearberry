@@ -4,8 +4,7 @@ using System.Text.Json;
 
 namespace Gearberry;
 
-public sealed record EstadoDosPets(Rotina.Estado Ciclo, float Tempo, float Jogada, int Lado, float Espiral,
-    int Agua = 0, int Brinquedos = 0, float Jato = 0);
+public sealed record EstadoDosPets(Rotina.Estado Ciclo, float Tempo, float Jogada, int Lado, float Espiral, int Brinquedos = 0);
 
 public sealed record Caminhada(float X, float Z, float Giro, float Inclinacao, bool Interior)
 {
@@ -31,10 +30,10 @@ public sealed record Partida(float X, float Y, float Z, float Giro, float Inclin
 
     bool Valida() =>
         (Solar == null || Solar.Valido) &&
-        float.IsFinite(X) && float.IsFinite(Z) && Ambientes.Dentro(X, Z) && Y is >= .73f and <= 1.56f &&
+        float.IsFinite(X) && float.IsFinite(Z) && PlantaBaixa.Dentro(X, Z) && Y is >= .73f and <= 1.56f &&
         float.IsFinite(Giro) && Inclinacao is >= -82 and <= 82 &&
         Pets is { Lado: -1 or 1, Tempo: >= 0 and < float.PositiveInfinity, Jogada: >= 0 and < float.PositiveInfinity } &&
-        float.IsFinite(Pets.Espiral) && Pets is { Agua: >= 0, Brinquedos: >= 0, Jato: >= 0 and <= 8 } &&
+        float.IsFinite(Pets.Espiral) && Pets.Brinquedos >= 0 &&
         Pets.Ciclo is { Refeicoes: >= 0 and < int.MaxValue, Tempo: >= 0 and < Rotina.Duracao };
 
     public static Partida? Ler(string caminho)
@@ -43,9 +42,6 @@ public sealed record Partida(float X, float Y, float Z, float Giro, float Inclin
         {
             using var arquivo = File.OpenRead(caminho);
             var partida = JsonSerializer.Deserialize<Partida>(arquivo, opcoes);
-            // O sofá das versões anteriores ficava na parede oposta à posição atual.
-            if (partida is { X: >= -4.16f and < -1, Z: > 2.64f and <= 3.61f })
-                partida = partida with { X = -.87f };
             return partida?.Valida() == true ? partida : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)

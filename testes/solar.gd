@@ -55,37 +55,69 @@ func foto(nome):
     await RenderingServer.frame_post_draw
     conferir(root.get_texture().get_image().save_png(fotos.path_join(nome + ".png")) == OK, "Captura " + nome)
 
+# A grade como começo fica na tela de outros modos.
+func jogar_demo():
+    await clicar("Outros modos")
+    await clicar("Jogar demo")
+
 func abrir():
     jogo = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
     jogo.get_node("Menu").Pasta = pasta
     root.add_child(jogo)
     await esperar(8)
 
+# A câmera aérea alcança a posição pedida em poucos quadros.
+func parada():
+    var antes = null
+    for i in 120:
+        await process_frame
+        var agora = root.get_camera_3d().global_transform
+        if agora == antes: return
+        antes = agora
+    conferir(false, "A câmera aérea não parou")
+
+# O ponto precisa estar na tela e fora dos painéis.
+func livre(tela):
+    if not root.get_visible_rect().has_point(tela): return false
+    for painel in jogo.get_node("Casa/Fazenda").get_children():
+        if painel is Control and painel.is_visible_in_tree() and painel.mouse_filter == Control.MOUSE_FILTER_STOP and painel.get_global_rect().has_point(tela): return false
+    return true
+
 func terreno(i):
     var p = Vector3((i % 10 - 4.5) * 2.05, .05, -25.65 + floor(i / 10.0) * 2.05)
     var c = root.get_camera_3d()
     conferir(c.name == "GradeSolar", "A grade deveria estar ativa")
+    await parada()
     var tela = c.unproject_position(p)
-    conferir(tela.x > 247 and tela.x < 1033 and tela.y > 100 and tela.y < 645, "Célula sob a interface")
+    conferir(livre(tela), "Célula sob a interface " + str(i))
     clique(tela)
     await esperar(2)
 
 func ferramenta(nome):
-    var b = jogo.get_node("Casa/Fazenda").find_child(nome, true, false)
+    var b = comando(nome)
     conferir(b is Button and b.is_visible_in_tree() and not b.disabled, "Comando indisponível " + nome)
     if not b: return
     clique(b.get_global_rect().get_center())
     await esperar()
 
+# As miniaturas da barra têm modelos com o mesmo nome dos botões.
 func comando(nome):
-    return jogo.get_node("Casa/Fazenda").find_child(nome, true, false)
+    for no in jogo.get_node("Casa/Fazenda").find_children(nome, "Control", true, false): return no
+    return null
 
 func ligar(origem, destino):
     await terreno(origem)
     tecla(KEY_L)
     await terreno(destino)
 
-func salvar():
+# Com um painel na tela, o primeiro Esc fecha só ele.
+func salvar(painel = ""):
+    if painel:
+        var aberto = jogo.get_node("Casa/Fazenda/"+painel)
+        conferir(aberto.is_visible_in_tree(), painel + " deveria estar aberto")
+        tecla(KEY_ESCAPE)
+        await esperar()
+        conferir(not paused and not aberto.is_visible_in_tree(), "Esc não fechou " + painel)
     tecla(KEY_ESCAPE)
     await esperar()
     conferir(paused, "Esc não pausou")
@@ -108,6 +140,12 @@ func iniciar():
         return
     if "caminho" in args:
         await caminho_da_horta()
+        return
+    if "aerea" in args:
+        await testar_aerea()
+        return
+    if "textos" in args:
+        await testar_textos()
         return
     if "escala" in args:
         await medir_escala()
@@ -139,13 +177,19 @@ func iniciar():
     if "porta" in args:
         await visitar_casa()
         return
+    if "agua" in args:
+        await testar_agua()
+        return
+    if "carinho" in args:
+        await testar_carinho()
+        return
     await foto("menu")
     var fundo = jogo.get_node("Menu").find_child("Fundo", true, false)
-    for nome in ["entrada", "moinho", "celeiro", "lago", "entrada"]:
+    for nome in ["entrada", "mochis", "moinho", "celeiro", "lago", "entrada"]:
         conferir(nome in fundo.texture.resource_path, "Foto do menu incorreta " + nome)
         if nome != "entrada": await foto("menu-" + nome)
         fundo.get_parent()._process(6.0)
-    await clicar("Jogar demo")
+    await jogar_demo()
     await esperar(6)
     await foto("grade")
     await ferramenta("Painel")
@@ -156,7 +200,7 @@ func iniciar():
     await terreno(54)
     await esperar(260)
     var f = await salvar()
-    conferir(f.Agua >= 6 and f.Etapa == 1, "A bomba não abasteceu o abrigo")
+    conferir(f.Agua >= 6 and f.Etapa == 1, "A bomba não abasteceu o abrigo, água %s e etapa %s" % [f.Agua, f.Etapa])
     conferir(f.Maquinas.size() == 3 and f.Ligacoes.size() == 1, "Montagem inicial incorreta")
     # A V0.8 não gravava a posição da câmera externa.
     var caminho = pasta.path_join("partida08.json")
@@ -368,7 +412,9 @@ func mover(codigo, destino):
 func visitar_casa():
     await clicar("Explorar fazenda")
     var fora = jogo.get_node("Casa/Exterior/Olhar")
-    conferir(jogo.find_children("*","SubViewport",true,false).is_empty(), "Vista auxiliar ainda presente")
+    # As miniaturas da barra têm mundo próprio e desenham uma vez. Nenhuma outra vista repete a fazenda.
+    for vista in jogo.find_children("*","SubViewport",true,false):
+        conferir(vista.own_world_3d and vista.render_target_update_mode != SubViewport.UPDATE_ALWAYS, "Vista auxiliar ainda presente")
     tecla(KEY_B)
     await esperar()
     await ferramenta("Painel")
@@ -513,6 +559,129 @@ func testar_horta():
     DirAccess.remove_absolute(pasta.path_join("partida08.json"))
     DirAccess.remove_absolute(pasta)
     if not falhou: print("Horta OK. Lotes ", fim.Horta.Colheitas, " • créditos ", fim.Creditos)
+    quit(1 if falhou else 0)
+
+# O ramal traçado de dentro da casa leva a água do poço até os Mochis. Com --fixed-fps 20.
+func testar_carinho():
+    await clicar("Explorar fazenda")
+    tecla(KEY_SPACE)
+    var exterior = jogo.get_node("Casa/Exterior")
+    var sala = jogo.get_node("Casa/SalaDosPets")
+    var cartao = jogo.get_node("Casa/Fazenda/HudPasseio/Interacao")
+    var coracoes = sala.find_children("Coracao*", "Sprite3D", true, false)
+    conferir(coracoes.size() == 3, "Corações ausentes")
+    exterior.Visitar(Vector2(6.3, -5.9) - ORIGEM, 8, -14)
+    await esperar(4)
+    var antes = await salvar()
+    await clicar("Retomar")
+    for cor in ["Amarelo", "Azul", "Preto", "Branco", "Cinza"]:
+        var mochi = sala.get_node("Mochis/" + cor)
+        var p = mochi.global_position
+        var recuo = (Vector3(5.6, p.y, -4.4) - p).normalized() * 1.7
+        exterior.Visitar(Vector2(p.x + recuo.x, p.z + recuo.z) - ORIGEM, rad_to_deg(atan2(recuo.x, recuo.z)), rad_to_deg(atan2(p.y - 1.035, 1.7)))
+        await esperar(4)
+        conferir(cartao.visible and cartao.get_node("Nome").text == "Mochi " + cor.to_lower() and cartao.get_node("Acao").text == "Fazer carinho", "Cartão do Mochi " + cor)
+        # Com o tempo parado, a pose de descanso não muda.
+        var pose = mochi.transform
+        tecla(KEY_E)
+        await esperar(10)
+        conferir(coracoes.any(func(c): return c.visible) and not mochi.transform.is_equal_approx(pose), "Sem reação " + cor)
+        await foto("carinho-" + cor.to_lower())
+        await esperar(40)
+        conferir(not coracoes.any(func(c): return c.visible) and mochi.transform.is_equal_approx(pose), "Reação não terminou " + cor)
+    var depois = await salvar()
+    conferir(depois == antes, "O carinho mudou a partida")
+    if not falhou: print("Carinho OK nos cinco Mochis, sem mudar a partida")
+    jogo.queue_free()
+    await esperar()
+    OS.delay_msec(400)
+    await esperar()
+    DirAccess.remove_absolute(pasta.path_join("partida08.json"))
+    DirAccess.remove_absolute(pasta)
+    quit(1 if falhou else 0)
+
+func testar_agua():
+    await clicar("Explorar fazenda")
+    var exterior = jogo.get_node("Casa/Exterior")
+    var olhar = exterior.get_node("Olhar")
+    var alimentador = jogo.get_node("Casa/SalaDosPets/Alimentador")
+    var tigela = alimentador.get_node("Água")
+    var fio = alimentador.get_node("Fio")
+    var amarelo = jogo.get_node("Casa/SalaDosPets/Mochis/Amarelo")
+    var cartao = jogo.get_node("Casa/Fazenda/HudPasseio/Interacao")
+    tecla(KEY_9)
+    await esperar(4)
+    for i in 3:
+        tecla(KEY_E)
+        await esperar(3)
+    # De frente para a tigela, a menos de dois metros.
+    exterior.Visitar(Vector2(6.3, -5.9) - ORIGEM, 8, -14)
+    await esperar(4)
+    conferir(cartao.visible and cartao.get_node("Nome").text == "Água dos Mochis" and cartao.get_node("Acao").text == "Ligar ao poço", "Cartão da tigela")
+    conferir(not tigela.visible and not fio.visible, "Tigela cheia sem tubo")
+    await foto("agua-sem-tubo")
+    var lugar = olhar.global_transform
+    tecla(KEY_E)
+    await parada()
+    conferir(jogo.get_node("Casa/Fazenda/Tubulacao/Mapa").is_visible_in_tree(), "E não abriu a rede de água")
+    await foto("agua-camada")
+    clique(ponto_rede(5, 4))
+    clique(ponto_rede(8, 0))
+    await esperar(2)
+    await foto("agua-ligada")
+    tecla(KEY_P)
+    await esperar(4)
+    conferir(olhar.current and olhar.global_transform == lugar and fio.visible, "Não voltou para a frente da tigela")
+    conferir(cartao.get_node("Acao").text == "Ver a tubulação", "Cartão depois da ligação")
+    var casa = amarelo.position
+    var espera = 0
+    while not tigela.visible and espera < 200:
+        espera += 1
+        await process_frame
+    # O tubo leva 8 s. A partida gasta mais um pouco no traçado.
+    conferir(espera > 100 and espera < 170, "Tempo da água até a tigela " + str(espera))
+    await esperar(8)
+    await foto("agua-tigela")
+    var perto = 0
+    while Vector2(amarelo.position.x + 2.84, amarelo.position.z - 1.7).length() > .05 and perto < 260:
+        perto += 1
+        await process_frame
+    conferir(perto > 40 and perto < 200, "Amarelo não foi beber " + str(perto))
+    await foto("agua-bebendo")
+    tecla(KEY_SPACE)
+    await esperar(2)
+    var pose = amarelo.transform
+    var antes = await salvar()
+    conferir(antes.Bebedouro.Goles == 0 and antes.Bebedouro.Agua >= 1, "Tigela gravada antes do gole")
+    await clicar("Voltar ao menu")
+    await clicar("Continuar")
+    await esperar(3)
+    conferir(amarelo.position.distance_to(pose.origin) < .02 and tigela.visible, "A visita recomeçou ao abrir a partida")
+    tecla(KEY_SPACE)
+    await esperar(140)
+    var depois = await salvar()
+    conferir(depois.Bebedouro.Goles == 1 and amarelo.position.distance_to(casa) < .05, "Amarelo não voltou para o tapete")
+    await clicar("Retomar")
+    # Sem o ramal, o que sobrou na tigela acaba e ninguém mais sai do lugar.
+    await abrir_rede(KEY_P)
+    clique(ponto_rede(8, 0), MOUSE_BUTTON_RIGHT)
+    var ligada = fio.visible
+    await esperar(2)
+    tecla(KEY_P)
+    await esperar(3)
+    conferir(ligada and not fio.visible and cartao.get_node("Acao").text == "Ligar ao poço", "Ramal removido")
+    tecla(KEY_R)
+    await esperar(560)
+    var seca = await salvar()
+    conferir(seca.Bebedouro.Agua == 0 and seca.Bebedouro.Transporte == 0 and seca.Bebedouro.Goles >= 2 and not tigela.visible, "Tigela sem reposição")
+    jogo.queue_free()
+    await esperar()
+    if DisplayServer.get_name() == "headless":
+        OS.delay_msec(400)
+        await esperar()
+    DirAccess.remove_absolute(pasta.path_join("partida08.json"))
+    DirAccess.remove_absolute(pasta)
+    if not falhou: print("Água OK. Goles ", seca.Bebedouro.Goles, " • primeira porção em ", espera / 20.0, " s")
     quit(1 if falhou else 0)
 
 func caminho_da_horta():
@@ -670,10 +839,38 @@ func testar_hud():
     tecla(KEY_I)
     await esperar()
     conferir(not hud.visible,"HUD sobre inventário")
+    conferir(comando("ConstruirBancada").text=="Faltam 4 madeiras","O botão desligado não diz o que falta")
+    # Esc fecha o que está por cima. Só depois abre a pausa.
+    tecla(KEY_ESCAPE)
+    await esperar()
+    conferir(not paused and hud.visible and not camada.get_node("Inventario").visible,"Esc não fechou o inventário")
+    tecla(KEY_G)
+    await esperar()
+    tecla(KEY_ESCAPE)
+    await esperar()
+    conferir(not paused and hud.visible and not camada.get_node("Central").visible,"Esc não fechou a central")
+    tecla(KEY_F1)
+    await esperar()
+    var quadro=camada.get_node("Comandos")
+    var antes=cam.position
+    conferir(quadro.is_visible_in_tree() and not hud.visible,"F1 não abriu os comandos")
+    await foto("comandos")
+    tecla(KEY_B)
     tecla(KEY_I)
+    await mover(KEY_W, func(): return Engine.get_process_frames()%20==0)
+    conferir(quadro.visible and cam.position==antes and cam==root.get_camera_3d() and not camada.get_node("Inventario").visible,"Teclas atravessaram o quadro de comandos")
+    tecla(KEY_ESCAPE)
+    await esperar()
+    conferir(not paused and hud.visible and not quadro.visible,"Esc não fechou os comandos")
     tecla(KEY_B)
     await esperar()
     conferir(not hud.visible and camada.get_node("Controles").visible,"HUD sobre grade")
+    tecla(KEY_F1)
+    await esperar()
+    conferir(quadro.is_visible_in_tree(),"F1 não abriu sobre a grade")
+    tecla(KEY_F1)
+    await esperar()
+    conferir(not quadro.visible and camada.get_node("Controles").visible,"F1 não voltou à grade")
     tecla(KEY_B)
     await esperar()
     tecla(KEY_TAB)
@@ -735,7 +932,7 @@ func testar_torre():
     await ferramenta("MaquinasTorre")
     await foto("monitor")
     await ferramenta("MaquinasTorre")
-    var f = await salvar()
+    var f = await salvar("Central")
     conferir(f.Central.Preferencia == 2 and f.Central.Meta == 1 and f.Central.Reserva == 35, "Ajustes da central")
     conferir(f.Central.VenderExcedente and f.Central.GarantirRacoes and f.Central.PouparEnergia and f.Celeiro.Estoque + f.Linha.EmTransito.size() > 0, "Regras ou rota inativas")
     await clicar("Voltar ao menu")
@@ -757,7 +954,7 @@ func testar_torre():
     tecla(KEY_E)
     await esperar()
     await foto("excedente")
-    var fim = await salvar()
+    var fim = await salvar("Central")
     conferir(fim.Celeiro.Estoque == 12 and fim.Central.Vendidos > 0 and fim.Creditos == f.Creditos + fim.Central.Vendidos, "Venda de excedentes")
     if not falhou: print("Torre OK ", fim.Central)
     jogo.queue_free()
@@ -769,44 +966,302 @@ func testar_torre():
     DirAccess.remove_absolute(pasta)
     quit(1 if falhou else 0)
 
-func ponto_tubo(x,z):
+func celula(i):
+    return root.get_camera_3d().unproject_position(Vector3((i % 10 - 4.5) * 2.05, .05, -25.65 + floor(i / 10.0) * 2.05))
+
+func apontar(p,relativo=Vector2.ZERO,botoes=0):
+    var e=InputEventMouseMotion.new()
+    e.position=p
+    e.relative=relativo
+    e.button_mask=botoes
+    root.push_input(e,true)
+
+func rolar(p,para,vezes):
+    for i in vezes:
+        var e=InputEventMouseButton.new()
+        e.button_index=para
+        e.position=p
+        e.pressed=true
+        root.push_input(e,true)
+    await parada()
+
+func cobertura():
+    var total=0
+    var coberto=0
+    for x in range(5,1280,10):
+        for y in range(5,720,10):
+            total+=1
+            if not livre(Vector2(x,y)): coberto+=1
+    return float(coberto)/total
+
+func grade_livre(situacao):
+    for i in 70: conferir(livre(celula(i)),"Célula %d coberta com %s" % [i,situacao])
+
+func enquadrada(cantos):
+    return celula(0).distance_to(cantos[0])<1 and celula(69).distance_to(cantos[1])<1
+
+# Uma câmera para a grade, as redes e as obras: enquadramento, giro, zoom, arrasto e retorno.
+func testar_aerea():
+    await jogar_demo()
+    await parada()
+    grade_livre("a grade aberta")
+    var vazia=cobertura()
+    var inicio=[celula(0),celula(69)]
+    # A cada quarto de volta, a grade continua inteira e o clique cai na célula apontada.
+    for i in 4:
+        tecla(KEY_E)
+        await parada()
+        grade_livre("a câmera girada")
+        if i==0: await ferramenta("Painel")
+        else:
+            await terreno([12,37,51][i-1])
+            await ferramenta("Mover")
+        await terreno([12,37,51,28][i])
+    var f=await salvar()
+    conferir(f.Maquinas.size()==2 and f.Maquinas[1].Celula==28,"Cliques com a câmera girada "+str(f.Maquinas))
+    await clicar("Retomar")
+    conferir(enquadrada(inicio),"Quatro giros deveriam voltar ao início")
+    # Com a ficha de uma máquina aberta, todas as células continuam ao alcance.
+    await terreno(54)
+    conferir(comando("Detalhes").visible,"Ficha da máquina ausente")
+    grade_livre("a ficha aberta")
+    var cheia=cobertura()
+    conferir(vazia<.25 and cheia<.33,"Interface grande demais %s %s" % [vazia,cheia])
+    # A roda aproxima do ponto apontado. O botão do meio arrasta o terreno junto com o cursor.
+    var alvo=celula(23)
+    await rolar(alvo,MOUSE_BUTTON_WHEEL_UP,5)
+    conferir(alvo.distance_to(celula(23))<12,"O zoom fugiu do cursor "+str(celula(23)-alvo))
+    var largura=celula(24).x-celula(23).x
+    apontar(alvo+Vector2(90,40),Vector2(90,40),MOUSE_BUTTON_MASK_MIDDLE)
+    await parada()
+    conferir((alvo+Vector2(90,40)).distance_to(celula(23))<14,"O arrasto não acompanhou o cursor "+str(celula(23)-alvo))
+    var solta=root.get_camera_3d().global_transform
+    f=await salvar()
+    await clicar("Retomar")
+    conferir(root.get_camera_3d().global_transform==solta,"A pausa moveu a câmera")
+    tecla(KEY_F)
+    await parada()
+    conferir(enquadrada(inicio) and largura>1.8*(celula(24).x-celula(23).x),"F não voltou ao enquadramento")
+    tecla(KEY_B)
+    await esperar()
+    conferir(root.get_camera_3d().name=="Olhar","B não voltou ao passeio")
+    # As redes abertas a pé voltam ao passeio. As abertas pela grade voltam à grade.
+    tecla(KEY_9)
+    for i in 3: tecla(KEY_E)
+    tecla(KEY_0)
+    for i in 2: tecla(KEY_E)
+    await esperar()
+    for codigo in [KEY_P,KEY_V]:
+        await abrir_rede(codigo)
+        conferir(root.get_camera_3d().name=="GradeSolar" and jogo.get_node("Casa/Fazenda/Tubulacao").visible,"Rede fechada")
+        tecla(KEY_ESCAPE)
+        await esperar()
+        conferir(not paused and root.get_camera_3d().name=="Olhar","A rede não voltou ao passeio")
+    tecla(KEY_B)
+    await parada()
+    # Com uma máquina escolhida, P pausa. O botão direito solta a escolha e P volta a abrir a água.
+    clique(celula(40),MOUSE_BUTTON_RIGHT)
+    for codigo in [KEY_P,KEY_V,KEY_N]:
+        await abrir_rede(codigo)
+        conferir(root.get_camera_3d().name=="GradeSolar" and not comando("Loja").visible,"Camada não abriu pela grade")
+        tecla(KEY_ESCAPE)
+        await esperar()
+        conferir(not paused and comando("Loja").visible,"A camada não voltou à grade")
+    # Obras vistas de cima, com material reescrito na gravação.
+    await salvar()
+    var arquivo=pasta.path_join("partida08.json")
+    var texto=FileAccess.get_file_as_string(arquivo).replace('"Construida":false','"Construida":true').replace('"Itens":{}','"Itens":{"Tabua":8,"Pedra":6}')
+    var arq=FileAccess.open(arquivo,FileAccess.WRITE)
+    arq.store_string(texto)
+    arq.close()
+    await clicar("Voltar ao menu")
+    await clicar("Continuar")
+    conferir(root.get_camera_3d().name=="GradeSolar","A partida gravada na grade deveria abrir nela")
+    await abrir_rede(KEY_N)
+    var previa=jogo.get_node("Casa/Exterior/PreviaEstufa")
+    for ponto in [Vector2(-25,2),Vector2(-25,8)]:
+        var tela=root.get_camera_3d().unproject_position(Vector3(ponto.x,0,ponto.y))
+        conferir(livre(tela),"Terreno da obra coberto")
+        apontar(tela)
+        await esperar()
+        conferir(previa.visible and Vector2(previa.position.x,previa.position.z)==ponto,"A prévia não seguiu o cursor "+str(previa.position))
+        clique(tela)
+        await esperar()
+        clique(tela)
+        await esperar()
+    tecla(KEY_ESCAPE)
+    await esperar()
+    f=await salvar()
+    conferir(f.Linha.Modulos.size()==2 and f.Bolsa.Itens.Tabua==0 and f.Linha.Modulos[1].Local.Z==8,"Estufas pela vista aérea "+str(f.Linha.Modulos))
+    if not falhou: print("Vista aérea OK, 70 células livres, interface em %d%% da tela e %d%% com a ficha" % [roundi(vazia*100),roundi(cheia*100)])
+    jogo.queue_free()
+    await esperar()
+    if DisplayServer.get_name()=="headless":
+        OS.delay_msec(400)
+        await esperar()
+    DirAccess.remove_absolute(arquivo)
+    DirAccess.remove_absolute(pasta)
+    quit(1 if falhou else 0)
+
+# As letras contam sem a folga da linha. Botões e ícones contam inteiros.
+func contorno(c):
+    if not c is Label: return c.get_global_rect()
+    var r=Rect2()
+    for i in c.text.length():
+        var letra=c.get_character_bounds(i)
+        if letra.size.x>0: r=r.merge(letra) if r.size.x>0 else letra
+    r.position+=c.global_position
+    return r.grow_individual(0,-4,0,-4)
+
+var telas=0
+
+# Nenhum texto, ícone ou botão cobre o vizinho, sai do painel ou sai da tela.
+func legivel(onde):
+    await esperar(2)
+    telas+=1
+    var tela=root.get_visible_rect().grow(1)
+    for pai in jogo.find_children("*","Control",true,false):
+        if not pai.is_visible_in_tree(): continue
+        var area=pai.get_global_rect().grow(1) if pai is Panel or pai is BaseButton else tela
+        var vizinhos=[]
+        for c in pai.get_children():
+            if not (c is Label or c is BaseButton or c is TextureRect) or not c.is_visible_in_tree(): continue
+            if c is Label and c.text.strip_edges()=="": continue
+            # Fundos e retratos dos modelos podem ficar atrás do texto.
+            if c is TextureRect and (c.texture is ViewportTexture or c.size.x>130): continue
+            var nome=c.text if "text" in c and c.text else str(c.name)
+            var r=contorno(c)
+            conferir(area.encloses(r) and tela.encloses(r),"%s: '%s' saiu do lugar" % [onde,nome])
+            if c is Label and c.autowrap_mode==TextServer.AUTOWRAP_OFF: conferir(r.size.x<=c.size.x+1,"%s: '%s' aparece cortado" % [onde,nome])
+            for v in vizinhos:
+                var x=r.intersection(v[1])
+                conferir(x.size.x<2 or x.size.y<2,"%s: '%s' e '%s' se cobrem" % [onde,v[0],nome])
+            vizinhos.append([nome,r])
+
+# Percorre o menu, o passeio, os painéis, os pedidos, as fichas e as camadas.
+func testar_textos():
+    await legivel("Menu")
+    for nome in ["Outros modos","Comandos","Ajustes"]:
+        await clicar(nome)
+        await legivel(nome)
+        tecla(KEY_ESCAPE)
+        await esperar()
+    await clicar("Explorar fazenda")
+    for lugar in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0,KEY_J,KEY_H,KEY_M,KEY_M]:
+        tecla(lugar)
+        await legivel("Passeio "+OS.get_keycode_string(lugar))
+    for painel in [KEY_I,KEY_U,KEY_G,KEY_F1]:
+        tecla(painel)
+        await esperar()
+        conferir(not jogo.get_node("Casa/Fazenda/HudPasseio").is_visible_in_tree(),"Painel fechado")
+        await legivel("Painel "+OS.get_keycode_string(painel))
+        tecla(KEY_ESCAPE)
+        await esperar()
+    tecla(KEY_9)
+    for i in 3: tecla(KEY_E)
+    tecla(KEY_0)
+    for i in 2: tecla(KEY_E)
+    await legivel("Estufa montada")
+    tecla(KEY_B)
+    # Os dez pedidos e a festa concluída, com nomes e prêmios de tamanhos diferentes.
+    for etapa in 11:
+        await salvar()
+        await regravar(func(f):
+            f.Etapa=etapa
+            f.Creditos=5000
+            f.Bolsa.Construida=true
+            for item in ["Madeira","Tabua","Pedra","Ferro"]: f.Bolsa.Itens[item]=400)
+        await legivel("Pedido %d" % (etapa+1))
+    # Uma peça de cada, com duas saídas na bomba.
+    var pecas=["Painel","Bomba","Bateria","Estufa","Cozinha","Oficina"]
+    for i in 6:
+        await ferramenta(pecas[i])
+        await legivel("Loja "+pecas[i])
+        await terreno(21+i)
+    await ligar(22,54)
+    await ligar(22,24)
+    for i in 6:
+        clique(celula(0),MOUSE_BUTTON_RIGHT)
+        await terreno(21+i)
+        conferir(comando("Detalhes").is_visible_in_tree(),"Ficha ausente "+pecas[i])
+        await legivel("Ficha "+pecas[i])
+    clique(celula(0),MOUSE_BUTTON_RIGHT)
+    await abrir_rede(KEY_N)
+    for i in 5:
+        tecla(KEY_1+i)
+        await parada()
+        await legivel("Obra %d" % (i+1))
+        # O forno fica no pátio e libera a camada da mina.
+        if i==3:
+            var patio=root.get_camera_3d().unproject_position(Vector3(-15,0,13))
+            conferir(livre(patio),"Pátio coberto")
+            clique(patio)
+    tecla(KEY_ESCAPE)
+    await esperar()
+    for camada in [KEY_P,KEY_V,KEY_L]:
+        await abrir_rede(camada)
+        conferir(jogo.get_node("Casa/Fazenda/Tubulacao").visible,"Camada fechada "+OS.get_keycode_string(camada))
+        for modo in [KEY_R,KEY_DELETE,KEY_C,KEY_X]:
+            tecla(modo)
+            await legivel("Camada %s com %s" % [OS.get_keycode_string(camada),OS.get_keycode_string(modo)])
+        tecla(KEY_ESCAPE)
+        await esperar()
+    tecla(KEY_ESCAPE)
+    await legivel("Pausa")
+    for nome in ["Comandos","Ajustes"]:
+        await clicar(nome)
+        await legivel("Pausa e "+nome)
+        tecla(KEY_ESCAPE)
+        await esperar()
+    if not falhou: print("Textos OK em %d telas, sem sobreposição e dentro dos painéis" % telas)
+    jogo.queue_free()
+    await esperar()
+    if DisplayServer.get_name()=="headless":
+        OS.delay_msec(400)
+        await esperar()
+    DirAccess.remove_absolute(pasta.path_join("partida08.json"))
+    DirAccess.remove_absolute(pasta)
+    quit(1 if falhou else 0)
+
+# Onde um metro inteiro do terreno aparece na camada aberta.
+func ponto_rede(x,z):
     var mapa=jogo.get_node("Casa/Fazenda/Tubulacao/Mapa")
-    return mapa.get_global_rect().get_center()+Vector2(x+10,z-4)*20
+    conferir(mapa.is_visible_in_tree(),"Mapa fechado")
+    var p=mapa.PontoNaTela(x,z)
+    conferir(livre(p),"Ponto sob a interface "+str(Vector2(x,z)))
+    return p
+
+func abrir_rede(codigo):
+    tecla(codigo)
+    await parada()
 
 func conectar_principal():
+    await abrir_rede(KEY_P)
+    clique(ponto_rede(5,4))
+    clique(ponto_rede(5,7))
+    clique(ponto_rede(-13,7))
+    clique(ponto_rede(-13,4))
     tecla(KEY_P)
     await esperar(1)
-    conferir(jogo.get_node("Casa/Fazenda/Tubulacao/Mapa").is_visible_in_tree(),"Mapa fechado")
-    clique(ponto_tubo(5,4))
-    clique(ponto_tubo(5,7))
-    clique(ponto_tubo(-13,7))
-    clique(ponto_tubo(-13,4))
-    tecla(KEY_P)
-    await esperar(1)
-
-func ponto_esteira(x,z):
-    var mapa=jogo.get_node("Casa/Fazenda/Tubulacao/Mapa")
-    return mapa.get_global_rect().get_center()+Vector2(x+7,z-4)*20
 
 func ligar_esteira():
-    tecla(KEY_V)
-    await esperar(1)
-    clique(ponto_esteira(-15,5))
-    clique(ponto_esteira(15,-1))
+    await abrir_rede(KEY_V)
+    clique(ponto_rede(-15,5))
+    clique(ponto_rede(15,-1))
     tecla(KEY_V)
     await esperar(1)
 
 func testar_esteiras():
     await clicar("Retomar")
     tecla(KEY_V)
-    await esperar()
-    clique(ponto_esteira(-15,5))
-    clique(ponto_esteira(15,-1))
-    clique(ponto_esteira(-8,5))
+    await parada()
+    clique(ponto_rede(-15,5))
+    clique(ponto_rede(15,-1))
+    clique(ponto_rede(-8,5))
     tecla(KEY_R)
-    clique(ponto_esteira(-20,1))
+    clique(ponto_rede(-20,1))
     tecla(KEY_R)
-    clique(ponto_esteira(-28,5))
+    clique(ponto_rede(-28,5))
     tecla(KEY_Q)
     await esperar()
     await foto("esteiras")
@@ -823,8 +1278,8 @@ func testar_esteiras():
     tecla(KEY_0)
     tecla(KEY_E)
     tecla(KEY_V)
-    await esperar()
-    clique(ponto_esteira(-8,3),MOUSE_BUTTON_RIGHT)
+    await parada()
+    clique(ponto_rede(-8,3),MOUSE_BUTTON_RIGHT)
     await esperar()
     await foto("interrupcao")
     tecla(KEY_V)
@@ -835,9 +1290,9 @@ func testar_esteiras():
     await clicar("Voltar ao menu")
     await clicar("Continuar")
     tecla(KEY_V)
-    await esperar()
-    clique(ponto_esteira(-8,5))
-    clique(ponto_esteira(-8,1))
+    await parada()
+    clique(ponto_rede(-8,5))
+    clique(ponto_rede(-8,1))
     tecla(KEY_V)
     await esperar(490)
     tecla(KEY_J)
@@ -903,12 +1358,12 @@ func testar_ramais(f,esteiras):
     conferir(local.Giro==2 and f.Tubos.Canos.size()==24,"Ligação principal")
     await clicar("Retomar")
     tecla(KEY_P)
-    await esperar()
-    clique(ponto_tubo(-8,7))
+    await parada()
+    clique(ponto_rede(-8,7))
     tecla(KEY_R)
-    clique(ponto_tubo(-20,11))
+    clique(ponto_rede(-20,11))
     tecla(KEY_R)
-    clique(ponto_tubo(roundi(local.X-1.3),roundi(local.Z-1.3)))
+    clique(ponto_rede(roundi(local.X-1.3),roundi(local.Z-1.3)))
     await esperar()
     await foto("ramais")
     tecla(KEY_ESCAPE)
@@ -926,8 +1381,8 @@ func testar_ramais(f,esteiras):
     await clicar("Voltar ao menu")
     await clicar("Continuar")
     tecla(KEY_P)
-    await esperar()
-    clique(ponto_tubo(-8,9),MOUSE_BUTTON_RIGHT)
+    await parada()
+    clique(ponto_rede(-8,9),MOUSE_BUTTON_RIGHT)
     await esperar()
     await foto("corte")
     tecla(KEY_Z)
@@ -936,8 +1391,8 @@ func testar_ramais(f,esteiras):
     conferir(igual.Tubos.Canos.size()==ativo.Tubos.Canos.size(),"Desfazer o corte")
     await clicar("Retomar")
     tecla(KEY_P)
-    await esperar()
-    clique(ponto_tubo(-8,9),MOUSE_BUTTON_RIGHT)
+    await parada()
+    clique(ponto_rede(-8,9),MOUSE_BUTTON_RIGHT)
     tecla(KEY_P)
     await esperar(370)
     var corte=await salvar()
@@ -1126,7 +1581,7 @@ func testar_linha():
     await ferramenta("ModoLinha")
     await ferramenta("EnviarLinha")
     await foto("compra")
-    var f = await salvar()
+    var f = await salvar("Central")
     conferir(f.Linha.Modulos.size()==2 and f.Creditos==45 and f.Linha.Modo==1,"Compra ou modo")
     var locais=f.Linha.Modulos
     conferir(locais[0].Local.X==primeira.x and locais[0].Local.Z==primeira.z and locais[0].Local.Giro==1,"Primeira posição")
@@ -1182,7 +1637,7 @@ func testar_linha():
     tecla(KEY_E)
     await esperar()
     await foto("bloqueio")
-    var final = await salvar()
+    var final = await salvar("Central")
     conferir(final.Celeiro.Estoque==12 and final.Horta.Enviados==12+final.Linha.EmTransito.size() and final.Linha.EmTransito.size()>0,"Fila ou saldo incorreto")
     await clicar("Retomar")
     tecla(KEY_B)
@@ -1262,10 +1717,15 @@ func medir_escala():
 
 # Reescreve o estoque da gravação para chegar logo às decisões da mina.
 func abastecer(itens,inspiracao=-1):
+    await regravar(func(f):
+        for nome in itens: f.Bolsa.Itens[nome]=itens[nome]
+        if inspiracao>=0: f.Pesquisa.Inspiracao=inspiracao)
+
+# Altera a fazenda na gravação e abre a partida de novo.
+func regravar(mudar):
     var arquivo=pasta.path_join("partida08.json")
     var dados=JSON.parse_string(FileAccess.get_file_as_string(arquivo))
-    for nome in itens: dados.Solar.Fazenda.Bolsa.Itens[nome]=itens[nome]
-    if inspiracao>=0: dados.Solar.Fazenda.Pesquisa.Inspiracao=inspiracao
+    mudar.call(dados.Solar.Fazenda)
     var texto=JSON.stringify(dados)
     # O Godot lê todo número como real. Os campos inteiros do C# exigem o formato original.
     var padrao=RegEx.create_from_string("(-?\\d+)\\.0(?=[,}\\]])")
@@ -1298,15 +1758,9 @@ func andar_ate(p,angulo,vertical):
 func situacao():
     return jogo.get_node("Casa/Fazenda/Posicionamento/Situacao").text
 
-func ponto_mina(x,z):
-    var mapa=jogo.get_node("Casa/Fazenda").find_child("Mapa",true,false)
-    # O mapa enquadra x de -19 a -3 e z de 5 a 18.
-    var escala=min(26,min((mapa.size.x-110)/16.0,(mapa.size.y-100)/13.0))
-    return mapa.global_position+mapa.size/2+(Vector2(x,z)-Vector2(-11,11.5))*escala
-
 func esteira_mina(pontos):
     for p in pontos:
-        clique(ponto_mina(p.x,p.y))
+        clique(ponto_rede(p.x,p.y))
         await esperar(1)
 
 func testar_mina():
@@ -1383,14 +1837,14 @@ func testar_mina():
     await clicar("Retomar")
     # Uma linha que passa pelas entradas e termina na bancada.
     tecla(KEY_L)
-    await esperar()
+    await parada()
     await foto("mapa-vazio")
     # Atravessar uma máquina é recusado.
-    clique(ponto_mina(-11,15))
-    clique(ponto_mina(-11,18))
+    clique(ponto_rede(-11,15))
+    clique(ponto_rede(-11,18))
     await esperar()
     await foto("mapa-bloqueado")
-    clique(ponto_mina(-11,18),MOUSE_BUTTON_RIGHT)
+    clique(ponto_rede(-11,18),MOUSE_BUTTON_RIGHT)
     await esteira_mina([Vector2(-11,15),Vector2(-14,15)])
     # Desenhar da entrada para a saída também funciona.
     await esteira_mina([Vector2(-14,14),Vector2(-14,15)])
@@ -1508,10 +1962,10 @@ func testar_pesquisa():
     await esperar()
     # As ferramentas aparecem no editor antes da pesquisa, com a orientação de onde liberar.
     tecla(KEY_L)
-    await esperar()
+    await parada()
     await esteira_mina([Vector2(-11,15),Vector2(-14,15)])
     await esteira_mina([Vector2(-14,15),Vector2(-14,12)])
-    clique(ponto_mina(-14,12),MOUSE_BUTTON_RIGHT)
+    clique(ponto_rede(-14,12),MOUSE_BUTTON_RIGHT)
     tecla(KEY_X)
     await esperar()
     await foto("editor-bloqueado")
@@ -1526,33 +1980,35 @@ func testar_pesquisa():
     conferir(not comando("DescobrirSaidaRapida").disabled and not comando("DescobrirMotores").disabled and comando("DescobrirEsteiraElevada").disabled,"Escolhas iniciais")
     await ferramenta("DescobrirMotores")
     await ferramenta("DescobrirSeparador")
-    var f=await salvar()
+    var f=await salvar("Central")
     conferir(f.Pesquisa.Feitas.size()==2 and f.Pesquisa.Inspiracao==30 and f.Bolsa.Itens.Componente==0,"Débito da pesquisa "+str(f.Pesquisa))
     await clicar("Retomar")
+    tecla(KEY_U)
+    await esperar()
     await foto("duas")
-    await salvar()
+    await salvar("Central")
     await abastecer({"Componente":60},500)
     tecla(KEY_U)
     await esperar()
     for nome in ["SaidaRapida","PostoTroca","BrinquedoMecanico","EsteiraElevada"]: await ferramenta("Descobrir"+nome)
     await foto("completa")
     await ferramenta("DescobrirPostoTroca")
-    f=await salvar()
+    f=await salvar("Central")
     conferir(f.Pesquisa.Feitas.size()==6 and not f.Pesquisa.Trocar and f.Pesquisa.Mecanicos and f.Celeiro.Rapido and f.Bolsa.Motores,"Árvore completa "+str(f.Pesquisa))
     await clicar("Retomar")
     # A areia fica no chão e o minério passa por cima, até a mesma bancada.
     tecla(KEY_L)
-    await esperar()
+    await parada()
     await esteira_mina([Vector2(-14,12),Vector2(-16,12),Vector2(-16,9),Vector2(-9,9),Vector2(-9,11),Vector2(-6,11)])
     tecla(KEY_X)
     await esteira_mina([Vector2(-14,12)])
     await foto("mapa-elevada")
-    clique(ponto_mina(-14,10))
+    clique(ponto_rede(-14,10))
     await esperar()
     f=await na_gravacao()
     conferir(f.Industria.Elevadas.is_empty(),"Elevada curta demais")
     tecla(KEY_L)
-    await esperar()
+    await parada()
     tecla(KEY_X)
     await esteira_mina([Vector2(-14,12),Vector2(-14,7),Vector2(-9,7),Vector2(-9,9)])
     mirar_mapa(-14.5,12)
@@ -1613,8 +2069,8 @@ func testar_pesquisa():
     await clicar("Retomar")
     # Retirar a ponte devolve a carga.
     tecla(KEY_L)
-    await esperar()
-    clique(ponto_mina(-14,10),MOUSE_BUTTON_RIGHT)
+    await parada()
+    clique(ponto_rede(-14,10),MOUSE_BUTTON_RIGHT)
     await esperar()
     f=await na_gravacao()
     conferir(f.Industria.Elevadas.is_empty(),"Ponte não removida")
@@ -1637,7 +2093,7 @@ func na_gravacao():
 
 func mirar_mapa(x,z):
     var e=InputEventMouseMotion.new()
-    e.position=ponto_mina(x,z)
+    e.position=ponto_rede(x,z)
     root.push_input(e,true)
 
 func segurar(codigo,estado):

@@ -1,5 +1,6 @@
 using System.Linq;
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using Gearberry;
 
@@ -1354,3 +1355,142 @@ foreach(int fps in new[]{5,15,60,144})
     Recusar("elevada sem pesquisa",n=>n["Industria"]!["Elevadas"]=System.Text.Json.Nodes.JsonNode.Parse("[{\"De\":{\"X\":-16,\"Z\":11},\"Para\":{\"X\":-12,\"Z\":11}}]"));
 }
 Console.WriteLine("V0.28 · dois custos, pré-requisitos, troca, brinquedo mecânico, separador, elevada e migração OK");
+
+// Água da casa: a tigela enche pelo poço ou pela bomba da grade, e cinco Mochis se revezam.
+static List<Cano> RamalDaCasa() => [.. Tubulacao.Tracar(Tubulacao.Poco, Tubulacao.Casa with { Z = Tubulacao.Poco.Z }, false),
+    .. Tubulacao.Tracar(Tubulacao.Casa with { Z = Tubulacao.Poco.Z }, Tubulacao.Casa, true)];
+
+foreach (int fps in new[] { 5, 15, 60, 144 })
+{
+    var f = Plantar();
+    // O último quadro completa o tempo pedido, qualquer que seja a taxa.
+    void Rodar(double segundos)
+    {
+        int quadros = (int)(segundos * fps);
+        for (int i = 0; i < quadros; i++) f.Avancar(1.0 / fps);
+        f.Avancar(segundos - quadros / (double)fps);
+    }
+    Rodar(10);
+    Verificar(!Bebedouro.Ligado(f) && f.Bebedouro is { Agua: 0, Goles: 0, Transporte: 0 } && f.Horta.Cultivo > 0, "Casa abastecida sem tubo");
+    f.Tubos.Editar(RamalDaCasa());
+    Verificar(Bebedouro.Ligado(f) && f.Tubos.Ligada(f.Linha, 0) && f.Tubos.Grau(Tubulacao.Poco) == 2, "Ramal da casa");
+    Rodar(7.75);
+    Verificar(f.Bebedouro is { Agua: 0, Transporte: 7.75 }, "Água na tigela antes de percorrer o tubo");
+    f = Reabrir(f);
+    Rodar(.25);
+    Verificar(f.Bebedouro is { Agua: 1, Transporte: 0, Goles: 0 }, "Primeira porção");
+    // A sede espera em 11 s com a tigela vazia. Faltam os 9 s da visita.
+    Verificar(f.Bebedouro.Espera == Bebedouro.Sede - Bebedouro.Visita, $"Espera {f.Bebedouro.Espera}");
+    Rodar(8.75);
+    Verificar(f.Bebedouro is { Goles: 0, Agua: 2, Vez: 0 }, "Bebeu antes de chegar");
+    f = Reabrir(f);
+    Rodar(.25);
+    Verificar(f.Bebedouro is { Goles: 1, Agua: 1, Espera: 0, Vez: 1 }, "Primeiro gole");
+
+    // Cortar o ramal esvazia o cano. O que já chegou continua servindo.
+    f.Tubos.Editar(Tubulacao.Tracar(Tubulacao.Casa, Tubulacao.Casa with { Z = 3 }, true), true);
+    Rodar(.25);
+    Verificar(!Bebedouro.Ligado(f) && f.Bebedouro is { Transporte: 0, Agua: 1 }, "Cano cortado");
+    Rodar(60);
+    Verificar(f.Bebedouro is { Goles: 2, Agua: 0 } && f.Bebedouro.Espera == 11 && f.Valida, "Mochi bebeu de tigela vazia");
+}
+foreach (int fps in new[] { 5, 15, 60, 144 })
+{
+    // Um ciclo inteiro de tempo: a tigela cheia atravessa os 20 s de chuva.
+    var f = Plantar();
+    f.Tubos.Editar(RamalDaCasa());
+    int cheia = 0;
+    for (int i = 1; i <= 80 * fps; i++)
+    {
+        f.Avancar(1.0 / fps);
+        cheia = Math.Max(cheia, f.Bebedouro.Agua);
+    }
+    int antes = f.Bebedouro.Agua, goles = f.Bebedouro.Goles, ideias = f.Pesquisa.Inspiracao;
+    Verificar(f.Chuva && antes == Bebedouro.Capacidade - 1 && cheia == Bebedouro.Capacidade && goles == 4 && ideias == 0, $"Tigela {antes}/{cheia}, {goles} goles a {fps} FPS");
+    for (int i = 0; i < 20 * fps; i++) f.Avancar(1.0 / fps);
+    // Sem sol nada chega, e o quinto gole fecha a rodada.
+    Verificar(!f.Chuva && f.Bebedouro.Goles == 5 && f.Bebedouro.Agua == antes - 1 && f.Bebedouro.Vez == 0, "Chuva encheu a tigela");
+    Verificar(f.Pesquisa.Inspiracao == Pesquisa.PorRodada && f.Refeicoes == 0 && f.Valida, "Inspiração da rodada");
+    // Desligada, a bomba guarda o lote que estava no caminho.
+    f.Avancar(3);
+    double caminho = f.Bebedouro.Transporte;
+    f.Horta.UsarPoco();
+    f = Reabrir(f);
+    f.Avancar(10);
+    Verificar(caminho > 0 && f.Bebedouro.Transporte == caminho && !f.Bebedouro.Enchendo(f, false), "Bomba desligada");
+}
+{
+    // A bomba da grade enche a mesma tigela pelo abrigo. O excesso não transborda.
+    var f = new Fazenda();
+    Instalar(f, Tipo.Painel, 10);
+    Aplicar(f.Ligar(Instalar(f, Tipo.Bomba, 11), 1));
+    f.Avancar(18);
+    Verificar(f.Agua == 4 && f.Bebedouro is { Agua: 4, Goles: 0 } && !Bebedouro.Ligado(f), "Abrigo sem água na tigela");
+    f.Avancar(42);
+    Verificar(f.Agua == 15 && f.Bebedouro is { Agua: 4, Goles: 3, Recebida: 7 } && Reabrir(f).Bebedouro.Recebida == 7, "Tigela transbordou");
+
+    // A V0.28 não gravava a tigela. Ela começa vazia e sem ligação.
+    var no = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+    Verificar(no.Remove("Bebedouro"), "Campo da V0.29");
+    var velha = JsonSerializer.Deserialize<Fazenda>(no.ToJsonString())!;
+    Verificar(velha.Valida && velha.Bebedouro is { Agua: 0, Goles: 0 } && velha.Agua == 15, "Migração da V0.28");
+
+    void Recusar(string motivo, string bebedouro)
+    {
+        no["Bebedouro"] = System.Text.Json.Nodes.JsonNode.Parse(bebedouro);
+        bool aceita;
+        try { aceita = JsonSerializer.Deserialize<Fazenda>(no.ToJsonString())!.Valida; }
+        catch (JsonException) { aceita = false; }
+        Verificar(!aceita, "Gravação aceita: " + motivo);
+    }
+    Recusar("tigela nula", "null");
+    Recusar("tigela além da borda", "{\"Agua\":5}");
+    Recusar("água negativa", "{\"Agua\":-1}");
+    Recusar("goles negativos", "{\"Goles\":-1}");
+    Recusar("cano além do percurso", "{\"Transporte\":8}");
+    Recusar("sede vencida", "{\"Agua\":1,\"Espera\":20}");
+    Recusar("visita à tigela vazia", "{\"Espera\":12}");
+}
+
+// Planta da casa: da porta da frente se chega a todos os cômodos, à varanda e ao quintal.
+{
+    const float passo = .05f;
+    static (int, int) Casa(float x, float z) => ((int)MathF.Round(x / passo), (int)MathF.Round(z / passo));
+    var vistos = new HashSet<(int, int)>();
+    var fila = new Queue<(int X, int Z)>();
+    void Visitar((int X, int Z) c)
+    {
+        if (PlantaBaixa.Livre(c.X * passo, c.Z * passo) && vistos.Add(c)) fila.Enqueue(c);
+    }
+    Visitar(Casa(PlantaBaixa.Passagem, 4.3f));
+    while (fila.TryDequeue(out var c))
+        foreach (var (x, z) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) Visitar((c.X + x, c.Z + z));
+    foreach (var (nome, x, z) in new[] { ("sala", .68f, 3.22f), ("retomada da partida", -.87f, 3.26f), ("cozinha", -3, 0f), ("passagem do quarto", 4.6f, 0),
+        ("quarto dos Mochis", 7.6f, 0), ("lado do bebedouro", 7.4f, -2.4f), ("porta dos fundos", 1.8f, -4), ("varanda", 1.8f, -5.7f),
+        ("canto da varanda", -3.2f, -5.9f), ("quintal", 1.8f, -7) })
+        Verificar(vistos.Contains(Casa(x, z)), "Sem caminho até " + nome);
+
+    // Posições que a V0.28 podia gravar dentro de casa.
+    static bool Antiga(float x, float z)
+    {
+        if (z > 4 || z < -6.32f) return false;
+        if (z < -3.64f) return z > -4.36f ? x > 1.14f && x < 2.46f : MathF.Abs(x) < 4.1f && (z > -5.45f || MathF.Abs(x) < 3.41f);
+        if (z > 3.61f) return MathF.Abs(x - 1.8f) < .66f;
+        if (x < -4.16f || x > 12.14f) return false;
+        return MathF.Abs(x - 4.6f) >= .42f || MathF.Abs(z) < .94f;
+    }
+    int lidas = 0;
+    for (float x = -5; x <= 13; x += .07f)
+        for (float z = -7; z <= 4.4f; z += .07f)
+        {
+            if (!Antiga(x, z)) continue;
+            lidas++;
+            Verificar(PlantaBaixa.Dentro(x, z), $"Gravação antiga recusada em {x}, {z}");
+            // Onde agora existe um móvel, o jogador aparece ao lado dele.
+            Verificar(PlantaBaixa.MaisPerto(x, z, PlantaBaixa.Livre) is {} perto && PlantaBaixa.Livre(perto.X, perto.Z) &&
+                MathF.Sqrt((perto.X - x) * (perto.X - x) + (perto.Z - z) * (perto.Z - z)) < 1.7f, $"Preso no móvel em {x}, {z}");
+        }
+    Verificar(lidas > 10000 && PlantaBaixa.MaisPerto(.68f, 3.22f, PlantaBaixa.Livre) == (.68f, 3.22f), "Varredura da planta");
+    Verificar(PlantaBaixa.MaisPerto(0, 0, (_, _) => false) == null, "Lugar livre inventado");
+}
+Console.WriteLine("V0.29 · água da casa, rodízio, chuva, grade, migração e planta da casa OK");

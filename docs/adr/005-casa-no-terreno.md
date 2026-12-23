@@ -1,6 +1,6 @@
 # ADR 005 · Construir a casa no terreno da fazenda
 
-**Status** — Aceito na V0.14. Substitui a passagem por câmera auxiliar do [ADR 004](004-integracao-interior-exterior.md). A rede compartilhada continua em vigor. [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.14. Substitui a passagem por câmera auxiliar do [ADR 004](004-integracao-interior-exterior.md). A rede compartilhada continua em vigor. A vista própria da grade foi substituída pelo [ADR 022](022-vista-aerea.md) na V0.29. A planta foi estendida pelo [ADR 020](020-planta-da-casa.md), com a saída pela varanda. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

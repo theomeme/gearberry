@@ -6,7 +6,7 @@ namespace Gearberry;
 
 public partial class Menu : CanvasLayer
 {
-    enum Tela { Inicio, Jogo, Pausa, AjustesInicio, AjustesPausa, SairMenu, SairDesktop, Substituir }
+    enum Tela { Inicio, Jogo, Pausa, Modos, AjustesInicio, AjustesPausa, ComandosInicio, ComandosPausa, SairMenu, SairDesktop, Substituir }
 
     [Export] public string Pasta { get; set; } = "user://";
     string Arquivo => ProjectSettings.GlobalizePath(Pasta.PathJoin("partida08.json"));
@@ -32,6 +32,8 @@ public partial class Menu : CanvasLayer
         ajustes.Load(Preferencias);
         AplicarVolume(Volume);
         AplicarMouse(Sensibilidade);
+        AjustarCenario();
+        GetWindow().SizeChanged += AjustarCenario;
         Inicio();
     }
 
@@ -81,6 +83,8 @@ public partial class Menu : CanvasLayer
             case Tela.Jogo: if (!casa.CancelarObra()) Pausar(); break;
             case Tela.Pausa: Jogar(pausa, mouse); break;
             case Tela.AjustesInicio: case Tela.AjustesPausa: VoltarDosAjustes(); break;
+            case Tela.Modos: case Tela.ComandosInicio: Mostrar(Tela.Inicio); break;
+            case Tela.ComandosPausa: Mostrar(Tela.Pausa); break;
             case Tela.SairDesktop: case Tela.SairMenu: case Tela.Substituir: Mostrar(Tela.Pausa); break;
         }
     }
@@ -89,19 +93,33 @@ public partial class Menu : CanvasLayer
     {
         tela = destino;
         Show();
-        painel.Limpar(destino is Tela.Inicio or Tela.AjustesInicio);
+        painel.Limpar(destino is Tela.Inicio or Tela.Modos or Tela.AjustesInicio or Tela.ComandosInicio);
         switch (destino)
         {
             case Tela.Inicio:
                 painel.Titulo("Gearberry", principal: true);
-                painel.Botao("Jogar demo", () => { Comecar(null); casa.IniciarDemo(); }, principal: salva == null);
-                painel.Botao("Passear pela casa", () => Comecar(null));
-                painel.Botao("Explorar fazenda", () => { Comecar(null); casa.IniciarDemo(true); });
-                painel.Botao("Jardim de verão", () => { GetTree().Paused = false; GetTree().ChangeSceneToFile("res://Lar/Jardim.tscn"); });
-                painel.Botao("Continuar", () => Comecar(salva), principal: salva != null, ativo: salva != null);
+                // Quem já tem uma fazenda continua com um clique.
+                if (salva != null) painel.Botao("Continuar", () => Comecar(salva), principal: true);
+                painel.Botao("Explorar fazenda", () => { Comecar(null); casa.IniciarDemo(true); }, principal: salva == null);
+                if (salva == null) painel.Botao("Continuar", () => { }, ativo: false);
+                painel.Botao("Outros modos", () => Mostrar(Tela.Modos));
+                painel.Botao("Comandos", () => Mostrar(Tela.ComandosInicio));
                 painel.Botao("Ajustes", () => Mostrar(Tela.AjustesInicio));
                 painel.Botao("Sair do jogo", () => GetTree().Quit());
                 if (salva == null && File.Exists(Arquivo)) painel.Avisar("Não foi possível ler a partida.");
+                break;
+            case Tela.Modos:
+                painel.Titulo("Outros modos");
+                painel.Botao("Jogar demo", () => { Comecar(null); casa.IniciarDemo(); }, nota: "A mesma fazenda, começando pela grade");
+                painel.Botao("Passear pela casa", () => Comecar(null), nota: "Só a casa e os Mochis");
+                painel.Botao("Jardim de verão", () => { GetTree().Paused = false; GetTree().ChangeSceneToFile("res://Lar/Jardim.tscn"); }, nota: "A cena da V0.9, sem produção");
+                painel.Botao("Voltar", () => Mostrar(Tela.Inicio), principal: true);
+                break;
+            case Tela.ComandosInicio:
+            case Tela.ComandosPausa:
+                painel.Titulo("Comandos");
+                painel.Quadro();
+                painel.Botao("Voltar", () => Mostrar(destino == Tela.ComandosInicio ? Tela.Inicio : Tela.Pausa), principal: true);
                 break;
             case Tela.Pausa:
                 painel.Titulo("Pausa");
@@ -111,6 +129,7 @@ public partial class Menu : CanvasLayer
                     if (confirmarSubstituicao && File.Exists(Arquivo)) Mostrar(Tela.Substituir);
                     else Salvar();
                 });
+                painel.Botao("Comandos", () => Mostrar(Tela.ComandosPausa));
                 painel.Botao("Ajustes", () => Mostrar(Tela.AjustesPausa));
                 painel.Botao("Voltar ao menu", () => Sair(Tela.SairMenu));
                 painel.Botao("Sair do jogo", () => Sair(Tela.SairDesktop));
@@ -120,6 +139,7 @@ public partial class Menu : CanvasLayer
                 painel.Titulo("Ajustes");
                 painel.Ajuste("Volume geral", Volume, 0, 100, AplicarVolume);
                 painel.Ajuste("Sensibilidade do mouse", Sensibilidade, 25, 200, AplicarMouse);
+                painel.Ajuste("Nitidez do cenário", Nitidez, 50, 100, AplicarNitidez);
                 painel.Botao("Voltar", VoltarDosAjustes, principal: true);
                 break;
             case Tela.Substituir:
@@ -183,6 +203,40 @@ public partial class Menu : CanvasLayer
         ajustes.SetValue("jogo", "mouse", valor);
         casa.Sensibilidade = valor / 100f;
     }
+
+    // Ampliar tem um custo fixo. Acima deste valor, ele supera o que se poupa desenhando menos pontos.
+    const int Compensa = 85;
+
+    // Sem escolha do jogador, o cenário usa perto de 1920 x 1080 pontos e é ampliado para a janela.
+    // Textos e painéis continuam na resolução da janela.
+    int Automatica
+    {
+        get
+        {
+            var janela = GetWindow().Size;
+            int valor = 5 * Mathf.RoundToInt(20 * Mathf.Sqrt(1920f * 1080 / Math.Max(1, janela.X * janela.Y)));
+            return valor > Compensa ? 100 : Math.Max(50, valor);
+        }
+    }
+
+    int Nitidez => ajustes.HasSectionKey("jogo", "nitidez") ? Preferencia("nitidez", 50, 100) : Automatica;
+
+    void AplicarNitidez(int valor)
+    {
+        if (valor != Automatica) ajustes.SetValue("jogo", "nitidez", valor);
+        else if (ajustes.HasSectionKey("jogo", "nitidez")) ajustes.EraseSectionKey("jogo", "nitidez");
+        AjustarCenario();
+    }
+
+    void AjustarCenario()
+    {
+        int valor = Nitidez;
+        var janela = GetWindow();
+        janela.Scaling3DMode = valor > Compensa ? Viewport.Scaling3DModeEnum.Bilinear : Viewport.Scaling3DModeEnum.Fsr;
+        janela.Scaling3DScale = valor > Compensa ? 1 : valor / 100f;
+    }
+
+    public override void _ExitTree() => GetWindow().SizeChanged -= AjustarCenario;
 
     void VoltarDosAjustes()
     {

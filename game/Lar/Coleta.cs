@@ -66,7 +66,9 @@ public partial class Passeio
         c.Caixa(mesa,new(.58f,1.3f,.06f),new(.6f,.15f,.32f),Latao);
         c.Caixa(mesa,new(-.22f,1.115f,.11f),new(.81f,.03f,.42f),"f9dda0");
         var arvore=Modelo("tree_oak",-7.2f,10.15f,4.6f);
-        var pedra=Modelo("rock_large",-1.8f,10.15f,2.2f);
+        var pedra=Modelo("rock_large",-1.8f,10.15f,2.2f,.6f);
+        // Mais alta que larga, para ser reconhecida como rocha desde o ponto inicial.
+        pedra.Scale=new(1.62f,3.3f,1.38f);
         foreach (MeshInstance3D m in arvore.FindChildren("*","MeshInstance3D",true,false))
         {
             m.SetSurfaceOverrideMaterial(0,f.Cor("589744"));

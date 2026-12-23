@@ -1,47 +1,15 @@
 using Godot;
+using System.Collections.Generic;
 using static Gearberry.Oficina;
 using static Godot.Mathf;
 namespace Gearberry;
 
 // Coordenadas em metros a partir do centro da sala principal.
-public sealed class Ambientes(Oficina f)
+public sealed class Ambientes(Oficina f, List<Node3D> cobertura, List<OmniLight3D> externas)
 {
-    public static readonly Vector3 Origem = new(-1.8f, .035f, -4.65f);
+    public static readonly Vector3 Origem = new(PlantaBaixa.X, .035f, PlantaBaixa.Z);
     const string Cal = "ffe3ae", Cedro = "935039", Folha = "26705e", Telha = "be4932";
     const float PeDireito = 3.18f;
-
-    public static bool Ocupa(Vector2 p)
-    {
-        float x = p.X - Origem.X, z = p.Y - Origem.Z;
-        return x is >= -4.94f and <= 12.94f && z is >= -4.34f and <= 4.34f
-            || Abs(x) <= 4.9f && z is >= -6.99f and <= -4;
-    }
-
-    public static bool Dentro(float x, float z) => z <= 4 && z >= -6.32f && Livre(x, z);
-
-    // Volumes de passagem em planta, com folga para a câmera.
-    internal static bool Livre(float x, float z)
-    {
-        if (z < -3.64f)
-        {
-            if (z > -4.36f) return x > 1.14f && x < 2.46f;
-            return z > -6.32f && Mathf.Abs(x) < 4.1f && (z > -5.45f || Mathf.Abs(x) < 3.41f);
-        }
-        if (z > 3.61f) return z <= 4.34f && Mathf.Abs(x - 1.8f) < .66f;
-        if (x < -4.16f || x > 12.14f) return false;
-        if (Mathf.Abs(x - 4.6f) < .42f) return Mathf.Abs(z) < .94f;
-        if (x < 4.6f)
-        {
-            if (x < -3.33f && z < .84f || x > 3.27f && z < -1.12f) return false;
-            if (z < -2.72f && x > -2.91f && x < .75f || z < -3.06f && x > 2.6f) return false;
-            if (z > 2.64f && (x < -1 || x > 3.06f)) return false;
-            return new Vector2(x + 2.48f, z - 1.92f).Length() > 1.26f && (Mathf.Abs(x + 2.48f) > .59f || z < .24f);
-        }
-        if (z < -2.46f || z > 2.45f && x > 7.71f) return false;
-        if (x > 9.92f && x < 11.21f && z > .92f) return false;
-        if (x > 11.52f && z < .68f || x < 6.2f && z > 2.11f) return false;
-        return true;
-    }
 
     public PortaDaFazenda Construir(Node3D casa, Node3D sala)
     {
@@ -114,8 +82,17 @@ public sealed class Ambientes(Oficina f)
         }
     }
 
-    void Cobertura(Node3D g, float r, float h)
+    // Tudo o que a câmera aérea retira para mostrar o interior.
+    Node3D Alto(Node3D pai, Vector3 p = default)
     {
+        var g = Grupo(pai, "Cobertura", p);
+        cobertura.Add(g);
+        return g;
+    }
+
+    void Cobertura(Node3D pai, float r, float h)
+    {
+        var g = Alto(pai);
         float angulo = Atan2(h, r);
         foreach (int s in new[] { -1, 1 })
         {
@@ -157,35 +134,44 @@ public sealed class Ambientes(Oficina f)
     {
         var g = Grupo(casa, "Alpendre", new(1.8f, 0, 4));
         f.Caixa(g, new(0, -.06f, .65f), new(3.32f, .12f, 1.3f), Pinho);
-        f.Caixa(g, new(0, 2.98f, .67f), new(3.64f, .13f, 1.65f), Folha).RotateX(.16f);
+        var alto = Alto(casa);
+        f.Caixa(alto, new(1.8f, 2.98f, 4.67f), new(3.64f, .13f, 1.65f), Folha).RotateX(.16f);
         for (int i = -4; i <= 4; i++)
-            f.Caixa(g, new(i * .4f, 3.06f, .67f), new(.055f, .06f, 1.65f), "52a17b").RotateX(.16f);
+            f.Caixa(alto, new(1.8f + i * .4f, 3.06f, 4.67f), new(.055f, .06f, 1.65f), "52a17b").RotateX(.16f);
         foreach (int s in new[] { -1, 1 })
         {
             float x = s * 1.47f;
             f.Caixa(g, new(x, 1.4f, 1.1f), new(.17f, 2.8f, .17f), Cedro);
             f.Caixa(g, new(x, .24f, 1.1f), new(.32f,.48f,.32f), "d79a60");
             f.Caixa(g, new(x * .86f, 2.58f, 1.1f), new(.11f,.75f,.12f), Pinho).RotateZ(-s * .75f);
-            f.Lampada(g, new(x * .72f, 2.44f, 1.15f), .4f);
+            externas.Add(f.Lampada(g, new(x * .72f, 2.44f, 1.15f), .4f));
         }
         f.Caixa(g, new(0, 2.8f, 1.15f), new(3.43f,.14f,.18f), Madeira);
-        f.Caixa(casa, new(-3.1f, 4.62f, -.83f), new(.86f, 3.04f, .85f), "bb6041");
-        f.Caixa(casa, new(-3.1f, 6.1f, -.83f), new(1.08f, .24f, 1.07f), Cedro);
+        f.Caixa(alto, new(-3.1f, 4.62f, -.83f), new(.86f, 3.04f, .85f), "bb6041");
+        f.Caixa(alto, new(-3.1f, 6.1f, -.83f), new(1.08f, .24f, 1.07f), Cedro);
     }
 
     void Varanda(Node3D casa)
     {
+        const float Fundo = 1.24f, Vao = .98f;
         var g = Grupo(casa, "Varanda", new(0, 0, -5.35f));
         f.Caixa(g, new(0,-.09f,0), new(9,.18f,2.7f), Pinho);
-        f.Caixa(g, new(0,2.83f,0), new(9.4f,.16f,3), Folha).RotateX(-.11f);
-        for (int i = -4; i <= 4; i++)
-            f.Caixa(g, new(i, .49f, -1.24f), new(.13f, .98f, .13f), Madeira);
+        f.Caixa(Alto(g), new(0,2.83f,0), new(9.4f,.16f,3), Folha).RotateX(-.11f);
         foreach (int s in new[] { -1, 1 })
         {
-            f.Caixa(g, new(s * 4.36f, 1.34f, -1.24f), new(.19f, 2.68f, .19f), Madeira);
+            f.Caixa(g, new(s * 4.36f, 1.34f, -Fundo), new(.19f, 2.68f, .19f), Madeira);
             f.Caixa(g, new(s * 4.36f, .96f, 0), new(.17f, .14f, 2.66f), Pinho);
+            // O guarda-corpo termina nos dois lados da saída, alinhada com a porta da frente.
+            float poste = PlantaBaixa.Passagem + s * Vao, canto = s * 4.36f, comprimento = Abs(canto - poste);
+            f.Caixa(g, new(poste, .6f, -Fundo), new(.19f, 1.2f, .19f), Madeira);
+            f.Caixa(g, new(poste, 1.23f, -Fundo), new(.27f, .08f, .27f), "d79a60");
+            foreach (float y in new[] { .32f, .96f })
+                f.Caixa(g, new((poste + canto) / 2, y, -Fundo), new(comprimento, .13f, .16f), Pinho);
+            int barras = CeilToInt(comprimento) - 1;
+            for (int i = 1; i <= barras; i++)
+                f.Caixa(g, new(Lerp(poste, canto, i / (barras + 1f)), .49f, -Fundo), new(.13f, .98f, .13f), Madeira);
         }
-        foreach (float y in new[] { .32f, .96f })
-            f.Caixa(g, new(0,y,-1.24f), new(8.8f,.13f,.16f), Pinho);
+        f.Caixa(g, new(PlantaBaixa.Passagem, -.05f, -1.6f), new(2.24f, .09f, .52f), "b9a88f");
+        externas.Add(f.Lampada(g, new(-1.35f, 2.12f, .1f), .6f));
     }
 }

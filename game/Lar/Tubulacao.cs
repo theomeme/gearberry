@@ -119,6 +119,8 @@ public sealed class Tubulacao : RedeCampo
 {
     public static readonly Junta Poco=new(5,4);
     public static readonly Junta Principal=new(-13,4);
+    // Registro na fachada da sala dos Mochis.
+    public static readonly Junta Casa=new(8,0);
     internal override Junta Raiz=>Poco;
     internal override Junta Porta(Logistica linha,int indice)=>Entrada(linha,indice);
     public static Junta Entrada(Logistica linha,int indice)

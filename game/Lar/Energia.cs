@@ -39,6 +39,8 @@ public sealed class Fazenda : IJsonOnDeserialized
     Tubulacao? tubos;
     public Tubulacao Tubos { get => tubos ??= new(); init => tubos=value ?? throw new System.Text.Json.JsonException(); }
 
+    Bebedouro? bebedouro;
+    public Bebedouro Bebedouro { get => bebedouro ??= new(); init => bebedouro=value ?? throw new System.Text.Json.JsonException(); }
     Industria? industria;
     public Industria Industria { get => industria ??= new(); init => industria=value ?? throw new System.Text.Json.JsonException(); }
 
@@ -243,14 +245,16 @@ public sealed class Fazenda : IJsonOnDeserialized
     Pedido Atual => Pedidos[Etapa];
     [JsonIgnore] public string Objetivo => Concluida ? "Festa completa!" : Atual.Nome;
     [JsonIgnore] public string Dica => Concluida ? "Continue criando sua fazenda." : Atual.Dica;
+    [JsonIgnore] public int Premio => Concluida ? 0 : Atual.Premio;
+    [JsonIgnore] public string Libera => Etapa switch
+    {
+        0 => "estufa, cozinha e bateria",
+        1 => "oficina",
+        2 => "melhorias",
+        _ => ""
+    };
     [JsonIgnore] public string Recompensa => Concluida ? "Todos os pedidos entregues" :
-        $"+{Atual.Premio} créditos" + (Etapa switch
-        {
-            0 => " · estufa, cozinha e bateria",
-            1 => " · oficina",
-            2 => " · melhorias",
-            _ => ""
-        });
+        $"+{Premio} créditos" + (Libera == "" ? "" : $" · {Libera}");
 
     [JsonIgnore] public string Progresso
     {
@@ -396,6 +400,7 @@ public sealed class Fazenda : IJsonOnDeserialized
             Bolsa.Avancar(Passo);
             Industria.Avancar(Bolsa,Passo,Tempo);
             Linha.Avancar(this, Passo, chuva);
+            if (Bebedouro.Avancar(Passo, chuva, this)) Pesquisa.Inspirar(Pesquisa.PorRodada);
             foreach (var l in Ligacoes) l.Fluxo = Math.Max(0, l.Fluxo - Passo);
             foreach (var m in Maquinas)
             {
@@ -458,7 +463,11 @@ public sealed class Fazenda : IJsonOnDeserialized
         melhor.Fluxo = 1;
         var destino = PorId(melhor.Destino)!;
         if (destino.Tipo != Tipo.Abrigo) destino.Entrada++;
-        else if (melhor.Recurso == Recurso.Agua) Agua++;
+        else if (melhor.Recurso == Recurso.Agua)
+        {
+            Agua++;
+            Bebedouro.Receber();
+        }
         else if (melhor.Recurso == Recurso.Racao)
         {
             Refeicoes++;
@@ -491,7 +500,7 @@ public sealed class Fazenda : IJsonOnDeserialized
     }
 
     [JsonIgnore] public bool Valida =>
-        Esteiras.Valida() && Tubos.Valida() && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
+        Esteiras.Valida() && Tubos.Valida() && Bebedouro.Valido && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
         (Industria.Filtros.Count == 0 || Pesquisa.Tem(Descoberta.Separador)) && (Industria.Elevadas.Count == 0 || Pesquisa.Tem(Descoberta.EsteiraElevada)) &&
         Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Linha != null && Linha.Valida(this) &&
         Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&

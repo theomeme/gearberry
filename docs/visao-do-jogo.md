@@ -11,7 +11,7 @@ Você automatiza uma fazenda para cuidar dos seus pets. Conecta máquinas, obser
 | Mecânica principal | Automatizar a produção e a distribuição de recursos. As necessidades dos pets dão ao jogador motivos para construir e melhorar os sistemas da fazenda. |
 | Organização da fazenda | Dar liberdade para montar uma fazenda bonita de observar. Vale escolher uma rota mais longa se ela deixar a fruta e o pet à vista da varanda. |
 | Mundo | Uma fazenda central conecta diferentes regiões exploráveis. |
-| Jogador | Experiência individual. A partir da V6, a construção usa uma câmera em terceira pessoa sobre a grade. Durante a produção, o jogador pode caminhar em primeira pessoa. |
+| Jogador | Experiência individual. A construção usa uma câmera vista de cima desde a V6. Na V0.29, essa câmera passou a atender a grade, as obras e as redes. Durante a produção, o jogador pode caminhar em primeira pessoa. |
 | Recursos | Cultivar, cortar madeira, minerar, processar materiais e automatizar a extração ao longo do jogo. |
 | Máquinas | Instalar unidades prontas e conectar suas entradas e saídas. A complexidade vem de combinar máquinas, organizar o fluxo e programar regras. |
 | Controle | Evoluir até sensores, prioridades, condições e lógica programável. |
@@ -402,3 +402,23 @@ O jogador escolhe o lugar das máquinas da mina, repete as que precisar e traça
 **Ideia descartada.** Ampliar o celeiro de 12 para 36 vagas mudaria pouco. A chuva dura 20 segundos e o estoque atual já cobre 24 com a saída rápida.
 
 **Limite conhecido.** Depois das seis descobertas, a inspiração fica sem uso até uma próxima leva.
+
+## V0.29 · Olhar para a fazenda inteira
+
+**Pedido do desenvolvedor.** Repensar o fundo e a visão da grade, destravar a sacada, levar a água do poço aos Mochis e revisar o restante do jogo.
+
+**Decisões.**
+
+- O fundo é um lugar habitado, com colinas, pomares, casas e serra nas mesmas formas facetadas da fazenda. Uma cerca mostra onde o passeio termina. Ver [ADR 021](adr/021-cenario-continuo.md).
+- Toda construção usa a mesma vista aérea, sobre a fazenda real. O mapa plano deixou de existir. Ver [ADR 022](adr/022-vista-aerea.md).
+- A varanda é uma passagem para o quintal, no mesmo eixo da porta da frente. Ver [ADR 020](adr/020-planta-da-casa.md).
+- A água da casa depende de um ramal que o jogador traça. Os cinco Mochis bebem em rodízio, e nada no jogo obriga a construir o ramal. Ver [ADR 023](adr/023-agua-na-casa.md).
+- Fazer carinho em um Mochi é só carinho. Não rende nada e não fica gravado.
+
+**Hipóteses abertas.** Ver as redes sobre as construções reais ajuda a achar uma ligação interrompida. Acompanhar a água até a tigela dá vontade de cuidar dos Mochis. Um ponto de inspiração por rodada é um agrado, sem mudar a ordem das descobertas.
+
+**Verificado.** O percurso da frente da casa ao quintal funciona nos dois sentidos. As 70 células da grade respondem ao clique nos quatro giros. A água chega em oito segundos e os cinco bebem na ordem prevista. Partidas antigas abrem. Os números estão no [protocolo](arquitetura/performance.md#v029--cenário-vista-aérea-e-água-da-casa).
+
+**Ideias descartadas.** Uma imagem de céu com montanhas não daria profundidade ao passeio. Ligar a água sozinha ao instalar a bomba tiraria do jogador a parte que ele constrói.
+
+**Tomada para o devlog.** Na V0.28 e na V0.29, comece na entrada e segure **W** até parar. Na primeira, a caminhada termina no guarda-corpo. Na segunda, chega à grade. Depois abra a água com **P** nas duas versões e trace um ramal.

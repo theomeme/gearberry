@@ -7,7 +7,8 @@ namespace Gearberry;
 
 public sealed class QuintalSolar
 {
-    const float Passo = 2.05f, Pixels = 76, Inclinacao = 67;
+    const float Passo = 2.05f;
+    const float MeiaLargura = Colunas * Passo / 2, MeiaFundura = Linhas * Passo / 2;
     const string Menta = "l70f581", Azul = "l51d9ff", Coral = "lff684b";
     static readonly Vector3 Centro = new(0, .05f, -19.5f);
     internal static Vector3 Pos(int i) => Centro + new Vector3(i % Colunas - 4.5f, 0, i / Colunas - 3) * Passo;
@@ -36,82 +37,86 @@ public sealed class QuintalSolar
     readonly Dictionary<Tipo, Node3D> fantasmas = new();
     readonly Oficina f;
     readonly Node3D campo, alimentador, grade, cursor, proibido, selecao, partida;
-    readonly DirectionalLight3D solExterno;
-    readonly CpuParticles3D chuva;
     Node3D? fantasma;
-    public Camera3D Vista { get; } = new() { Name = "GradeSolar", Projection = Camera3D.ProjectionType.Orthogonal };
+    readonly VistaAerea vista;
+    readonly ShaderMaterial linhas = new() { Shader = GD.Load<Shader>("res://Lar/Grade.gdshader") };
+    public static readonly Rect2 Area = new(Centro.X - MeiaLargura, Centro.Z - MeiaFundura, 2 * MeiaLargura, 2 * MeiaFundura);
 
-    public QuintalSolar(Casa casa, Node3D sala, Oficina oficina, Passeio exterior)
+    public QuintalSolar(Casa casa, Node3D sala, Oficina oficina, VistaAerea vista)
     {
         f = oficina;
-        solExterno = exterior.GetNode<DirectionalLight3D>("Sol");
-        Vista.Environment = exterior.OlharExterior.Environment;
+        this.vista = vista;
         alimentador = sala.GetNode<Node3D>("Alimentador");
         campo = Grupo(casa, "QuintalSolar");
-        campo.AddChild(Vista);
-        var eixo = Vector3.Back.Rotated(Vector3.Right, -Mathf.DegToRad(Inclinacao));
-        var alvo = Centro + Vector3.Forward * (22 * Passo / (Pixels * eixo.Y));
-        Vista.LookAtFromPosition(alvo + eixo * 19, alvo);
-        var viewport = Vista.GetViewport();
-        void Enquadrar() => Vista.Size = viewport.GetVisibleRect().Size.Y * Passo / Pixels;
-        viewport.SizeChanged += Enquadrar;
-        Vista.TreeExiting += () => viewport.SizeChanged -= Enquadrar;
-        Enquadrar();
-
         grade = Grupo(campo, "Grade");
         Terreno();
         cursor = Moldura(grade, "Cursor", "lfff4c8", .84f);
         proibido = Moldura(grade, "Ocupado", Coral, .84f);
         selecao = Moldura(grade, "Selecao", "lffb637");
         partida = Moldura(grade, "Origem", Azul);
-        chuva = new CpuParticles3D
-        {
-            Name = "Chuva",
-            Position = Centro + Vector3.Up * 6,
-            Amount = 1750,
-            Lifetime = .87f,
-            Emitting = false,
-            EmissionShape = CpuParticles3D.EmissionShapeEnum.Box,
-            EmissionBoxExtents = new(15, 1.2f, 10.4f),
-            Direction = new Vector3(.15f, -1, 0),
-            Spread = 4,
-            Gravity = new(0, -5, 0),
-            InitialVelocityMin = 8,
-            InitialVelocityMax = 11,
-            Mesh = new BoxMesh { Size = new(.017f, .24f, .017f), Material = f.Material("b6ddf3") }
-        };
-        campo.AddChild(chuva);
         Mostrar(false);
     }
 
+    // Um gramado aparado em faixas marca o lugar das máquinas. As linhas só aparecem na câmera aérea.
     void Terreno()
     {
-        f.Caixa(campo, Centro + Vector3.Down * .08f, new(20.86f, .1f, 14.71f), "3d5b37");
+        var t = new SurfaceTool();
+        t.Begin(Mesh.PrimitiveType.Triangles);
+        void Quadra(float x0, float z0, float x1, float z1, float y, Color cor)
+        {
+            foreach (var (x, z) in new[] { (x0, z0), (x1, z0), (x1, z1), (x0, z0), (x1, z1), (x0, z1) })
+            {
+                t.SetNormal(Vector3.Up);
+                t.SetColor(cor);
+                t.AddVertex(new(x, y, z));
+            }
+        }
         for (int i = 0; i < Colunas * Linhas; i++)
         {
-            string cor = (i + i / Colunas) % 2 == 0 ? "75985f" : "698b58";
-            f.Caixa(campo, Pos(i) + Vector3.Down * .026f, new(1.99f, .052f, 1.99f), cor);
+            var p = Pos(i);
+            Quadra(p.X - Passo / 2, p.Z - Passo / 2, p.X + Passo / 2, p.Z + Passo / 2, .03f,
+                new Color((i + i / Colunas) % 2 == 0 ? "8bbd4c" : "7fb246"));
         }
-        for (int i = 0; i <= Colunas; i++)
-            for (int j = 0; j <= Linhas; j++)
-            {
-                var p = Centro + new Vector3(i - 5, 0, j - 3.5f) * Passo;
-                if (i == 0 || i == Colunas || j == 0 || j == Linhas)
-                    f.Cilindro(campo, p, .235f, .2f, Latao);
-                else
-                    f.Caixa(grade, p, new(.115f, .025f, .115f), "d9d99f").RotationDegrees = new(0, 45, 0);
-            }
-        foreach (int s in new[] { -1, 1 })
+        campo.AddChild(new MeshInstance3D { Name = "Gramado", Mesh = t.Commit(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1 } });
+
+        // Pedras baixas na borda e um poste em cada canto. A frente fica aberta para a varanda.
+        var pedras = new List<Transform3D>();
+        void Fileira(Vector2 de, Vector2 ate)
         {
-            f.Caixa(campo, Centro + Vector3.Right * s * 10.32f, new(.18f, .13f, 14.66f), Pinho);
-            f.Caixa(campo, Centro + Vector3.Back * s * 7.24f, new(20.8f, .13f, .18f), Pinho);
-            for (int i = 0; i < 25; i += 2)
+            int n = Mathf.RoundToInt(de.DistanceTo(ate) / .62f);
+            for (int i = 0; i < n; i++)
             {
-                var p = Centro + new Vector3(s * f.Sortear(10.8f, 11.9f), -.09f, i * .61f - 7.2f);
-                f.Elipsoide(campo, p, new(.87f, .69f, .94f), i % 3 == 0 ? "7b923b" : "557143");
-                f.Elipsoide(campo, p + Vector3.Up * .32f, new(.21f, .13f, .21f), i % 2 == 0 ? "fac166" : Creme);
+                var p = de.Lerp(ate, (i + .5f) / n);
+                if (p.Y > Centro.Z && Mathf.Abs(p.X) < 2.4f) continue;
+                pedras.Add(new(new Basis(Vector3.Up, f.Sortear(-.5f, .5f)) * Basis.FromScale(new(f.Sortear(.4f, .6f), f.Sortear(.16f, .3f), f.Sortear(.32f, .46f))),
+                    new(p.X + f.Sortear(-.05f, .05f), .05f, p.Y + f.Sortear(-.05f, .05f))));
             }
         }
+        Vector2 norte = Area.Position - Vector2.One * .24f, sul = Area.End + Vector2.One * .24f;
+        Fileira(norte, new(sul.X, norte.Y));
+        Fileira(new(sul.X, norte.Y), sul);
+        Fileira(new(norte.X, sul.Y), sul);
+        Fileira(norte, new(norte.X, sul.Y));
+        var lote = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, InstanceCount = pedras.Count,
+            Mesh = new SphereMesh { Radius = .5f, Height = 1, RadialSegments = 6, Rings = 3 } };
+        for (int i = 0; i < pedras.Count; i++) lote.SetInstanceTransform(i, pedras[i]);
+        campo.AddChild(new MultiMeshInstance3D { Name = "Borda", Multimesh = lote, MaterialOverride = f.Material("b9ad98") });
+        foreach (float x in new[] { norte.X, sul.X })
+            foreach (float z in new[] { norte.Y, sul.Y })
+            {
+                f.Caixa(campo, new(x, .3f, z), new(.2f, .6f, .2f), Madeira);
+                f.Caixa(campo, new(x, .63f, z), new(.29f, .09f, .29f), Latao);
+            }
+
+        linhas.SetShaderParameter("passo", Passo);
+        linhas.SetShaderParameter("origem", Area.Position);
+        linhas.SetShaderParameter("limites", new Vector4(Area.Position.X, Area.Position.Y, Area.End.X, Area.End.Y));
+        linhas.SetShaderParameter("moldura", .85f);
+        linhas.SetShaderParameter("elevacao", .065f);
+        linhas.SetShaderParameter("alcance", 7f);
+        grade.AddChild(new MeshInstance3D { Name = "Linhas", Mesh = new PlaneMesh { Size = Area.Size }, Position = new(Centro.X, 0, Centro.Z),
+            MaterialOverride = linhas, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
     }
 
     Node3D Moldura(Node3D pai, string nome, string cor, float r = .93f)
@@ -122,15 +127,19 @@ public sealed class QuintalSolar
             f.Caixa(g, new(s * r, .05f, 0), new(.078f, .05f, r * 2), cor);
             f.Caixa(g, new(0, .05f, s * r), new(r * 2, .05f, .078f), cor);
         }
+        // Um véu da mesma cor deixa o espaço legível de longe.
+        var tinta = new Color(cor[^6..]);
+        g.AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = Vector2.One * 2 * r }, Position = Vector3.Up * .08f,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = new StandardMaterial3D {
+                AlbedoColor = new Color(tinta, .24f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha } });
         return g;
     }
 
     public int Celula(Vector2 mouse)
     {
-        Vector3 o = Vista.ProjectRayOrigin(mouse), d = Vista.ProjectRayNormal(mouse);
-        var deslocamento = o + d * ((Centro.Y - o.Y) / d.Y) - Centro;
-        int x = Mathf.FloorToInt(deslocamento.X / Passo + Colunas * .5f);
-        int z = Mathf.FloorToInt(deslocamento.Z / Passo + Linhas * .5f);
+        var p = vista.Chao(mouse) - Area.Position;
+        linhas.SetShaderParameter("cursor", p + Area.Position);
+        int x = Mathf.FloorToInt(p.X / Passo), z = Mathf.FloorToInt(p.Y / Passo);
         return x >= 0 && x < Colunas && z >= 0 && z < Linhas ? z * Colunas + x : -1;
     }
 
@@ -138,17 +147,10 @@ public sealed class QuintalSolar
     {
         campo.Visible = ativa;
         alimentador.Visible = true;
-        Clima(false);
     }
 
-    void Clima(bool molhado)
-    {
-        chuva.Emitting = chuva.Visible = molhado;
-        solExterno.LightEnergy = molhado ? .79f : 1.12f;
-        solExterno.LightColor = molhado ? new Color("adcaef") : new Color("ffdaaa");
-        Vista.Environment.FogDensity = molhado ? .018f : .007f;
-        Vista.Environment.BackgroundColor = molhado ? new Color("98aaba") : new Color("89cfea");
-    }
+    // As miniaturas da barra usam os mesmos modelos instalados na grade.
+    public void Expor(Tipo tipo, Node3D pai) => Construir(tipo, pai);
 
     Modelo Construir(Tipo tipo, Node3D pai)
     {
@@ -354,7 +356,6 @@ public sealed class QuintalSolar
     {
         this.grade.Visible = grade;
         alimentador.Visible = !grade;
-        if (chuva.Emitting != fazenda.Chuva) Clima(fazenda.Chuva);
         foreach (var (id, atual) in modelos)
         {
             if (fazenda.Maquinas.Contains(atual.Maquina)) continue;

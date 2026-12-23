@@ -4,7 +4,7 @@ namespace Gearberry;
 
 static class ArteMenu
 {
-    static ImageTexture Vetor(int largura, int altura, string desenho)
+    internal static ImageTexture Vetor(int largura, int altura, string desenho)
     {
         using var imagem = new Image();
         imagem.LoadSvgFromString($"<svg xmlns='http://www.w3.org/2000/svg' width='{largura}' height='{altura}'>{desenho}</svg>");
@@ -31,6 +31,8 @@ static class ArteMenu
         string caminho = nome switch
         {
             "Explorar fazenda" or "Jardim de verão" or "Passear pela casa" or "Jogar demo" => "M12 21v-8Q12 3 22 3Q22 13 12 13Q12 5 2 6Q2 15 12 15M6 21H18",
+            "Outros modos" => "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+            "Comandos" => "M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8",
             "Continuar" => "M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v5l4 2",
             "Retomar" => "M6 3l14 9-14 9z",
             "Ajustes" => "M10 2h4l1 3 2 1 3-.5 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2l-2-2 2-4 3 .5 2-1zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",

@@ -6,7 +6,7 @@ namespace Gearberry;
 public partial class PainelMenu : Control
 {
     readonly TextureRect fundo = Foto("Fundo"), proxima = Foto("Proxima");
-    readonly Texture2D[] fotos = new Texture2D[4];
+    readonly Texture2D[] fotos = new Texture2D[5];
     int indice;
     float tempo;
 
@@ -34,18 +34,19 @@ public partial class PainelMenu : Control
     }
 
     readonly VBoxContainer botoes = new();
+    Comandos? quadro;
     readonly Label aviso = new();
     readonly TextureRect sombra = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize };
-    readonly Label versao = new() { Text = "V0.28   •   DEMO" };
+    readonly Label versao = new() { Text = "V0.29   •   DEMO" };
     readonly Font serifada = new SystemFont { FontNames = ["Georgia", "DejaVu Serif", "Times New Roman"], FontWeight = 700 };
     readonly Font fonte = new SystemFont { FontNames = ["Avenir Next", "Trebuchet MS", "DejaVu Sans"], FontWeight = 600 };
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        string[] vistas = ["entrada", "moinho", "celeiro", "lago"];
+        string[] vistas = ["entrada", "mochis", "moinho", "celeiro", "lago"];
         for (int i = 0; i < vistas.Length; i++)
-            fotos[i] = GD.Load<Texture2D>($"res://Capas/v0.10-{vistas[i]}.png");
+            fotos[i] = GD.Load<Texture2D>($"res://Capas/v0.29-{vistas[i]}.png");
         foreach (var foto in new[] { fundo, proxima })
         {
             AddChild(foto);
@@ -82,6 +83,8 @@ public partial class PainelMenu : Control
             botoes.RemoveChild(filho);
             filho.QueueFree();
         }
+        quadro?.QueueFree();
+        quadro = null;
         fundo.Visible = proxima.Visible = versao.Visible = capa;
         aviso.Text = "";
         sombra.Texture = new GradientTexture2D
@@ -94,6 +97,13 @@ public partial class PainelMenu : Control
                 Colors = [new("0c2827fc"), new("102d2bee"), new(capa ? "102d2b28" : "102d2b80"), new(capa ? "102d2b00" : "102d2b50")]
             }
         };
+    }
+
+    // O quadro ocupa o lado livre, à direita dos botões.
+    public void Quadro()
+    {
+        AddChild(quadro = new(fonte, serifada));
+        quadro.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight, LayoutPresetMode.KeepSize, 24);
     }
 
     public void Avisar(string mensagem) => aviso.Text = mensagem;
@@ -147,7 +157,7 @@ public partial class PainelMenu : Control
         return caixa;
     }
 
-    public void Botao(string texto, Action acao, bool principal = false, bool ativo = true)
+    public void Botao(string texto, Action acao, bool principal = false, bool ativo = true, string nota = "")
     {
         var botao = new Button
         {
@@ -177,6 +187,12 @@ public partial class PainelMenu : Control
         }
         botao.Pressed += acao;
         botoes.AddChild(botao);
+        if (nota != "")
+        {
+            var legenda = new Label { Text = nota, HorizontalAlignment = HorizontalAlignment.Center, CustomMinimumSize = new(0, 34) };
+            Estilo(legenda, 15, "d8e5da");
+            botoes.AddChild(legenda);
+        }
         if (principal) botao.GrabFocus();
     }
 

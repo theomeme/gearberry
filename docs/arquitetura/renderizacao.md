@@ -2,7 +2,7 @@
 
 [System Design](system-design.md) · [ADR 005](../adr/005-casa-no-terreno.md) · [Medições](../desempenho-v0.14.md)
 
-O [projeto](../../game/project.godot) usa Forward+, Metal no macOS, MSAA 2× e área de referência de 1280 × 720. A grade mantém a câmera ortográfica. A pé, uma câmera percorre todo o cenário.
+O [projeto](../../game/project.godot) usa Forward+, Metal no macOS, MSAA 2× e área de referência de 1280 × 720. A construção usa uma câmera em perspectiva vista de cima. A pé, outra câmera percorre todo o cenário.
 
 ## Uma planta em escala comum
 
@@ -18,12 +18,12 @@ flowchart LR
     C <-->|arco| M[Sala dos Mochis]
     C <--> V[Varanda]
     F <-->|caminho lateral| G[Grade de produção]
-    V -. vista .-> G
+    V <-->|saída para o quintal| G
 ```
 
 - [Ambientes](../../game/Lar/Ambientes.cs) posiciona o chalé em (-1,8 m, 0,035 m, -4,65 m). O pequeno desnível do piso evita sobreposição com a grama. A porta está em X = 0 e Z = -0,65 m no mundo. Os vãos das janelas mostram a própria fazenda.
 - [Passeio](../../game/Lar/Passeio.cs) aplica o movimento no plano XZ e consulta os obstáculos do terreno e da planta. A posição local é a posição da câmera menos a origem do chalé. Os olhos ficam a 1,55 m do terreno em pé e 0,78 m ao abaixar. Atravessar preserva altura, orientação, campo de visão e câmera.
-- [PortaDaFazenda](../../game/Lar/PortaDaFazenda.cs) desliza duas folhas por proximidade em ambos os sentidos. A passagem é um vão na colisão da parede. As folhas são visuais. O arco e a varanda usam o mesmo sistema de movimento.
+- [PortaDaFazenda](../../game/Lar/PortaDaFazenda.cs) desliza duas folhas por proximidade em ambos os sentidos. A passagem é um vão na colisão da parede. As folhas são visuais. O arco e a varanda usam o mesmo sistema de movimento. Desde a V0.29, a [planta](../../game/Lar/PlantaBaixa.cs) mantém porta, sala, varanda e quintal no mesmo eixo.
 
 ## Custo e validação
 
@@ -69,7 +69,7 @@ O corredor usa coordenadas locais para girar a colisão junto com o modelo. J pe
 
 ## V0.23 · Tubulações no terreno
 
-O [mapa](../v0.23-ramais.png) projeta XZ, marca a porta e a entrada de água e mostra a curva antes do clique. O jogador continua no lugar enquanto o painel recebe o mouse. [TubosCampo](../../game/Lar/TubosCampo.cs) substitui o tubo elevado por cilindros junto ao terreno. Agrupa malhas por acabamento e atualiza a geometria ao trocar de rede, editar segmentos ou construir estufas. Os pulsos seguem a distância ao poço em quatro grupos alternados. Sinalizam bombeamento na rede inteira, inclusive nas pontas abertas ligadas ao tronco. Não medem a entrega de cada lote. Ver [ADR 014](../adr/014-tubulacoes.md).
+Desde a V0.29 o traçado aparece sobre o próprio terreno, conforme o [ADR 022](../adr/022-vista-aerea.md). O texto abaixo descreve o mapa plano anterior. O [mapa](../v0.23-ramais.png) projeta XZ, marca a porta e a entrada de água e mostra a curva antes do clique. O jogador continua no lugar enquanto o painel recebe o mouse. [TubosCampo](../../game/Lar/TubosCampo.cs) substitui o tubo elevado por cilindros junto ao terreno. Agrupa malhas por acabamento e atualiza a geometria ao trocar de rede, editar segmentos ou construir estufas. Os pulsos seguem a distância ao poço em quatro grupos alternados. Sinalizam bombeamento na rede inteira, inclusive nas pontas abertas ligadas ao tronco. Não medem a entrega de cada lote. Ver [ADR 014](../adr/014-tubulacoes.md).
 
 ## V0.24 · Esteiras e água visível
 
@@ -90,3 +90,25 @@ Os postos usam uma fundação profunda para acompanhar a encosta e giram para o 
 ## V0.28 · Separadores e piso de vidro
 
 O portal do [separador](../v0.28-separador.png) mostra em cima o próprio item escolhido, com o mesmo MultiMesh dos itens em viagem. Na [elevada](../v0.28-cruzamento.png), a correia sobe de 60 cm para 1,40 m no primeiro metro e desce no último. O piso transparente fica a 2,20 m e a escada passa pelos lados da correia. Os apoios ficam entre dois metros inteiros, para não tocar a linha de baixo. A altura da câmera segue a escada, e os corrimãos limitam o passeio ao [vidro](../v0.28-vidro.png). Vidro, estrutura e portais somam três MultiMesh, refeitos apenas quando o traçado muda. Ver [ADR 019](../adr/019-pesquisa.md).
+
+## V0.29 · Horizonte e tempo
+
+A malha de [Campo](../../game/Lar/Campo.cs) cobre a área de passeio. [Paisagem](../../game/Lar/Paisagem.cs) começa por baixo da borda e sobe em anéis facetados até 300 m, seguidos por duas serras. Árvores, casas e estrada se apoiam na malha facetada, e não na função de altura, para não flutuar. Colinas, vegetação, casas e nuvens não projetam sombra. A vegetação usa um MultiMesh por setor de 95 m.
+
+[Clima](../../game/Lar/Clima.cs) é o único lugar que altera céu, neblina, luz e chuva. A neblina depende da distância e deixa as sombras próximas nítidas. A chuva usa 3.200 gotas em volta da câmera e um mapa das áreas cobertas. O [antes e depois](../v0.29-fundo.png) mostra o resultado. Ver [ADR 021](../adr/021-cenario-continuo.md).
+
+## V0.29 · Vista de cima
+
+[VistaAerea](../../game/Lar/VistaAerea.cs) usa um campo de 34° e fica entre 9 e 215 m do ponto observado. Ao abrir, ela sai da posição do jogador. O telhado, a chaminé e os toldos ficam em grupos que somem nessa vista, e a casa mostra os cômodos. A neblina começa depois da distância da câmera. Um único mapa de sombras substitui as quatro divisões, porque tudo está quase à mesma distância.
+
+As [redes](../v0.29-agua.png) são desenhadas em 2D na posição projetada de cada peça, com a altura real do tubo ou da esteira. O shader [Grade](../../game/Lar/Grade.gdshader) marca os metros no chão. Na mina, também escurece os lugares ocupados. Ver [ADR 022](../adr/022-vista-aerea.md).
+
+## V0.29 · Água e luz na casa
+
+O [registro](../v0.29-registro.png) fica na fachada, o cano de vidro corre sob as vigas e a porção em movimento segue o percurso da simulação. A [tigela](../v0.29-tigela.png) e o medidor sobem com o nível. A pose de cada Mochi vem do relógio do bebedouro, por isso a cena continua do mesmo ponto após uma pausa. Ver [ADR 023](../adr/023-agua-na-casa.md).
+
+As luzes locais não têm sombra e atravessam paredes. As três lâmpadas externas se apagam quando o jogador entra em um cômodo e voltam na varanda e no quintal.
+
+## V0.29 · Custo do quadro
+
+O cenário pode ser desenhado com menos pixels e ampliado por FSR. A interface fica sempre na resolução da tela. O [menu](../../game/Lar/Menu.cs) usa a resolução da janela em tamanhos próximos ou menores que 1920 × 1080 e reduz a escala nos maiores. O gramado não projeta sombra, porque a malha inteira seria redesenhada em cada divisão do mapa. As construções e árvores próximas continuam projetando sombra sobre ele. Ver [ADR 024](../adr/024-nitidez.md) e as [medições](performance.md#v029--cenário-vista-aérea-e-água-da-casa).

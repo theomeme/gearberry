@@ -1,83 +1,91 @@
 using Godot;
+using System.Collections.Generic;
 
 namespace Gearberry;
 
+// Camadas de água, coleta e mina desenhadas sobre a fazenda.
 public sealed partial class DemoSolar
 {
-    readonly Panel editorTubos=new();
-    readonly MapaTubos mapaTubos=new() { Name="Mapa",Position=new(20,82), Size=new(1120,440),
-        ClipContents=true, MouseDefaultCursorShape=Control.CursorShape.Cross };
-    readonly Button fecharRede=new();
-    readonly Label tituloRede=new(), legendaRede=new();
-    readonly Label ajudaTubos=new(), estadoTubos=new(), teclasRede=new();
-    const string TeclasRede="R   Inverter curva      Z   Desfazer      Roda   Zoom      Arraste com o botão do meio   Mover mapa      F   Enquadrar      Esc   Fechar";
+    readonly Control editorTubos=new() { Name="Tubulacao",MouseFilter=Control.MouseFilterEnum.Ignore };
+    readonly MapaTubos mapaTubos=new() { Name="Mapa",MouseDefaultCursorShape=Control.CursorShape.Cross };
+    readonly MeshInstance3D malha=Campo.Malha();
+    readonly List<(Camada Rede,Key Tecla,Button Botao,Label Extra)> ferramentas=new();
+    static readonly (Key Tecla,string Atalho,string Nome,string Figura) Tracar=(Key.None,"","Traçar","ligar"), Curva=(Key.R,"R","Curva","curva"),
+        Apagar=(Key.Delete,"Del","Remover","remover"), Desfazer=(Key.Z,"Z","Desfazer","desfazer");
 
     void MontarEditorTubos()
     {
-        Painel(editorTubos,"Tubulacao",1160,652);
-        editorTubos.Hide();
-        Texto(editorTubos,tituloRede,24,12,414,52,28,texto:"Rede de irrigação");
-        Texto(editorTubos,estadoTubos,387,15,584,46,17,Verde,HorizontalAlignment.Right);
-        Botao(editorTubos,fecharRede,"FecharTubos","P    Fechar",995,17,140,42,()=>FecharTubos());
+        camada.AddChild(editorTubos);
         editorTubos.AddChild(mapaTubos);
-        Texto(editorTubos,ajudaTubos,24,532,1116,32,17,Ouro);
-        Texto(editorTubos,legendaRede,24,568,1100,28,15,Claro);
-        Texto(editorTubos,teclasRede,24,601,1112,30,15,Creme);
+        editorTubos.Hide();
+        exterior.AddChild(malha);
+        malha.Hide();
+        mapaTubos.Montar(vista,(ShaderMaterial)malha.MaterialOverride,fonte,progresso,texto=>{ duracaoAviso=0; Dizer(texto); });
     }
 
-    void AbrirTubos(Camada camadaRede)
+    void MontarFerramentas()
+    {
+        void Barra(Camada rede,params (Key Tecla,string Atalho,string Nome,string Figura)[] lista)
+        {
+            var barra=NovaBarra("Ferramentas"+rede,lista.Length,rede);
+            for(int i=0;i<lista.Length;i++)
+            {
+                var (tecla,atalho,nome,figura)=lista[i];
+                var botao=new Button { ToggleMode=true };
+                var extra=Ficha(barra,botao,i,$"{rede}{figura}",atalho,nome,Icones.Figura(figura),()=>mapaTubos.Acionar(tecla));
+                ferramentas.Add((rede,tecla,botao,extra));
+            }
+        }
+        Barra(Camada.Agua,Tracar,Curva,Apagar,Desfazer);
+        Barra(Camada.Coleta,Tracar,Curva,(Key.Q,"Q","Destino","destino"),Apagar,Desfazer);
+        Barra(Camada.Mina,Tracar,Curva,(Key.X,"X","Elevada","elevada"),(Key.C,"C","Separador","separador"),Apagar,Desfazer);
+    }
+
+    void AtualizarFerramentas()
+    {
+        foreach(var (rede,tecla,botao,extra) in ferramentas)
+        {
+            if(rede!=mapaTubos.Camada) continue;
+            var (escolhida,texto,liberada)=mapaTubos.Estado(tecla);
+            extra.Text=texto;
+            extra.AddThemeColorOverride("font_color",new Color(escolhida ? "153b32" : liberada ? Ouro : "a1b7b0"));
+            Destacar(botao,escolhida,liberada);
+        }
+    }
+
+    void AbrirTubos(Camada rede)
     {
         camada.Show();
-        bool esteiras=camadaRede==Camada.Coleta;
-        if(camadaRede==Camada.Mina)
+        string? falta=rede switch
         {
-            if(Fazenda.Industria.Maquinas.Count==0)
-            {
-                Avisar("Construa uma máquina da mina com N antes de traçar esteiras.");
-                return;
-            }
-            fecharRede.Text="L    Fechar";
-            tituloRede.Text="Esteiras da mina";
-            legendaRede.Text="S   Saída       E   Entrada       Verde   Leva a uma entrada       Coral   Sem destino       •       As setas mostram o sentido";
-            MostrarEditor(camadaRede);
-            return;
-        }
-        if(Fazenda.Horta.Etapa<MontagemRural.Aspersores)
-        {
-            Avisar("Monte a bomba no poço com 9 e três toques em E. Depois use P.");
-            return;
-        }
-        if(esteiras && Fazenda.Horta.Etapa!=MontagemRural.Completa)
-        {
-            Avisar("Monte os aspersores e o coletor na estufa principal com 0 e E. Depois use V.");
-            return;
-        }
-        fecharRede.Text=esteiras ? "V    Fechar" : "P    Fechar";
-        tituloRede.Text=esteiras ? "Esteiras de coleta" : "Rede de irrigação";
-        legendaRede.Text=esteiras ?
-            "Verde   Ligado ao celeiro       Coral   Sem rota       Amarelo   Distribuidor ou prévia       •       As setas indicam o caminho até a doca" :
-            "Azul   Ligado ao poço       Coral   Sem ligação       Amarelo   Junção ou prévia       •       Os cruzamentos unem os tubos";
-        MostrarEditor(camadaRede);
-    }
-
-    void MostrarEditor(Camada camadaRede)
-    {
+            Camada.Mina when Fazenda.Industria.Maquinas.Count==0 => "Construa uma máquina da mina com N antes de traçar esteiras.",
+            Camada.Agua when Fazenda.Horta.Etapa<MontagemRural.Aspersores => "Monte a bomba no poço com 9 e três toques em E. Depois use P.",
+            Camada.Coleta when Fazenda.Horta.Etapa!=MontagemRural.Completa => "Monte os aspersores e o coletor na estufa principal com 0 e E. Depois use V.",
+            _ => null
+        };
+        if(falta!=null) { AtualizarInterface(); Avisar(falta); return; }
+        bool daGrade=Editando || voltarAGrade;
+        FecharCamadas();
+        Editando=false;
+        voltarAGrade=daGrade;
         duracaoAviso=0;
-        exterior.PainelAberto=editorTubos.Visible=true;
-        Input.MouseMode=Input.MouseModeEnum.Visible;
-        string Nova(string tecla,string nome,Descoberta d) => $"{tecla}   {nome}{(Fazenda.Pesquisa.Tem(d) ? "" : " (pesquisa)")}      ";
-        teclasRede.Text=camadaRede==Camada.Mina ? Nova("C","Separador",Descoberta.Separador)+Nova("X","Esteira elevada",Descoberta.EsteiraElevada)+
-            "R   Inverter curva      Z   Desfazer      Roda   Zoom      F   Enquadrar      Esc   Fechar" : TeclasRede;
-        mapaTubos.Abrir(Fazenda,fonte,ajudaTubos,estadoTubos,camadaRede,exterior.Passa);
+        Sobrevoar();
+        exterior.PainelAberto=editorTubos.Visible=malha.Visible=true;
+        (string Titulo,string Primeira,string Segunda,string Terceira)=rede switch
+        {
+            Camada.Agua => ("Rede de água","Ligado ao poço","Sem ligação","Junção ou prévia"),
+            Camada.Coleta => ("Esteiras de coleta","Chega ao celeiro","Sem rota","Distribuidor"),
+            _ => ("Esteiras da mina","Leva a uma entrada","Sem destino","Obstáculo no chão")
+        };
+        objetivo.Text=Titulo;
+        string[] nomes=[Primeira,Segunda,Terceira], tons=[rede==Camada.Agua ? "4fc9ee" : "9ee49b","ff8a66",rede==Camada.Mina ? "e0452b" : "ffce77"];
+        for(int i=0;i<3;i++)
+        {
+            legendas[i].Text=nomes[i];
+            amostras[i].AddThemeStyleboxOverride("panel",Caixa(tons[i],"fff3d2",4));
+        }
+        mapaTubos.Abrir(Fazenda,rede,exterior.Passa);
+        Enquadrar();
         AtualizarInterface();
-    }
-
-    public bool FecharTubos()
-    {
-        if(!editorTubos.Visible) return false;
-        exterior.PainelAberto=editorTubos.Visible=false;
-        Input.MouseMode=Input.MouseModeEnum.Captured;
-        AtualizarInterface();
-        return true;
     }
 }

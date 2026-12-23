@@ -29,7 +29,8 @@ sealed class TubosCampo
         agua=Grupo("Agua","l58efff",true);
     }
 
-    static Vector3 Ponto(Junta p) => new(p.X,Campo.Altura(p.X,p.Z)+.14f,p.Z);
+    internal const float Altura=.14f;
+    static Vector3 Ponto(Junta p) => new(p.X,Campo.Altura(p.X,p.Z)+Altura,p.Z);
     static Transform3D Bola(Vector3 p,float tamanho) => new(Basis.FromScale(Vector3.One*tamanho),p);
     static Transform3D Tubo(Vector3 a,Vector3 b) =>
         new(new Basis(new Quaternion(Vector3.Up,(b-a).Normalized())) *
@@ -83,6 +84,11 @@ sealed class TubosCampo
             (ligado ? ativos : soltos).Add(Tubo(Ponto(j),fim));
             (ligado ? unioes : registros).Add(Bola(fim,.31f));
         }
+        // O registro da casa fica na fachada, à frente do último tubo.
+        bool casa=Bebedouro.Ligado(f);
+        var registro=new Vector3(Tubulacao.Casa.X,Altura+.03f,-.42f);
+        (casa ? ativos : soltos).Add(Tubo(Ponto(Tubulacao.Casa),registro));
+        (casa ? unioes : registros).Add(Bola(registro,.31f));
         Aplicar(ligados,ativos);
         Aplicar(secos,soltos);
         Aplicar(juntas,unioes);
@@ -96,8 +102,8 @@ sealed class TubosCampo
     public bool Atualizar(Fazenda f)
     {
         if(anterior!=f.Tubos || revisao!=f.Tubos.Revisao || total!=f.Linha.Total) Montar(f);
-        bool bombear=false;
-        if(f.Horta.BombaLigada && !f.Chuva)
+        bool bombear=f.Bebedouro.Enchendo(f,f.Chuva);
+        if(!bombear && f.Horta.BombaLigada && !f.Chuva)
             for(int i=0;i<total;i++)
             {
                 var h=i==0 ? f.Horta : f.Linha.Modulos[i-1];

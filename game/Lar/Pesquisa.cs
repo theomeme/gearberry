@@ -12,7 +12,7 @@ public sealed record ProjetoPesquisa(string Nome, int Inspiracao, int Componente
 // As ideias vêm dos cuidados com os Mochis e a mina fornece as peças.
 public sealed class Pesquisa
 {
-    public const int PorRacao = 2, PorBrinquedo = 3, PorMecanico = 9, BrotosPorComponente = 12, TetoAntigo = 60;
+    public const int PorRacao = 2, PorBrinquedo = 3, PorMecanico = 9, PorRodada = 1, BrotosPorComponente = 12, TetoAntigo = 60;
 
     static readonly ProjetoPesquisa[] projetos =
     [
