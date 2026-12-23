@@ -951,3 +951,88 @@ foreach(int fps in new[]{5,15,60,144})
     Verificar(f.Valida && f.Horta.Enviados==f.Celeiro.Estoque+f.Celeiro.ParaCozinha+f.Celeiro.ParaOficina+f.Linha.EmTransito.Count,"Saldo após migração");
 }
 Console.WriteLine("V0.25 · velocidade por metro, junção, fila, retomada e migração OK");
+
+foreach(int fps in new[]{5,15,60,144})
+{
+    void Passar(Fazenda f,int segundos) { for(int i=0;i<segundos*fps;i++) f.Avancar(1.0/fps); }
+    void Saldo(Fazenda f,Insumo tipo,int n) => Verificar(f.Bolsa.Quantidade(tipo)==n,$"{tipo} {f.Bolsa.Quantidade(tipo)}, esperado {n} a {fps}");
+    var f=Plantar();
+    Verificar(f.Bolsa.Acionar(Extrator.Perfuratriz)!=null,"Mina sem bancada");
+    Equipar(f);
+    var b=f.Bolsa;
+    b.Itens[Insumo.Tabua]=14;
+    b.Itens[Insumo.Pedra]=14;
+    Verificar(b.Acionar(Extrator.Montadora)!=null && b.Quantidade(Insumo.Tabua)==14,"Montadora sem ferro debitou tábuas");
+    Aplicar(b.Acionar(Extrator.Perfuratriz));
+    Aplicar(b.Acionar(Extrator.Draga));
+    Aplicar(b.Acionar(Extrator.Forno));
+    Saldo(f,Insumo.Tabua,4);
+    Saldo(f,Insumo.Pedra,0);
+    Verificar(b.Falta(Extrator.Forno)==Insumo.Minerio,"Forno sem insumo");
+
+    // O forno só começa quando a primeira carga de minério chega.
+    Passar(f,36);
+    Saldo(f,Insumo.Ferro,4);
+    Saldo(f,Insumo.Minerio,2);
+    Saldo(f,Insumo.Areia,6);
+    Aplicar(b.Acionar(Extrator.Montadora));
+    Saldo(f,Insumo.Ferro,0);
+    b.AlternarForno();
+    Passar(f,6);
+    f=Reabrir(f);
+    b=f.Bolsa;
+    Verificar(b.FundirVidro && b.Forno.Progresso>0 && b.Montadora.Ligada,"Receita ou ciclo perdido ao salvar");
+    Passar(f,6);
+    Saldo(f,Insumo.Vidro,2);
+    Saldo(f,Insumo.Ferro,0);
+    Verificar(b.Montadora.Progresso==0 && b.Falta(Extrator.Montadora)==Insumo.Ferro,"Montadora andou sem ferro");
+    b.AlternarForno();
+    Passar(f,24);
+    Verificar(b.Quantidade(Insumo.Componente)==1 && b.Quantidade(Insumo.Vidro)==1,"Componente");
+
+    // As duas melhorias disputam os mesmos componentes.
+    b.Itens[Insumo.Componente]=3;
+    b.Itens[Insumo.Ferro]=4;
+    b.Itens[Insumo.Vidro]=4;
+    var alternativa=Reabrir(f);
+    Aplicar(alternativa.AcelerarCeleiro());
+    Verificar(alternativa.Celeiro.Intervalo==2 && alternativa.Bolsa.Motorizar()!=null && alternativa.Bolsa.Quantidade(Insumo.Vidro)==4,"Débito parcial na melhoria");
+    Verificar(alternativa.AcelerarCeleiro()!=null && Reabrir(alternativa).Celeiro.Rapido,"Melhoria perdida ou repetida");
+    Aplicar(b.Motorizar());
+    Verificar(f.AcelerarCeleiro()!=null && !f.Celeiro.Rapido,"Saída rápida sem componentes");
+    f=Reabrir(f);
+    int antes=f.Bolsa.Quantidade(Insumo.Areia);
+    Passar(f,12);
+    Saldo(f,Insumo.Areia,antes+4);
+
+    // Uma partida da V0.25 não conhece a mina.
+    var antigo=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(Plantar()))!.AsObject();
+    foreach(var campo in new[]{"Perfuratriz","Draga","Forno","Montadora","FundirVidro","Motores"}) Verificar(antigo["Bolsa"]!.AsObject().Remove(campo),"Campo ausente "+campo);
+    antigo["Celeiro"]!.AsObject().Remove("Rapido");
+    var migrada=JsonSerializer.Deserialize<Fazenda>(antigo.ToJsonString())!;
+    Verificar(migrada.Valida && !migrada.Bolsa.Forno.Instalada && migrada.Celeiro.Intervalo==4,"Migração da V0.25");
+}
+{
+    // A vazão do celeiro para a cozinha dobra, inclusive com uma caixa no meio do caminho.
+    int Entregues(bool rapido)
+    {
+        var f=Plantar();
+        f.Horta.AlternarDestino();
+        Instalar(f,Tipo.Painel,10);
+        Aplicar(f.Ligar(Instalar(f,Tipo.Bomba,11),1));
+        f.Avancar(170);
+        foreach(int casa in new[]{12,13,14}) Aplicar(f.Ligar(Instalar(f,Tipo.Cozinha,casa),1));
+        f.Avancar(2);
+        double espera=f.Celeiro.Espera;
+        if(rapido)
+        {
+            f.Celeiro.Acelerar();
+            Verificar(espera>0 && f.Celeiro.Espera==espera/2 && f.Valida,"Caixa em viagem na melhoria");
+        }
+        f.Avancar(20);
+        return f.Celeiro.ParaCozinha;
+    }
+    int vazaoAntes=Entregues(false), vazaoDepois=Entregues(true);
+    Verificar(vazaoAntes==5 && vazaoDepois>=10,$"Vazão {vazaoAntes} e {vazaoDepois}");
+}
+Console.WriteLine("V0.26 · extração, forno, componentes, melhorias e migração OK");

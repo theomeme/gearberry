@@ -10,9 +10,21 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.26 · Mineração
+
+Execute `./Jogar.command` e escolha **Explorar fazenda**. Colete madeira e pedra, monte a bancada com **H** e **E** e, se quiser produzir sem coletar, instale a serraria e a pedreira conforme o guia da V0.20.
+
+1. Pressione **M** para a extração e **M** de novo para o [pátio da mina](docs/v0.26-patio.png). Olhe para uma fundação e use **E** para construir. A bancada também constrói, em **Mineração**.
+2. Instale a perfuratriz, a draga e o forno. Juntos custam 10 tábuas e 14 pedras.
+3. Olhe para o [forno](docs/v0.26-forno.png) e use **Q** para alternar entre ferro e vidro. Ele faz um de cada vez.
+4. Com quatro ferros e quatro tábuas, construa a montadora. Dois ferros e um vidro rendem um componente. A placa avisa quando [falta um insumo](docs/v0.26-motores.png).
+5. Na bancada, escolha a [melhoria](docs/v0.26-melhorias.png). A saída rápida envia um broto do celeiro a cada dois segundos. Os motores dobram o ritmo da extração e da mina.
+
+Cada lote leva 12 segundos. Sem insumos, a máquina espera e conserva o ciclo. Partidas anteriores continuam e recebem o pátio vazio.
+
 ## V0.25 · Esteiras em movimento
 
-Execute `./Jogar.command` e escolha **Explorar fazenda**. Monte o poço, a estufa e a esteira conforme o guia da V0.24 abaixo e escolha **Celeiro** como destino.
+Execute `./Jogar.command --versao V0.25` e escolha **Explorar fazenda**. Monte o poço, a estufa e a esteira conforme o guia da V0.24 abaixo e escolha **Celeiro** como destino.
 
 1. Use **1** para ver as [caixas andando](docs/v0.25-transporte.png). As setas da faixa e as barras dos distribuidores acompanham a pausa com **Espaço** e o ritmo de **R**.
 2. Deixe o celeiro chegar a 12/12, sem cozinha nem oficina na grade. A [fila](docs/v0.25-fila.png) cresce a partir da doca. O HUD e a [placa ao lado do celeiro](docs/v0.25-doca.png) mostram quantas caixas aguardam.

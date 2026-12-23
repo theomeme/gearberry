@@ -21,6 +21,13 @@ public sealed partial class DemoSolar
         var h = Fazenda.Horta;
         if (tecla == Key.Q)
         {
+            if (exterior.ExtratorProximo == Extrator.Forno)
+            {
+                TrocarReceita();
+                sons.Clicar();
+                AtualizarInterface();
+                return;
+            }
             if (!exterior.NaEstufa && exterior.Modulo<0 && !exterior.NoCeleiro) Avisar("Para mudar o destino, vá à estufa (0) ou ao celeiro (3).");
             else if (h.Etapa != MontagemRural.Completa) Avisar("Termine a montagem do poço (9) e da estufa (0) antes de escolher o destino.");
             else

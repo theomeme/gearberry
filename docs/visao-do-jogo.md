@@ -373,3 +373,7 @@ O jogador escolhe o trajeto entre cada coletor e o celeiro. Cruzamentos criam di
 ## V0.25 · Ler a produção nas esteiras
 
 As caixas andam a 4 m/s e ocupam um metro cada. Com o celeiro cheio, a fila cresce da doca em direção às estufas. A hipótese é que o jogador perceba o gargalo caminhando pela fazenda e decida entre abrir consumo, pausar estufas ou vender excedentes. Falta observar isso com jogadores. Ver [ADR 016](adr/016-fila-fisica.md).
+
+## V0.26 · Escolher o que o forno produz
+
+A mina transforma minério e areia em componentes. Um único forno alterna entre ferro e vidro, e os componentes pagam uma saída mais rápida do celeiro ou motores para as máquinas. A hipótese é que o jogador escolha conforme o gargalo que vê na fazenda, seja a fila de brotos ou a falta de materiais. Falta observar isso com jogadores e avaliar o ritmo de 12 segundos por lote. Ver [ADR 017](adr/017-mineracao.md).

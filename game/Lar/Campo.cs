@@ -25,7 +25,8 @@ static class Campo
         float faixa = Max(Abs(z - 5.12f) * 2.15f, Abs(x + 5.4f) - 11);
         float estufa = Max(Abs(x - HortaSolar.Estufa.X), Max(z - 8.4f, HortaSolar.Estufa.Z - z));
         float poco = Max(Abs(z - 3.5f), Max(-x, x - 6));
-        return Min(Min(faixa, Min(estufa, poco)), Min(Min(fundos, acesso), Min(entrada, Min(ramal, predios))));
+        float mina = Max(Abs(x + 11.6f) - 2.5f, Abs(z - 12.1f) - 2.9f);
+        return Min(mina, Min(Min(faixa, Min(estufa, poco)), Min(Min(fundos, acesso), Min(entrada, Min(ramal, predios)))));
     }
 
     public static MeshInstance3D Chao()

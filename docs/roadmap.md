@@ -19,15 +19,16 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.23 | Entregue | Traçar curvas e ramais, ver a água no terreno, cortar e desfazer ligações e identificar estufas isoladas. |
 | V0.24 | Entregue | Ligar estufas ao celeiro com esteiras e distribuidores, recuperar caixas após um corte e conferir o tanque de cada estufa. |
 | V0.25 | Entregue | Ver as caixas andarem em esteiras animadas, a fila se formar com o celeiro cheio e a retomada ao abrir uma vaga. |
+| V0.26 | Entregue | Extrair minério e areia, alternar o forno entre ferro e vidro, montar componentes e escolher uma melhoria. |
 
 ## Próximos experimentos
 
-Com água e coleta editáveis e a fila visível, a próxima hipótese é a mineração modular.
+A mina da V0.26 usa postos fixos com entrega direta. A próxima hipótese é dar ao jogador o controle do lugar e das ligações entre as máquinas.
 
 | Versão | Foco | Pergunta para o teste |
 | --- | --- | --- |
-| V0.26 | Mineração e indústria modular | Ferro, fundição, vidro e componentes criam novas escolhas de produção? |
-| V0.27 | Pesquisa e árvore tecnológica | Que escolhas de desbloqueio mudam a estratégia de expansão? |
+| V0.27 | Indústria modular | Posicionar e ligar várias máquinas por esteiras torna a produção mais interessante que ampliar postos fixos? |
+| V0.28 | Pesquisa e árvore tecnológica | Que escolhas de desbloqueio mudam a estratégia de expansão? |
 
 ## Ideias sem versão definida
 

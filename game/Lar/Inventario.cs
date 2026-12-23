@@ -4,12 +4,12 @@ using System.Text.Json.Serialization;
 
 namespace Gearberry;
 
-public enum Insumo { Madeira, Pedra, Tabua }
+public enum Insumo { Madeira, Pedra, Tabua, Minerio, Areia, Ferro, Vidro, Componente }
 public readonly record struct Parcela(Insumo Tipo, int Quantidade);
 public sealed record Receita(Parcela[] Entradas, Parcela[] Saidas);
 
-public sealed record ProjetoExtrator(Receita Instalacao, Parcela Lote);
-public enum Extrator { Serraria, Pedreira }
+public sealed record ProjetoExtrator(Receita Instalacao, Receita Lote);
+public enum Extrator { Serraria, Pedreira, Perfuratriz, Draga, Forno, Montadora }
 
 public sealed class Producao
 {
@@ -42,10 +42,68 @@ public sealed class Inventario
 {
     [JsonInclude] public Producao Serraria { get; private set; } = new();
     [JsonInclude] public Producao Pedreira { get; private set; } = new();
-    public Producao Maquina(Extrator tipo) => tipo == Extrator.Serraria ? Serraria : Pedreira;
-    static readonly ProjetoExtrator Serra = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,1)], []), new(Insumo.Tabua,4));
-    static readonly ProjetoExtrator Mina = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,2)], []), new(Insumo.Pedra,3));
-    public static ProjetoExtrator Projeto(Extrator tipo) => tipo == Extrator.Serraria ? Serra : Mina;
+    [JsonInclude] public Producao Perfuratriz { get; private set; } = new();
+    [JsonInclude] public Producao Draga { get; private set; } = new();
+    [JsonInclude] public Producao Forno { get; private set; } = new();
+    [JsonInclude] public Producao Montadora { get; private set; } = new();
+    // O único forno atende uma receita por vez. Essa é a escolha central da mina.
+    [JsonInclude] public bool FundirVidro { get; private set; }
+    [JsonInclude] public bool Motores { get; private set; }
+    public int Ritmo => Motores ? 2 : 1;
+
+    // Quem extrai vem antes de quem consome.
+    public static readonly Extrator[] Maquinas = Enum.GetValues<Extrator>();
+    public Producao Maquina(Extrator tipo) => tipo switch
+    {
+        Extrator.Serraria => Serraria,
+        Extrator.Pedreira => Pedreira,
+        Extrator.Perfuratriz => Perfuratriz,
+        Extrator.Draga => Draga,
+        Extrator.Forno => Forno,
+        _ => Montadora
+    };
+    static readonly ProjetoExtrator Serra = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,1)], []), new([], [new(Insumo.Tabua,4)]));
+    static readonly ProjetoExtrator Mina = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,2)], []), new([], [new(Insumo.Pedra,3)]));
+    static readonly ProjetoExtrator Broca = new(new([new(Insumo.Tabua,4),new(Insumo.Pedra,4)], []), new([], [new(Insumo.Minerio,2)]));
+    static readonly ProjetoExtrator Areal = new(new([new(Insumo.Tabua,4),new(Insumo.Pedra,2)], []), new([], [new(Insumo.Areia,2)]));
+    static readonly ProjetoExtrator Fornalha = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,8)], []),
+        new([new(Insumo.Minerio,2)], [new(Insumo.Ferro,2)]));
+    static readonly ProjetoExtrator Bancadao = new(new([new(Insumo.Tabua,4),new(Insumo.Ferro,4)], []),
+        new([new(Insumo.Ferro,2),new(Insumo.Vidro,1)], [new(Insumo.Componente,1)]));
+    static readonly Receita Vidraria = new([new(Insumo.Areia,2)], [new(Insumo.Vidro,2)]);
+    public static readonly Receita MelhoriaMotores = new([new(Insumo.Componente,3),new(Insumo.Vidro,4)], []);
+    public static readonly Receita MelhoriaSaida = new([new(Insumo.Componente,3),new(Insumo.Ferro,4)], []);
+
+    public static ProjetoExtrator Projeto(Extrator tipo) => tipo switch
+    {
+        Extrator.Serraria => Serra,
+        Extrator.Pedreira => Mina,
+        Extrator.Perfuratriz => Broca,
+        Extrator.Draga => Areal,
+        Extrator.Forno => Fornalha,
+        _ => Bancadao
+    };
+    public Receita Lote(Extrator tipo) => tipo == Extrator.Forno && FundirVidro ? Vidraria : Projeto(tipo).Lote;
+
+    public Insumo? Falta(Extrator tipo)
+    {
+        foreach (var item in Lote(tipo).Entradas)
+            if (Quantidade(item.Tipo) < item.Quantidade) return item.Tipo;
+        return null;
+    }
+
+    // Trocar a receita conserva o calor, ou seja, o progresso do ciclo.
+    internal void AlternarForno() => FundirVidro = !FundirVidro;
+
+    internal string? Motorizar()
+    {
+        if (Motores) return "Os motores já estão instalados.";
+        var erro = Construida ? Aplicar(MelhoriaMotores,1) : "Construa a bancada primeiro.";
+        if (erro == null) Motores = true;
+        return erro;
+    }
+
+    internal string? PagarSaida() => Construida ? Aplicar(MelhoriaSaida,1) : "Construa a bancada primeiro.";
 
     public bool PodeInstalar(Extrator tipo) => Construida && !Maquina(tipo).Instalada && Lotes(Projeto(tipo).Instalacao)>0;
 
@@ -62,19 +120,16 @@ public sealed class Inventario
         return null;
     }
 
-    // Um passo fixo da fazenda. Reserva cheia conserva o progresso do ciclo.
+    // Um passo fixo da fazenda. Falta de insumo ou reserva cheia conserva o progresso.
+    // Os insumos só saem do saldo quando o lote termina, junto com a entrega.
     internal void Avancar(double passo)
     {
-        Produzir(Serraria,Serra.Lote,passo);
-        Produzir(Pedreira,Mina.Lote,passo);
-    }
-
-    void Produzir(Producao maquina, Parcela lote, double passo)
-    {
-        if (!maquina.Ligada) return;
-        int atual = Quantidade(lote.Tipo);
-        if (atual > int.MaxValue-lote.Quantidade) return;
-        if (maquina.ConcluirCiclo(passo)) Itens[lote.Tipo] = atual+lote.Quantidade;
+        foreach (var tipo in Maquinas)
+        {
+            var maquina = Maquina(tipo);
+            var lote = Lote(tipo);
+            if (maquina.Ligada && Lotes(lote) > 0 && maquina.ConcluirCiclo(passo*Ritmo)) Aplicar(lote,1);
+        }
     }
 
     public const int Reposicao = 30;
@@ -91,7 +146,9 @@ public sealed class Inventario
 
     internal bool Valido(double tempo)
     {
-        if (Serraria?.Valida(Construida) != true || Pedreira?.Valida(Construida) != true) return false;
+        foreach (var tipo in Maquinas)
+            if (Maquina(tipo)?.Valida(Construida) != true) return false;
+        if (Motores && !Construida) return false;
         if (Itens == null || Retorno == null) return false;
         foreach (var (tipo,n) in Itens)
             if (!Enum.IsDefined(tipo) || n < 0) return false;

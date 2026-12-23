@@ -178,7 +178,7 @@ public sealed class Esteiras
             for(int i=0;i<2;i++)
                 rotores.SetInstanceTransform(2*j+i,new(new Basis(Vector3.Up,(float)(t%2)*Pi+i*Pi/2),centros[j]));
         var b=fazenda.Celeiro;
-        float saida=(float)(b.Espera+(b.Automatico && b.Alvo!=0 ? fazenda.Fracao : 0));
+        float saida=(float)((b.Espera+(b.Automatico && b.Alvo!=0 ? fazenda.Fracao : 0))*4/b.Intervalo);
         movimentoSaida.SetShaderParameter("deslocamento",saida);
         rotorSaida.Rotation=new(0,saida*Pi,0);
     }
@@ -254,7 +254,7 @@ public sealed class Esteiras
         placa.Text=!b.Automatico ? "PAUSA   ·   Celeiro" : alvo!=null ? $"→  {alvo.Tipo} #{alvo.Id}" :
             bloqueio ? "SEM VAGA   ·   T  Torre" : "DISTRIBUIDOR";
         if (alvo==null) return;
-        float u=(float)((b.Espera+(b.Automatico ? fazenda.Fracao : 0))/Celeiro.Intervalo);
+        float u=(float)((b.Espera+(b.Automatico ? fazenda.Fracao : 0))/b.Intervalo);
         var fim=QuintalSolar.Pos(alvo.Celula) with { Y=Altura };
         var curva=Ramal(alvo);
         // A saída mantém a cadência da torre, com velocidade uniforme ao longo das curvas.

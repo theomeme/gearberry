@@ -176,9 +176,11 @@ public sealed partial class DemoSolar
         if (!Editando && tecla == Key.N) { Planejar(); return true; }
         if (!Editando && tecla == Key.M)
         {
+            bool naMina=mochila.Visible && paginaMina.Visible;
             if (mochila.Visible) AbrirBolsa(false);
             if (torre.Visible) ExibirTorre(false);
-            VisitarLinha(15);
+            // M alterna entre a clareira e a mina.
+            VisitarLinha(naMina || exterior.VistaExtracao ? 16 : 15);
             return true;
         }
         if (mochila.Visible && tecla != Key.Escape)
@@ -302,7 +304,7 @@ public sealed partial class DemoSolar
         horta.Atualizar(Fazenda, Editando, exterior.Modulo);
         mundo.Atualizar(Fazenda, Editando, hover, id, acao == Acao.Ligar ? id : -1,
             acao == Acao.Mover ? selecionada?.Tipo : compra);
-        var zona=(exterior.Foco,exterior.Modulo,exterior.AlvoColeta?.Id,exterior.ExtratorProximo,exterior.Dentro,exterior.VistaExtracao);
+        var zona=(exterior.Foco,exterior.Modulo,exterior.AlvoColeta?.Id,exterior.ExtratorProximo,exterior.Dentro,exterior.VistaExtracao || exterior.VistaMina);
         if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0 || zona != zonaAnterior)
             AtualizarInterface();
         zonaAnterior = zona;

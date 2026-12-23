@@ -54,7 +54,7 @@ public partial class Passeio
             Candidato(Alvo.Distribuidor,new(11.42f,-11.1f),3.65f,1.26f);
         Candidato(Alvo.Bancada,LocalBancada,2.26f,1.02f);
         foreach(var posto in postos)
-            Candidato(Alvo.Extrator,posto.Centro,2.26f,1.15f,(int)posto.Tipo);
+            Candidato(Alvo.Extrator,posto.Centro,2.6f,1.15f+Campo.Altura(posto.Centro.X,posto.Centro.Y),(int)posto.Tipo);
         for(int i=0;i<fontes.Count;i++)
             Candidato(Alvo.Fonte,fontes[i].Centro,2.26f,fontes[i].Tipo==Insumo.Pedra ? 1.04f : 1.36f,i);
         for(int i=0;i<fazenda.Linha.Modulos.Count;i++)

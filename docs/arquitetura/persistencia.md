@@ -76,3 +76,7 @@ Sem Local, a função Terreno.Legado calcula posições pelo índice com oito m�
 ## V0.25 · Posição das caixas
 
 `Carga.Posicao` guarda X e Z da junta ocupada e `Carga.Parada` indica fila. A validação recusa duas caixas na mesma junta, posições fora do terreno, mais de 64 caixas e uma espera maior que o tempo desde o embarque. A regra de seis segundos da V0.24 deixou de valer. Uma partida sem `Posicao` converte a fração já percorrida em metros da rota atual e recua a caixa até uma junta livre em caso de disputa. Sem rota, a caixa volta à saída da estufa quando a ligação for refeita. Ver [ADR 016](../adr/016-fila-fisica.md).
+
+## V0.26 · Mina e melhorias
+
+`Fazenda.Bolsa` ganha `Perfuratriz`, `Draga`, `Forno` e `Montadora` no formato das máquinas da V0.20, além de `FundirVidro` e `Motores`. `Itens` aceita `Minerio`, `Areia`, `Ferro`, `Vidro` e `Componente`. `Celeiro.Rapido` reduz o intervalo de saída. Campos ausentes começam desligados e sem estoque. Ao instalar a saída rápida, a espera da caixa em viagem é dividida por dois para manter a posição. Os números das duas árvores removidas não são reutilizados. Ver [ADR 017](../adr/017-mineracao.md).

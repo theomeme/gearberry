@@ -105,6 +105,6 @@ public sealed partial class DemoSolar
             f.ProximaEntrega() is { } alvo ? $"Destino   ·   {alvo.Tipo} #{alvo.Id}" : "Sem destino livre na grade";
         string motivo=f.Central.FaltamRacoes() ? "Meta de rações ativa" :
             f.Central.Preferencia==Prioridade.Alternar && l.Modo!=Divisao.Inteligente ? "50/50   ·   Selecione um destino para priorizá-lo" : "Prioridade da torre";
-        diagnostico.Text=$"{motivo}    •    {estado}\nColeta a 4 m/s    •    Uma saída a cada 4 s    •    V no passeio para editar esteiras";
+        diagnostico.Text=$"{motivo}    •    {estado}\nColeta a 4 m/s    •    Uma saída a cada {b.Intervalo} s    •    V no passeio para editar esteiras";
     }
 }

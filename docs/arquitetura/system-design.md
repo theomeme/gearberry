@@ -1,6 +1,6 @@
 # System Design do Gearberry
 
-**Referência jogável · V0.25** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
+**Referência jogável · V0.26** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
 
 A pergunta central é se o jogador consegue construir uma rede, caminhar até o abrigo e reconhecer o efeito da produção nos Mochis. A arquitetura mantém uma única fazenda por partida ativa. Uma câmera acompanha o passeio da entrada aos Mochis enquanto a produção continua. O jogo é local e para um jogador.
 
@@ -16,9 +16,10 @@ flowchart LR
     D -->|alvo e estado| HUD[HUD de passeio]
     HUD -->|ação disponível| U
     F -->|coleta e receitas| N[Inventário]
-    N -->|ciclos independentes| EX[Serraria e pedreira]
+    N -->|ciclos e receitas| EX[Extração, forno e montadora]
     EX -->|lotes| N
     N -->|materiais disponíveis| D
+    N -->|componentes pagam a saída rápida| B
     F -->|passos de tempo| L[Logistica]
     D -->|P ou V| MP[Editor de redes]
     MP -->|curvas e distribuidores| EC[RedeEsteiras]
@@ -52,13 +53,14 @@ As setas indicam responsabilidade e circulação dos dados. Por exemplo, quem pa
 
 ## Direção de construção
 
-Na V0.22 a posição de cada nova estufa é independente da ordem de produção. A prévia e a confirmação usam as mesmas verificações de espaço. Na V0.23 o jogador traça os tubos até as entradas orientadas das estufas. Na V0.24 o editor também define os trajetos até o celeiro. Cada estufa mostra a própria reserva lateral. Na V0.25 as caixas ocupam espaço na esteira e formam fila quando o celeiro enche. Consulte o [roadmap](../roadmap.md).
+Na V0.22 a posição de cada nova estufa é independente da ordem de produção. A prévia e a confirmação usam as mesmas verificações de espaço. Na V0.23 o jogador traça os tubos até as entradas orientadas das estufas. Na V0.24 o editor também define os trajetos até o celeiro. Cada estufa mostra a própria reserva lateral. Na V0.25 as caixas ocupam espaço na esteira e formam fila quando o celeiro enche. Na V0.26 a mina produz componentes para acelerar o celeiro ou as máquinas. Consulte o [roadmap](../roadmap.md).
 
 ## Onde começar uma mudança
 
 | Pergunta | Guia | Decisão |
 | --- | --- | --- |
 | Onde termina a cena e começa a regra de jogo? | [Componentes e bibliotecas](componentes.md) | [001 · Godot e C#](../adr/001-godot-csharp.md) |
+| Como a mina produz e o que ela melhora? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [017 · Mineração](../adr/017-mineracao.md) |
 | Como a fila se forma e anda? | [Fluxo](fluxo-de-dados.md) e [renderização](renderizacao.md) | [016 · Fila física](../adr/016-fila-fisica.md) |
 | Como rotear caixas e recuperar cargas? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [015 · Esteiras](../adr/015-esteiras.md) |
 | Como ligar várias estufas ao poço? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [014 · Tubulações](../adr/014-tubulacoes.md) |

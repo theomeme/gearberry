@@ -255,3 +255,26 @@ Em uma execução gráfica, o Godot registrou referências C# pendentes ao sair 
 **Inspeção visual** — Conferir [transporte](../v0.25-transporte.png), [fila](../v0.25-fila.png) e [placa na doca](../v0.25-doca.png). A primeira captura mostrou a placa coberta pela esteira, e ela passou para o lado. Faltam medir FPS com 64 caixas visíveis e observar se jogadores reconhecem o gargalo sem abrir painéis.
 
 A cópia arquivada passou com `./Jogar.command --versao V0.25 --headless --quit-after 6000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb25zip esteiras`. Os onze diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.
+
+## V0.26 · Mina e melhorias
+
+**Referência e critério** — Partir da V0.25, produzir ferro e vidro no mesmo forno, gastar componentes em uma melhoria e preservar tudo ao salvar. Regressões e tempo de quadro devem permanecer próximos aos da referência.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. Para capturar imagens, omitir `--headless` e usar uma pasta de saída própria.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 6000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear26 mina
+```
+
+**Testes automatizados** — Em 5, 15, 60 e 144 passos por segundo, passaram custos, falta de insumos sem débito, troca de receita, gravação no meio do ciclo, disputa pelos componentes, ritmo em dobro e migração de uma partida sem os campos novos. Em 20 segundos com três cozinhas, a saída do celeiro passou de 5 para pelo menos 10 brotos. O roteiro `mina` percorre painel, pátio, forno e melhorias. Ele reescreve o estoque da gravação para chegar às decisões, portanto não mede o tempo de uma partida real.
+
+**Regressão** — Sem janela passaram os 23 roteiros, com `campanha`, `menus` e `interiores` a 10 FPS, `mochis` a 14 e os demais a 20.
+
+**Encerramento** — A primeira versão da mina abortava após o fim do roteiro `extracao`, com erro de mutex, em 12 de 24 execuções. A V0.25 não falhou em 16. Sem a mina também não houve falha. Com o descarte explícito dos materiais ao sair da cena, foram 24 execuções sem falha.
+
+**Medição gráfica** — Cenário `escala` a 1280 × 720, Metal Forward+, duas execuções alternadas. Com 200 estufas, a V0.25 levou 14,52 e 14,53 ms por quadro e a V0.26 levou 14,47 e 14,49 ms, com 187 chamadas nas duas. A câmera desse cenário olha para as estufas. Falta medir o pátio em produção.
+
+**Inspeção visual** — Conferir [pátio vazio](../v0.26-patio.png), [mina](../v0.26-mina.png), [forno](../v0.26-forno.png) e [melhorias](../v0.26-melhorias.png). Falta observar jogadores e o tempo até o primeiro componente em uma partida nova.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.26 --headless --quit-after 6000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb26zip mina`. Os doze diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.

@@ -208,3 +208,23 @@ flowchart TD
 ```
 
 A fila é processada da doca para as estufas. Quando uma vaga abre, todas as caixas encostadas avançam no mesmo passo. O [ADR 016](../adr/016-fila-fisica.md) substitui a reserva descrita na V0.24.
+
+## V0.26 · Do minério à melhoria
+
+```mermaid
+flowchart LR
+    P[Perfuratriz] -->|2 minérios| F{Receita do forno}
+    D[Draga] -->|2 areias| F
+    F -->|Ferro| Fe[2 ferros]
+    F -->|Vidro| V[2 vidros]
+    Fe -->|2 ferros| M[Montadora]
+    V -->|1 vidro| M
+    M --> C[1 componente]
+    C -->|3, mais 4 ferros| S[Saída rápida do celeiro]
+    C -->|3, mais 4 vidros| R[Motores reforçados]
+    R -->|ritmo em dobro| P
+    R --> D
+    S -->|1 broto a cada 2 s| G[Cozinha e oficina]
+```
+
+Cada seta entre máquinas passa pelo inventário. As extratoras são processadas antes do forno e da montadora no mesmo passo. Um lote só debita os insumos ao terminar. O [ADR 017](../adr/017-mineracao.md) registra custos e alternativas.

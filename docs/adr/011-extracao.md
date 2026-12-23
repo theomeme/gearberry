@@ -1,6 +1,6 @@
 # ADR 011 · Extração automática na clareira
 
-**Status** — Aceito na V0.20. Complementa o [ADR 010](010-materiais.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.20. Complementa o [ADR 010](010-materiais.md). Estendido pelo [ADR 017](017-mineracao.md) na V0.26, que acrescenta quatro máquinas e receitas com insumos. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

@@ -204,6 +204,7 @@ public sealed partial class MapaTubos : Control
         Edificio(-13,-5,5,4,"Torre");
         Edificio(16,-6,8,8,"Celeiro");
         Edificio(-4.5f,10,4,1.7f,"Bancada");
+        Edificio(-11.55f,14.6f,9.5f,6.4f,"Mina");
         for(int i=0;i<fazenda.Linha.Total;i++)
         {
             var p=i==0 ? new Terreno(-15.9f,2.65f,0) : fazenda.Linha.Local(i-1);

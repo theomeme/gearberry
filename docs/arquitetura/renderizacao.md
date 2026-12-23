@@ -78,3 +78,7 @@ O [mapa](../v0.23-ramais.png) projeta XZ, marca a porta e a entrada de água e m
 ## V0.25 · Movimento das esteiras
 
 As faixas ativas formam um MultiMesh com o shader [Correia](../../game/Lar/Correia.gdshader), orientado no sentido da doca. Um único deslocamento, calculado com o tempo da fazenda, move todas as setas e respeita pausa e aceleração. Cada distribuidor ativo tem duas barras giratórias em outro MultiMesh. As caixas interpolam entre a junta anterior e a atual, a no máximo um metro por passo. Caixas paradas ou sem rota mostram uma base coral. A saída do celeiro usa um segundo material, que só anda durante uma entrega. Ver [fila](../v0.25-fila.png) e [ADR 016](../adr/016-fila-fisica.md).
+
+## V0.26 · Pátio da mina
+
+Os postos usam uma fundação profunda para acompanhar a encosta e giram para o centro do pátio. Broca, roda da draga e prensa seguem o progresso do lote. A boca do forno só acende durante a fusão, e a pilha ao lado mostra lingotes ou chapas conforme a receita. Os motores aparecem em todos os postos após a melhoria. A placa informa o insumo em falta. Na mina, o HUD troca madeira, pedra, tábuas e créditos pelos materiais do pátio. Ver [mina](../v0.26-mina.png), [forno](../v0.26-forno.png) e [motores](../v0.26-motores.png).

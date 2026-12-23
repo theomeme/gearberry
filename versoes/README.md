@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.26](V0.26.zip), execute `./Jogar.command --versao V0.26`. Use **M** duas vezes para visitar a [mina](../docs/v0.26-mina.png), alterne o forno com **Q** e escolha uma melhoria na bancada. [Guia](../README.md).
+
 Na [V0.25](V0.25.zip), execute `./Jogar.command --versao V0.25`. Encha o celeiro sem ligar consumidores e observe a [fila](../docs/v0.25-fila.png) crescer. Repita na V0.24, em que a esteira fica vazia. [Guia](../README.md).
 
 Na [V0.24](V0.24.zip), execute `./Jogar.command --versao V0.24`. Monte a irrigação e o coletor, use **V** para [desenhar as esteiras](../docs/v0.24-esteiras.png) e **Q** para escolher o celeiro. Compare o [tanque lateral](../docs/v0.24-tanque.png) com o da principal. [Guia](../README.md).

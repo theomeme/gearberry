@@ -7,7 +7,8 @@ public sealed partial class DemoSolar
 {
     readonly Control hud=new() { Name="HudPasseio" };
     readonly Label metaHud=new(), passoHud=new(), avisoHud=new(), tempoHud=new(), guiaHud=new();
-    readonly Label[] recursosHud=[new(),new(),new(),new()];
+    readonly Label[] recursosHud=[new(),new(),new(),new()], nomesHud=[new(),new(),new(),new()];
+    static readonly Insumo[] NaMina=[Insumo.Minerio,Insumo.Areia,Insumo.Ferro,Insumo.Vidro], NaFazenda=[Insumo.Madeira,Insumo.Pedra,Insumo.Tabua];
     readonly Label tituloAlvo=new() { Name="Nome" }, estadoAlvo=new(), acaoAlvo=new() { Name="Acao" }, extraAlvo=new();
     readonly ProgressBar barraAlvo=new(), barraMeta=new();
     readonly Line2D conector=new() { Width=2, DefaultColor=new Color("fff0c9cf") };
@@ -33,11 +34,10 @@ public sealed partial class DemoSolar
         Barra(painelMeta,barraMeta,66,Verde);
         barraMeta.Size=new(296,6);
         recursos=BlocoHud(hud,"Bolsa",376,68);
-        string[] itens={"Madeira","Pedras","Tábuas","Créditos"};
         string[] cores={"f5c088","c6d9e8",Verde,Ouro};
         for(int i=0;i<4;i++)
         {
-            Texto(recursos,new(),94*i,6,94,23,13,cores[i],HorizontalAlignment.Center,itens[i]);
+            Texto(recursos,nomesHud[i],94*i,6,94,23,13,cores[i],HorizontalAlignment.Center);
             Texto(recursos,recursosHud[i],94*i,25,94,36,22,Creme,HorizontalAlignment.Center);
         }
         atalhos=BlocoHud(hud,"Ferramentas",560,52);
@@ -128,8 +128,9 @@ public sealed partial class DemoSolar
         bool semTubo=!poco && !f.Tubos.Ligada(f.Linha,0);
         guiaHud.Text=exterior.Dentro ? "6   Mochis     7   Casa     8   Varanda" :
             pronto ? "P Tubos   V Esteiras   N Obra   J Estufas" : "WASD   Andar     Tab   Ocultar HUD";
-        metaHud.Text=exterior.Dentro ? "Casa dos Mochis" : exterior.VistaExtracao ? "Extração" : pronto ? $"Fazenda   ·   {f.Linha.Total} estufa"+(f.Linha.Total==1?"":"s") : "Primeira colheita";
+        metaHud.Text=exterior.Dentro ? "Casa dos Mochis" : exterior.VistaMina ? "Mineração" : exterior.VistaExtracao ? "Extração" : pronto ? $"Fazenda   ·   {f.Linha.Total} estufa"+(f.Linha.Total==1?"":"s") : "Primeira colheita";
         passoHud.Text=exterior.Dentro ? "F   Bolinha     •     Porta verde para sair" :
+            exterior.VistaMina ? $"Componentes   •   {b.Quantidade(Insumo.Componente)}" :
             exterior.VistaExtracao ? $"Estufas possíveis   •   {b.Lotes(Inventario.Estufa)}" :
             semTubo ? "P   Ligar o poço à estufa 1" :
             pronto && h.EnviarRede && !f.Esteiras.Ligada(f.Linha,0) ? "V   Ligar estufa 1 ao celeiro" :
@@ -137,11 +138,14 @@ public sealed partial class DemoSolar
             pronto ? $"Colheitas {h.Colheitas}   •   Celeiro {c.Estoque}/{Celeiro.Capacidade}" :
             $"{(int)h.Etapa+1}/5    {(poco ? "9   Poço" : "0   Estufa")}    •    {etapa}";
         barraMeta.Value=pronto ? (double)c.Estoque/Celeiro.Capacidade : (int)h.Etapa/5.0;
-        barraMeta.Visible=!exterior.Dentro && !exterior.VistaExtracao;
-        recursosHud[0].Text=b.Quantidade(Insumo.Madeira).ToString();
-        recursosHud[1].Text=b.Quantidade(Insumo.Pedra).ToString();
-        recursosHud[2].Text=b.Quantidade(Insumo.Tabua).ToString();
-        recursosHud[3].Text=f.Creditos.ToString();
+        barraMeta.Visible=!exterior.Dentro && !exterior.VistaExtracao && !exterior.VistaMina;
+        bool mina=exterior.VistaMina && !exterior.Dentro;
+        var lista=mina ? NaMina : NaFazenda;
+        for(int i=0;i<4;i++)
+        {
+            nomesHud[i].Text=i<lista.Length ? Rotulo(lista[i]) : "Créditos";
+            recursosHud[i].Text=(i<lista.Length ? b.Quantidade(lista[i]) : f.Creditos).ToString();
+        }
         tempoHud.Text=$"Espaço  {(pausada ? "Retomar" : "Pausa")}    R  {ritmo}×    Esc  Menu";
         PosicionarFoco();
         void Mostrar(string nome,string estado,string usar,string extra,double valor=-1)
@@ -201,7 +205,8 @@ public sealed partial class DemoSolar
             case Alvo.Extrator:
                 var tipo=exterior.ExtratorProximo!.Value;
                 var maquina=b.Maquina(tipo);
-                Mostrar(tipo.ToString(),EstadoExtracao(b,tipo),Comando(maquina),maquina.Instalada ? "I   Controlar produção" : "H   Ir à bancada",
+                Mostrar(tipo.ToString(),EstadoExtracao(b,tipo),Comando(maquina),tipo==Extrator.Forno && maquina.Instalada ? $"Q   Fundir {(b.FundirVidro ? "ferro" : "vidro")}" :
+                    maquina.Instalada ? "I   Controlar produção" : "H   Ir à bancada",
                     maquina.Instalada ? maquina.Progresso/Producao.Ciclo : -1);
                 break;
         }

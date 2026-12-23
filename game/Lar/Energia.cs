@@ -113,6 +113,13 @@ public sealed class Fazenda : IJsonOnDeserialized
 
     public Central Central { get; init; } = new();
     public Celeiro Celeiro { get; init; } = new();
+    public string? AcelerarCeleiro()
+    {
+        if (Celeiro.Rapido) return "A saída rápida já está instalada.";
+        if (Bolsa.PagarSaida() is { } erro) return erro;
+        Celeiro.Acelerar();
+        return null;
+    }
     public Irrigacao Horta { get; init; } = new();
     public List<Maquina> Maquinas { get; init; } = [new() { Id = 1, Tipo = Tipo.Abrigo, Celula = 54 }];
     public List<Ligacao> Ligacoes { get; init; } = [];

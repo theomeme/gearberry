@@ -56,7 +56,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.25";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.26";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -195,6 +195,9 @@ public partial class Passeio : Jardim
                 m.SetSurfaceOverrideMaterial(0, f.Cor(pinho ? "276557" : sorte.Next(2) == 0 ? "589744" : "81ad45"));
                 m.SetSurfaceOverrideMaterial(1, f.Cor("81452d"));
             }
+            // A mina ocupa o lugar de duas árvores. O número continua reservado para não
+            // trocar a identidade das fontes nas partidas salvas.
+            if (Integrado && NoPatio(x,z)) { numero++; arvore.QueueFree(); return; }
             Registrar(numero++,arvore,Insumo.Madeira);
             circulos.Add((new(x, z), .63f));
         }
@@ -266,6 +269,7 @@ public partial class Passeio : Jardim
     {
         (pos, giro, inclinacao) = vista switch
         {
+            16 => VisitaMina(),
             15 => (new Vector2(-4.5f,12.5f),Pi,-.075f),
             14 => (new Vector2(-4.5f,12.25f),0f,RedeAtiva?.Bolsa.Construida==true ? -.26f : -.49f),
             11 => VisitaEstufa(),
@@ -292,6 +296,8 @@ public partial class Passeio : Jardim
         camera.Position = new(pos.X, Campo.Altura(pos.X, pos.Y) + (Agachado || Input.IsKeyPressed(Key.C) ? .78f : altura), pos.Y);
         camera.Rotation = new(inclinacao, giro, 0);
     }
+
+    public override void _ExitTree() => carpintaria.Liberar();
 
     public override void _Process(double delta)
     {

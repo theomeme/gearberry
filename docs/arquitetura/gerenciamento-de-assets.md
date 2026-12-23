@@ -38,3 +38,7 @@ O [Factory Kit 3.0](../../game/Modelos/Factory/README.md) de Kenney fornece reta
 ## V0.25 · Reuso
 
 A faixa animada é um shader do projeto e os rotores e alertas são primitivas locais. As caixas, retas e distribuidores continuam vindo do [Factory Kit 3.0](../../game/Modelos/Factory/README.md). Nenhum novo arquivo de modelo ou textura foi importado.
+
+## V0.26 · Máquinas da mina
+
+A equipe do projeto criou perfuratriz, draga, forno, montadora e motores em [Mina.cs](../../game/Lar/Mina.cs) com as formas de [Oficina.cs](../../game/Lar/Oficina.cs). Nenhum novo arquivo de modelo ou textura foi importado.

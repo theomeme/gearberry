@@ -46,6 +46,7 @@ public partial class Passeio
             area.Intersects(new Rect2(-10.6f,-27,21.2f,15)) ||
             area.Intersects(new Rect2(-20.5f,4.4f,36.5f,2)) ||
             area.HasPoint(new(-19.8f,7.1f)) || area.HasPoint(new(0,11.6f)) ||
+            area.Intersects(Patio) || area.HasPoint(MiranteMina) ||
             area.HasPoint(new(-15.9f,7.13f)) || area.HasPoint(new(4,13.8f)))
             return "Área reservada para passagem ou produção.";
         for(int x=-1;x<=1;x++)

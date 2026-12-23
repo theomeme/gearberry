@@ -76,3 +76,7 @@ flowchart TD
 ## Fila física da V0.25
 
 [Logistica](../../game/Lar/Logistica.cs) decide a posição de cada caixa em C# puro. [Esteiras](../../game/Lar/Esteiras.cs) desenha faixas, rotores, caixas e alertas. O shader próprio [Correia](../../game/Lar/Correia.gdshader) move a superfície. Sem novas dependências. Ver [ADR 016](../adr/016-fila-fisica.md).
+
+## Mina da V0.26
+
+[Inventario](../../game/Lar/Inventario.cs) guarda materiais, receitas e as seis máquinas. [Extracao](../../game/Lar/Extracao.cs) monta a base comum dos postos e atualiza o movimento. [Mina](../../game/Lar/Mina.cs) desenha as quatro máquinas novas e define o pátio. [PainelInventario](../../game/Lar/PainelInventario.cs) divide a bancada em carpintaria e mineração. Sem novas dependências. Ver [ADR 017](../adr/017-mineracao.md).
