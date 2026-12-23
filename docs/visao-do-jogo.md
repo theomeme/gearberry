@@ -341,3 +341,15 @@ A estufa pode vender ou abastecer um estoque de 12 brotos fora da grade. O jogad
 ## V0.17 · Torre do moinho
 
 O jogador acompanha a fazenda e escolhe prioridades e condições na torre. A simulação segue enquanto ele configura a central. A preferência efetiva e a próxima entrega aparecem juntas. A [decisão](adr/008-central-da-torre.md) usa as refeições entregues no último minuto simulado para orientar a cozinha. O próximo teste com jogadores deve observar se conseguem identificar uma oficina suspensa e concluir a montagem começando pela estufa.
+
+## V0.18 · Escala e logística
+
+A expansão ocupa fileiras no oeste da fazenda, com compra por créditos e pausa individual. A produção pode chegar a 200 estufas enquanto a saída do celeiro mantém vazão fixa. O [ADR 009](adr/009-logistica-modular.md) registra os custos dessa escolha. No próximo teste, observar se o jogador consegue explicar o acúmulo e decidir entre pausar estufas, mudar o destino e vender excedentes.
+
+## V0.19 · Construção com materiais
+
+O jogador coleta madeira e pedra em primeira pessoa, monta a bancada e transforma madeira em tábuas. Cada estufa adicional na ala oeste consome quatro tábuas e três pedras. Esses valores são provisórios. O kit inicial continua gratuito. O crédito das vendas continua disponível para a grade. A extração automática é uma hipótese do [roadmap](roadmap.md).
+
+## V0.20 · Produzir para expandir
+
+Depois de construir a bancada, a primeira coleta permite escolher entre uma estufa imediata e duas máquinas permanentes. Em conjunto elas repõem o custo de uma estufa a cada 12 segundos de simulação. O jogador decide quando gastar o estoque. O ritmo é provisório. Ver [ADR 011](adr/011-extracao.md).

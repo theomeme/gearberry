@@ -9,6 +9,7 @@ static class Campo
 
     public static float Altura(float x, float z)
     {
+        if (x < -16) return 0;
         float borda = SmoothStep(16, 25, Abs(x)) + (z < 0 ? SmoothStep(29, 36, -z) : SmoothStep(10, 22, z));
         return borda * (.95f + .7f * Sin(x * .35f) + .54f * Cos(z * .32f))
             * SmoothStep(1.1f, 1.8f, Lago(x, z)) - .8f * (1 - SmoothStep(.75f, 1.12f, Lago(x, z)));
@@ -35,7 +36,7 @@ static class Campo
         for (int j = 0; j <= n; j++)
             for (int i = 0; i <= n; i++)
             {
-                float x = (i - n / 2) * .25f, z = (j - n / 2) * .25f;
+                float x = (i - n / 2) * .25f - Max(0,80-i)*.86f, z = (j - n / 2) * .25f;
                 float ondulacao = Sin(x * 1.7f + Cos(z)) * Cos(z * 1.2f);
                 var grama = new Color("85b94b").Lerp(new Color("adc95d"), .5f + .32f * ondulacao);
                 float margem = Min(Trilha(x, z), (Lago(x, z) - 1) * 6);

@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../game/Lar/Inventario.cs" Link="Inventario.cs" />
+    <Compile Include="../game/Lar/Logistica.cs" Link="Logistica.cs" />
     <Compile Include="../game/Lar/Central.cs" Link="Central.cs" />
     <Compile Include="../game/Lar/Celeiro.cs" Link="Celeiro.cs" />
     <Compile Include="../game/Lar/Irrigacao.cs" Link="Irrigacao.cs" />

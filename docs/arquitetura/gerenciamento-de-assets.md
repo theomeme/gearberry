@@ -2,13 +2,14 @@
 
 [System Design](system-design.md) · [ADR 002](../adr/002-assets-prontos.md) · [ADR 003](../adr/003-direcao-low-poly.md)
 
-## Bibliotecas visuais da V0.17
+## Bibliotecas visuais da V0.20
 
 Os modelos de terceiros listados aqui usam **CC0 1.0**. São arquivos GLB locais em [game/Modelos](../../game/Modelos). Os registros de origem abaixo incluem os links dos autores e, quando aplicável, os espelhos de distribuição.
 
 | Autor e pacote | Conteúdo incorporado | Uso e procedência |
 | --- | --- | --- |
-| Kenney · Nature Kit | 4 modelos de árvores e pedras | [Origem](../../game/Modelos/NatureKit.md) · [Jardim](../../game/Lar/Jardim.cs) |
+| Kenney · Factory Kit 3.0 | Esteiras, junção, máquina e caixa | [Arquivos e adaptações](../../game/Modelos/Factory/README.md) · [CC0](../../game/Modelos/Factory/License.txt) |
+| Kenney · Nature Kit | 4 modelos de árvores e pedras, com reutilização na [coleta](../../game/Lar/Coleta.cs) | [Origem](../../game/Modelos/NatureKit.md) · [Jardim](../../game/Lar/Jardim.cs) |
 | Quaternius · Barn e Crops | Celeiro e canteiros | [Origem de cada modelo](../../game/Modelos/Fazenda.md) · [Passeio](../../game/Lar/Passeio.cs) |
 | Kay Lousberg · KayKit Medieval Hexagon | Moinho, poço e nuvens | [Conversão para GLB](../../game/Modelos/Fazenda.md) · [Licença](../../game/Modelos/KayKit-LICENSE.txt) |
 | Kenney · Furniture Kit 2.0 | 26 modelos para a casa e a sala dos Mochis | [Origem](../../game/Modelos/Kenney/README.md) · [Licença](../../game/Modelos/Kenney/License.txt) · [Mobiliario](../../game/Lar/Mobiliario.cs) |
@@ -27,3 +28,5 @@ A V0.15 reutiliza o poço do KayKit e os canteiros de Quaternius. [HortaSolar](.
 Na V0.16, [Expedicao](../../game/Lar/Expedicao.cs) acrescenta prateleiras, caixas e esteira com primitivas locais ao [celeiro de Quaternius](../../game/Modelos/Fazenda.md). O modelo e as dependências permanecem iguais.
 
 A V0.17 reutiliza o moinho do KayKit e acrescenta o [terminal](../../game/Lar/Terminal.cs) com primitivas do projeto, sem novos pacotes ou alterações nos GLBs.
+
+Na V0.20, a equipe do projeto criou os dois postos em [Extracao.cs](../../game/Lar/Extracao.cs) com formas de [Oficina.cs](../../game/Lar/Oficina.cs). A entrega preserva as bibliotecas e licenças externas existentes.

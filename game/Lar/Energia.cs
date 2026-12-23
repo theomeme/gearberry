@@ -68,6 +68,24 @@ public sealed class Fazenda
         new("Festa dos Mochis", 0, 46, 38, 16, 14, 120, "Equilibre os dois pedidos nos últimos 60 s.")
     ];
 
+    public Inventario Bolsa { get; init; } = new();
+    public Logistica Linha { get; init; } = new();
+    public string? Expandir(int quantidade)
+    {
+        if (Horta.Etapa != MontagemRural.Completa) return "Monte o poço e a estufa primeiro.";
+        if (quantidade <= 0 || quantidade > Logistica.Maximo - Linha.Total) return "Sem terrenos suficientes.";
+        if (Bolsa.GastarEstufas(quantidade) is { } erro) return erro;
+        for (int i = 0; i < quantidade; i++)
+        {
+            var modulo = new Irrigacao();
+            for (int j = 0; j < 3; j++) modulo.UsarPoco();
+            modulo.UsarEstufa();
+            modulo.UsarEstufa();
+            Linha.Modulos.Add(modulo);
+        }
+        return null;
+    }
+
     public Central Central { get; init; } = new();
     public Celeiro Celeiro { get; init; } = new();
     public Irrigacao Horta { get; init; } = new();
@@ -93,7 +111,9 @@ public sealed class Fazenda
     [JsonIgnore] public double Geracao => Chuva ? 0 : 4 * Unidades(Tipo.Painel);
     [JsonIgnore] public double Consumo => Demanda(Central.SuspenderOficinas(this));
     double Demanda(bool suspender) => Maquinas.Where(m => PodeProduzir(m, suspender)).Sum(m => m.Nivel);
-    public Maquina? ProximaEntrega() => Celeiro.Destino(Maquinas, Central.Efetiva(), Central.SuspenderOficinas(this));
+    // A meta de refeições continua acima das políticas do distribuidor.
+    Divisao Politica => Central.FaltamRacoes() ? Divisao.Preferencia : Linha.Modo;
+    public Maquina? ProximaEntrega() => Celeiro.Destino(Maquinas, Central.Efetiva(), Central.SuspenderOficinas(this), Politica);
     int Unidades(Tipo tipo) => Maquinas.Where(m => m.Ativa && m.Tipo == tipo).Sum(m => m.Nivel);
 
     Pedido Atual => Pedidos[Etapa];
@@ -127,7 +147,7 @@ public sealed class Fazenda
     public static int Custo(Tipo tipo) => Catalogo[tipo].Custo;
     public bool Liberada(Tipo tipo) => Catalogo.TryGetValue(tipo, out var modelo) && Etapa >= modelo.Etapa;
     public Maquina? Em(int celula) => Maquinas.Find(m => m.Celula == celula);
-    Maquina? PorId(int id) => Maquinas.Find(m => m.Id == id);
+    internal Maquina? PorId(int id) => Maquinas.Find(m => m.Id == id);
     static bool NoMapa(int celula) => celula >= 0 && celula < Linhas * Colunas;
 
     public string? Instalar(Tipo tipo, int celula)
@@ -152,6 +172,7 @@ public sealed class Fazenda
     {
         if (PorId(id) is not {} m || m.Tipo == Tipo.Abrigo) return "O abrigo fica na fazenda.";
         Ligacoes.RemoveAll(l => l.Origem == id || l.Destino == id);
+        Celeiro.Cancelar(id);
         Maquinas.Remove(m);
         Creditos += m.Nivel * Custo(m.Tipo);
         Energia = Math.Min(Energia, Capacidade);
@@ -246,8 +267,10 @@ public sealed class Fazenda
             double disponivel = Energia + Passo * Geracao;
             double usado = Math.Min(disponivel, demanda * Passo);
             Energia = Math.Min(Capacidade, disponivel - usado);
-            Horta.Avancar(Passo, Chuva, this);
+            bool chuva = Chuva;
             Tempo += Passo;
+            Bolsa.Avancar(Passo);
+            Linha.Avancar(this, Passo, chuva);
             foreach (var l in Ligacoes) l.Fluxo = Math.Max(0, l.Fluxo - Passo);
             foreach (var m in Maquinas)
             {
@@ -262,16 +285,17 @@ public sealed class Fazenda
             foreach (var m in Maquinas)
                 if (m.Ativa && m.Saida > 0 && !(suspender && m.Tipo == Tipo.Oficina)) Distribuir(m, suspender);
             Central.Entregas.RemoveAll(t => t <= Tempo - 60);
-            Celeiro.Avancar(Passo, Maquinas, Central.Efetiva(), suspender);
+            Celeiro.Avancar(Passo, Maquinas, Central.Efetiva(), suspender, Politica);
             ConferirPedido();
         }
     }
 
-    internal DestinoBroto ReceberBroto(bool enviarRede)
+    internal DestinoBroto ReceberBroto(bool enviarRede, int origem)
     {
         if (enviarRede)
         {
-            if (Celeiro.Depositar()) return DestinoBroto.Celeiro;
+            if (Celeiro.Estoque + Linha.EmTransito.Count < Celeiro.Capacidade)
+                return Linha.Embarcar(Tempo, origem) ? DestinoBroto.Celeiro : DestinoBroto.Aguardar;
             if (!Central.VenderExcedente) return DestinoBroto.Aguardar;
             Central.Vendidos++;
         }
@@ -332,7 +356,7 @@ public sealed class Fazenda
     }
 
     [JsonIgnore] public bool Valida =>
-        Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Celeiro != null && Celeiro.Valido(Horta.Enviados) &&
+        Bolsa != null && Bolsa.Valido(Tempo) && Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Celeiro != null && Linha != null && Linha.Valida(this) &&
         Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
         Tempo >= 0 && double.IsFinite(Tempo) && Fracao is >= 0 and < Passo &&
         Maquinas is { Count: > 0 and <= Colunas * Linhas } && Ligacoes != null &&
@@ -340,6 +364,7 @@ public sealed class Fazenda
             (m.Id == 1 ? m.Tipo == Tipo.Abrigo && m.Ativa && m.Nivel == 1 : m.Tipo != Tipo.Abrigo) &&
             m.Nivel is >= 1 and <= 3 && (Etapa >= 3 || m.Nivel == 1) && m.Progresso is >= 0 and < 1 &&
             m.Entrada is >= 0 and <= LimiteEntrada && m.Saida is >= 0 and <= LimiteSaida) &&
+        (Celeiro.Alvo == 0 || Celeiro.Estoque > 0 && PorId(Celeiro.Alvo)?.Tipo is Tipo.Cozinha or Tipo.Oficina) &&
         PorId(1) != null && Maquinas.DistinctBy(m => m.Id).Count() == Maquinas.Count &&
         Maquinas.DistinctBy(m => m.Celula).Count() == Maquinas.Count && Energia >= 0 && Energia <= Capacidade &&
         Ligacoes.All(l => l != null && Compativel(l.Origem, l.Destino) &&

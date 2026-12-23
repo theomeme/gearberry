@@ -507,7 +507,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     f.Horta.UsarEstufa();
     f.Horta.AlternarDestino();
     f.Avancar(10);
-    Verificar(f.Celeiro.Estoque == 1 && f.Horta.Colheitas == 1, "Broto perdido sem consumidor");
+    Verificar(f.Linha.EmTransito.Count == 1 && f.Horta.Colheitas == 1, "Broto perdido sem consumidor");
     f.Horta.AlternarDestino();
     f.Horta.UsarPoco();
     f.Avancar(18);
@@ -534,6 +534,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
 Console.WriteLine("V0.15 · irrigação, chuva, pausa, retomada, venda e cozinha OK");
 {
     var legado = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(new Fazenda()))!.AsObject();
+    legado.Remove("Linha");
     legado.Remove("Horta");
     var antiga = legado.Deserialize<Fazenda>()!;
     Verificar(antiga.Valida && antiga.Horta.Etapa == MontagemRural.Bomba, "Gravação anterior sem horta");
@@ -556,15 +557,15 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     f.Avancar(4);
     Verificar(f.Celeiro.Estoque == 12 && f.Celeiro.ParaCozinha == 0, "Pausa do celeiro");
     f.Celeiro.Alternar();
-    f.Avancar(.5);
-    Verificar(f.Celeiro.Estoque == 12 && f.Horta.Enviados == 13, "Retomar colheita bloqueada");
+    f.Avancar(4.5);
+    Verificar(f.Celeiro.Estoque == 11 && f.Linha.EmTransito.Count == 1 && f.Horta.Enviados == 13, "Retomar colheita bloqueada");
     f.Avancar(125);
     Aplicar(f.Ligar(Instalar(f, Tipo.Oficina, 13), 1));
     f = Reabrir(f);
     f.Avancar(150);
     var c = f.Celeiro;
     Verificar(f.Valida && f.Brinquedos > 0 && f.Refeicoes > 6 &&
-        c.Estoque + c.ParaCozinha + c.ParaOficina == f.Horta.Enviados, "Distribuição e conservação");
+        c.Estoque + c.ParaCozinha + c.ParaOficina + f.Linha.EmTransito.Count == f.Horta.Enviados, "Distribuição e conservação");
     var json = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
     json["Celeiro"]!["Estoque"] = 13;
     Verificar(!json.Deserialize<Fazenda>()!.Valida, "Celeiro inválido aceito");
@@ -580,20 +581,20 @@ Console.WriteLine("V0.16 · estoque, retomada, cozinha, oficina e migração OK"
     var o = new Maquina { Tipo = Tipo.Oficina };
     var redeRural = new System.Collections.Generic.List<Maquina> { a, b, o };
     for (int i = 0; i < 5; i++) c.Depositar();
-    c.Avancar(2, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(b.Entrada == 1 && a.Entrada == 1, "Deveria preferir a cozinha mais vazia");
     c = JsonSerializer.Deserialize<Celeiro>(JsonSerializer.Serialize(c))!;
-    c.Avancar(2, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(o.Entrada == 1, "A vez da oficina não sobreviveu à gravação");
     a.Ativa = false;
     b.Entrada = 6;
-    c.Avancar(2, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(o.Entrada == 2 && a.Entrada == 1 && b.Entrada == 6, "Destino indisponível recebeu broto");
     o.Ativa = false;
-    c.Avancar(2, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(c.Estoque == 2, "Perda de estoque sem vaga");
     a.Ativa = true;
-    c.Avancar(.25, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(c.Estoque == 1 && a.Entrada == 2, "Entrega pendente não retomada");
 }
 
@@ -636,7 +637,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     Aplicar(f.Ligar(Instalar(f, Tipo.Bomba, 11), 1));
     f.Avancar(25);
     Aplicar(f.Ligar(Instalar(f, Tipo.Cozinha, 12), 1));
-    f.Avancar(150);
+    f.Avancar(153);
     int id = Instalar(f, Tipo.Oficina, 13);
     Aplicar(f.Ligar(id, 1));
     f.Central.Priorizar(Prioridade.Oficina);
@@ -665,3 +666,123 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     Verificar(!maquina.Ativa && f.ProximaEntrega()?.Tipo == Tipo.Cozinha, "Pausa manual perdida");
 }
 Console.WriteLine("V0.17 · prioridades, meta móvel, reserva, excedentes e gravação OK");
+
+foreach (int fps in new[]{5,15,60,144})
+{
+    var f=Plantar();
+    var b=f.Bolsa;
+    Verificar(b.Acionar(Extrator.Serraria)!=null,"Instalação sem bancada");
+    Aplicar(b.Coletar(0,Insumo.Madeira,0));
+    Aplicar(b.Coletar(1,Insumo.Pedra,0));
+    Aplicar(b.Construir());
+    Verificar(b.Acionar(Extrator.Pedreira)!=null && b.Quantidade(Insumo.Pedra)==3,"Débito sem tábuas");
+    Aplicar(b.Serrar(2));
+    Aplicar(b.Acionar(Extrator.Serraria));
+    Aplicar(b.Acionar(Extrator.Pedreira));
+    Verificar(b.Lotes(Inventario.Estufa)==0,"Sobras da obra");
+    for(int i=0;i<fps*6;i++) f.Avancar(1.0/fps);
+    Aplicar(b.Acionar(Extrator.Pedreira));
+    f=Reabrir(f);
+    b=f.Bolsa;
+    for(int i=0;i<fps*12;i++) f.Avancar(1.0/fps);
+    Verificar(b.Quantidade(Insumo.Tabua)==4 && b.Quantidade(Insumo.Pedra)==0 && b.Pedreira.Progresso==6,"Pausa local "+fps);
+    Aplicar(b.Acionar(Extrator.Pedreira));
+    for(int i=0;i<fps*6;i++) f.Avancar(1.0/fps);
+    Aplicar(f.Expandir(1));
+    Verificar(f.Valida && b.Quantidade(Insumo.Tabua)==4 && b.Quantidade(Insumo.Pedra)==0,"Expansão automática "+fps);
+    var legado=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+    legado["Bolsa"]!.AsObject().Remove("Serraria");
+    legado["Bolsa"]!.AsObject().Remove("Pedreira");
+    var anterior=JsonSerializer.Deserialize<Fazenda>(legado.ToJsonString())!;
+    Verificar(anterior.Valida && !anterior.Bolsa.Serraria.Instalada && anterior.Bolsa.Quantidade(Insumo.Tabua)==4,"Migração V0.19");
+}
+Console.WriteLine("V0.20 · extração, pausa e retomada OK");
+static void Equipar(Fazenda f)
+{
+    var b=f.Bolsa;
+    Aplicar(b.Coletar(0,Insumo.Madeira,f.Tempo));
+    Aplicar(b.Coletar(1,Insumo.Pedra,f.Tempo));
+    Aplicar(b.Construir());
+    Aplicar(b.Serrar(2));
+    Aplicar(b.Coletar(2,Insumo.Madeira,f.Tempo));
+    Aplicar(b.Coletar(3,Insumo.Pedra,f.Tempo));
+    Aplicar(b.Serrar(2));
+}
+{
+    var f=new Fazenda();
+    Verificar(f.Bolsa.Construir()!=null && f.Bolsa.Serrar(1)!=null,"Bancada sem material");
+    Equipar(f);
+    Verificar(f.Expandir(1)!=null && f.Bolsa.Quantidade(Insumo.Tabua)==8,"Kit incompleto");
+    f=Reabrir(f);
+    Verificar(f.Bolsa.Construida && f.Bolsa.Coletar(0,Insumo.Madeira,f.Tempo)!=null && f.Bolsa.Quantidade(Insumo.Madeira)==4,"Reposição após salvar");
+    f.Avancar(30);
+    Aplicar(f.Bolsa.Coletar(0,Insumo.Madeira,f.Tempo));
+    f.Bolsa.Itens[Insumo.Pedra]=-1;
+    Verificar(!f.Valida,"Inventário negativo");
+    f=Plantar();
+    Equipar(f);
+    Verificar(f.Expandir(3)!=null && f.Bolsa.Quantidade(Insumo.Pedra)==8 && f.Bolsa.Quantidade(Insumo.Tabua)==8,"Débito parcial");
+    Aplicar(f.Expandir(1));
+    var antigo=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+    antigo.Remove("Bolsa");
+    var restaurada=JsonSerializer.Deserialize<Fazenda>(antigo.ToJsonString())!;
+    Verificar(restaurada.Valida && !restaurada.Bolsa.Construida && restaurada.Linha.Total==2,"Save anterior à bancada");
+    Console.WriteLine("V0.19 · coleta, receitas, reposição e compatibilidade OK");
+}
+{
+    var f = Plantar();
+    Verificar(f.Expandir(3)!=null && f.Linha.Total==1 && f.Creditos==45,"Compra sem saldo");
+    Equipar(f);
+    Aplicar(f.Expandir(2));
+    f.Linha.Modulos[0].AlternarModulo();
+    f.Avancar(18);
+    Verificar(f.Horta.Colheitas==2 && f.Creditos==47,"Pausa individual");
+    f.Linha.Modulos[0].AlternarModulo();
+    // Estoque de teste para isolar a capacidade da linha.
+    f.Bolsa.Itens[Insumo.Pedra]=197*3;
+    f.Bolsa.Itens[Insumo.Tabua]=197*4;
+    Aplicar(f.Expandir(197));
+    f.Avancar(54);
+    Verificar(f.Linha.Total==200 && f.Expandir(1)!=null && f.Creditos==45+f.Horta.Colheitas,"Expansão até 200");
+    f.Horta.AlternarDestino();
+    f.Avancar(4);
+    f=Reabrir(f);
+    Verificar(f.Linha.EmTransito.Count>0 && f.Celeiro.Estoque==0,"Entrega antecipada");
+    f.Avancar(50);
+    Verificar(f.Celeiro.Estoque==12 && f.Horta.Enviados==12 && f.Linha.Pendentes>=198,"Bloqueio sem perda");
+    f.Central.AlternarVenda();
+    var cronometro=System.Diagnostics.Stopwatch.StartNew();
+    f.Avancar(600);
+    cronometro.Stop();
+    Verificar(f.Valida && f.Central.Vendidos>9000,"Produção de 200 módulos");
+    Console.WriteLine($"V0.18 · 600s de simulação em {cronometro.Elapsed.TotalMilliseconds:0.0} ms · {f.Central.Vendidos} excedentes");
+}
+foreach(int fps in new[]{5,15,60,144})
+{
+    var f=Plantar();
+    Equipar(f);
+    Aplicar(f.Expandir(2));
+    f.Horta.AlternarDestino();
+    for(int i=0;i<fps*24;i++) f.Avancar(1.0/fps);
+    Verificar(f.Valida && f.Celeiro.Estoque==1 && f.Linha.EmTransito.Count==2 && f.Horta.Enviados==3,"Vazão a "+fps);
+    f.Linha.EmTransito.Add(new(200,24));
+    Verificar(!f.Valida,"Origem inválida no save");
+}
+{
+    var c=new Celeiro();
+    var a=new Maquina { Id=8,Tipo=Tipo.Cozinha };
+    var b=new Maquina { Id=9,Tipo=Tipo.Oficina };
+    var consumidores=new System.Collections.Generic.List<Maquina> {a,b};
+    for(int i=0;i<7;i++) c.Depositar();
+    for(int i=0;i<80;i++) c.Avancar(.25,consumidores,Prioridade.Cozinha,false,Divisao.Proporcional);
+    Verificar(a.Entrada==4 && b.Entrada==1,"Proporção 80/20");
+    a.Ativa=false;
+    c.Avancar(4,consumidores,Prioridade.Cozinha,false,Divisao.Exclusiva);
+    Verificar(c.Estoque==2 && c.Alvo==0,"Exclusividade");
+    a.Ativa=true;
+    c.Avancar(1,consumidores,Prioridade.Cozinha,false,Divisao.Inteligente);
+    Verificar(c.Alvo==9 && c.Estoque==2,"Menos receitas disponíveis");
+    c.Cancelar(9);
+    Verificar(c.Alvo==0 && c.Espera==0 && c.Estoque==2,"Cancelamento sem perda");
+}
+Console.WriteLine("V0.18 · distribuição e viagem OK");

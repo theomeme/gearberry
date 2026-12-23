@@ -6,3 +6,5 @@ Modelos originais de [Kenney](https://kenney.nl/assets/nature-kit), sob [CC0 1.0
 - rock_large.glb e rock_medium.glb
 
 Jardim.cs ajusta a escala, a rotação e os materiais das instâncias em cena. Os GLBs permanecem como no espelho.
+
+Na V0.19, Passeio.cs e Coleta.cs reaproveitam tree_oak.glb, tree_pine.glb e rock_large.glb com materiais locais. Bancada, ferramentas, tocos e fragmentos são formas originais criadas com Oficina.cs. Os arquivos externos permanecem intactos.

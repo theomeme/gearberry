@@ -10,7 +10,7 @@ public sealed class QuintalSolar
     const float Passo = 2.05f, Pixels = 76, Inclinacao = 67;
     const string Menta = "l70f581", Azul = "l51d9ff", Coral = "lff684b";
     static readonly Vector3 Centro = new(0, .05f, -19.5f);
-    static Vector3 Pos(int i) => Centro + new Vector3(i % Colunas - 4.5f, 0, i / Colunas - 3) * Passo;
+    internal static Vector3 Pos(int i) => Centro + new Vector3(i % Colunas - 4.5f, 0, i / Colunas - 3) * Passo;
 
     public static bool NaGrade(float x, float z) =>
         Mathf.Abs(x - Centro.X) <= 10.6f && Mathf.Abs(z - Centro.Z) <= 7.5f;

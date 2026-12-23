@@ -24,6 +24,20 @@ public sealed partial class DemoSolar
             else if (h.Etapa != MontagemRural.Completa) Avisar("Termine a montagem do poço (9) e da estufa (0) antes de escolher o destino.");
             else h.AlternarDestino();
         }
+        else if (exterior.ExtratorProximo is {} tipo)
+        {
+            if (Fazenda.Bolsa.Acionar(tipo) is {} erro) Avisar(erro);
+            exterior.AtualizarColeta(Fazenda,false);
+        }
+        else if (exterior.NaBancada) AbrirBolsa(true);
+        else if (exterior.AlvoColeta is {} ponto)
+        {
+            var erro=Fazenda.Bolsa.Coletar(ponto.Id,ponto.Tipo,Fazenda.Tempo);
+            Avisar(erro ?? $"+{Inventario.Rendimento(ponto.Tipo)} {ponto.Tipo}    •    I   Inventário     H   Bancada");
+            exterior.AtualizarColeta(Fazenda,false);
+        }
+        else if (exterior.Modulo >= 0) Fazenda.Linha.Modulos[exterior.Modulo].AlternarModulo();
+        else if (exterior.NoDistribuidor) AbrirLogistica();
         else if (exterior.NaTorre) ExibirTorre(true);
         else if (exterior.NoPoco)
         {
@@ -54,6 +68,8 @@ public sealed partial class DemoSolar
 
     void ExibirTorre(bool abrir)
     {
+        logistica.Hide();
+        aba.Text="G   Logística";
         monitor.Hide();
         alternarPainel.Text = "Máquinas";
         exterior.PainelAberto = torre.Visible = abrir;
@@ -84,10 +100,12 @@ public sealed partial class DemoSolar
     {
         Painel(torre,"Central",950,588);
         torre.Hide();
-        Texto(torre,new(),30,15,610,45,29,texto:"Central da fazenda");
-        Texto(torre,situacaoTorre,326,23,300,32,16,Verde,HorizontalAlignment.Right);
+        Texto(torre,new(),30,15,232,45,23,texto:"Central da fazenda");
+        Texto(torre,situacaoTorre,265,23,235,32,14,Verde,HorizontalAlignment.Right);
         Botao(torre,alternarPainel,"MaquinasTorre","Máquinas",646,20,132,38,() =>
         {
+            logistica.Hide();
+            aba.Text="G   Logística";
             monitor.Visible = !monitor.Visible;
             alternarPainel.Text = monitor.Visible ? "Regras" : "Máquinas";
             AtualizarTorre();
@@ -178,6 +196,7 @@ public sealed partial class DemoSolar
         leituras[1].Text = $"{b.Estoque}/{Celeiro.Capacidade} brotos\nCozinha {b.ParaCozinha}   Oficina {b.ParaOficina}";
         leituras[2].Text = $"+{f.Geracao:0}/s   −{f.Consumo:0}/s\n" + (f.Capacidade == 0 ? "Sem bateria" : $"Carga   {100*f.Energia/f.Capacidade:0.#}%");
         leituras[3].Text = $"{f.Refeicoes} rações\n{f.Brinquedos} brinquedos";
+        if (logistica.Visible) { AtualizarLogistica(); return; }
         if (monitor.Visible) { AtualizarMonitor(); return; }
         rota.Disabled = h.Etapa != MontagemRural.Completa;
         rota.Text = rota.Disabled ? "Montar poço e estufa primeiro" : h.EnviarRede ? "Estufa → Celeiro   ·   Trocar" : "Estufa → Venda   ·   Trocar";

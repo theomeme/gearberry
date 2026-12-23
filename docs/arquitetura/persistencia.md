@@ -11,8 +11,12 @@ flowchart TD
     E --> R[Rotina, contadores e animações]
     P -. opcional .-> S[EstadoSolar]
     S --> F[Fazenda]
+    F -. opcional .-> I[Bolsa - materiais, bancada e reposições]
+    I -. opcional .-> EX[Serraria e Pedreira - instalação, atividade e progresso]
     F --> H[Horta - Irrigacao]
     F -. opcional .-> T[Central - regras, limites, excedentes e histórico]
+    F -. opcional .-> L[Linha - módulos, modo, fila e vez]
+    L --> X[Origem e instante de cada embarque]
     F --> D[Celeiro - estoque, espera, modo, vez e totais]
     S --> G[Grade, ritmo e pausa]
     S -. opcional .-> A[Caminhada]
@@ -38,3 +42,15 @@ Na V0.16, uma partida sem [Celeiro](../../game/Lar/Celeiro.cs) recebe estoque va
 ## V0.17 · Central
 
 Sem o campo Central, o jogo alterna destinos, começa com histórico vazio, meta de cinco rações e reserva de 20%. As três regras começam desligadas. A validação confere enumeração, limites, vendas e janela temporal. A preferência efetiva é recalculada. Ao retomar, o painel fica fechado e o passeio recupera o controle da câmera.
+
+## V0.18 · Viagens
+
+Sem Linha, a partida recebe uma linha sem módulos adicionais nem cargas. A espera antiga sem destino atribuído reinicia na próxima saída. A nova posição X mínima é −95 m. A leitura valida a quantidade de módulos, a origem das caixas, a ordem dos instantes, o intervalo de viagem, as reservas e o ID de saída. A pausa individual é salva em cada módulo. O carregamento reconstrói as malhas e as posições das caixas a partir da simulação.
+
+## V0.19 · Inventário
+
+Na ausência de `Fazenda.Bolsa`, o jogo mantém os módulos existentes e inicia com inventário vazio e bancada por construir. A bolsa registra `Itens`, `Construida` e `Retorno` por ponto, em segundos de simulação. Rejeitam-se quantidades negativas, tipos desconhecidos e prazos além de 30 segundos no futuro. Os pontos 0 e 1 ficam na clareira, 100 a 139 no lago e 200 em diante no bosque. O painel aberto é transitório.
+
+## V0.20 · Produção
+
+Cada posto em `Fazenda.Bolsa` guarda `Instalada`, `Ligada` e `Progresso` em segundos no intervalo [0, 12). Um posto instalado exige bancada. Um posto ausente na gravação começa desligado, sem instalação nem progresso. Os itens da V0.19 continuam disponíveis. O tempo fora do jogo não gera lotes.

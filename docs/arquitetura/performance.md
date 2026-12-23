@@ -117,3 +117,45 @@ dotnet run --project testes/Testes.csproj
 - **Godot 4.8 .NET no Mac M1** — O percurso sem atalhos alcançou a frente do moinho em X −12,51 e Z 0,55. O personagem parou com o painel aberto e voltou a andar ao fechar. A campanha, os menus, a horta, o celeiro e o percurso até os Mochis passaram. A execução isolada sem janela emitiu avisos de acesso aos logs e certificados do macOS.
 - **Com janela e Metal** — O roteiro verificou a dica antes de montar o poço, o cursor, a gravação e o retorno ao painel. O [monitor](../v0.17-monitor.png) mostrou a bomba com saída cheia. Com as três regras habilitadas e sem consumidores, a torre registrou três vendas excedentes com 12 brotos armazenados. O teste usou uma pasta temporária.
 - **Limites** — O tempo fixo valida a simulação. Ainda faltam medição gráfica em tempo real e observação de jogadores descobrindo o terminal.
+
+## V0.18 · Cultivo e logística
+
+A V0.17 tinha uma estufa rural. Critérios para a V0.18 incluem comprar 199 módulos com renda do jogo, conservar brotos em trânsito ao salvar e retomar, entregar ração no abrigo e medir a mesma vista com 1 e 200 estufas.
+
+```sh
+dotnet run --project testes/Testes.csproj
+./Jogar.command --fixed-fps 20 --script "$PWD/testes/solar.gd" -- /tmp/gear18 linha
+./Jogar.command --script "$PWD/testes/solar.gd" -- /tmp/gear18 escala
+```
+
+- **Domínio** — Começando com 45 créditos e reinvestindo vendas a cada 10 s, o teste chegou a 200 estufas em 978 s simulados. O teste inclui uma pausa individual. Uma execução de 600 s simulados com a ala cheia e venda de excedentes levou 28,3 ms em C# sem renderização. Os casos a 5, 15, 60 e 144 FPS verificaram o instante da primeira chegada e as reservas. Foram verificados os modos proporcional, exclusivo e inteligente.
+- **Godot 4.8 .NET no Mac M1** — O teste linha usa saldo artificial em pasta temporária para montar a ala rapidamente. Na execução com janela, salvou 11 cargas em trânsito, recuperou as mesmas cargas, encheu o celeiro com 12 unidades e produziu ração com a cozinha da grade. Passaram também a campanha, menus, interiores, passeio, Mochis, horta, porta, caminho, celeiro e torre. As execuções sem janela no ambiente restrito emitiram avisos de logs e certificados do macOS.
+- **Medição gráfica** — Metal, Forward+, 1280 × 720, vista J parada, 60 quadros de aquecimento e 180 amostras por configuração. A medição usa o intervalo entre sinais de fim de desenho, sem taxa fixa. A ala recebeu saldo temporário. A grade estava sem consumidores.
+
+| Estufas | Tempo médio | P95 | Chamadas de desenho médias |
+| --- | --- | --- | --- |
+| 1 | 10,01 ms | 10,228 ms | 62 |
+| 200 | 10,00 ms | 10,213 ms | 102 |
+
+A pequena diferença de tempo não permite concluir que a expansão seja gratuita. Há mais chamadas de desenho. Falta medir com muitos consumidores na grade, em movimento e em outras máquinas. Ainda não houve observação de jogadores sobre ritmo e preço.
+
+## V0.19 · Coleta e construção
+
+Referência V0.18, com expansão de 20 créditos. Critério da [decisão de materiais](../adr/010-materiais.md) na V0.19 — uma árvore e uma rocha devem permitir construir a bancada e a segunda estufa, mantendo 45 créditos e conservando o inventário ao salvar.
+
+- macOS, Apple M1, Godot 4.8 .NET e .NET 10. A suíte de [regras](../../testes/Program.cs) confirmou reposição em 30 s simulados, recusa do lote sem débito parcial, retomada e leitura de JSON sem Bolsa. O cenário de escala com materiais preparados manteve 200 estufas e 12.000 vendas de excedentes durante 600 s simulados.
+- [Percurso automatizado](../../testes/solar.gd) no modo coleta em janela com Metal, Forward+ e passo fixo de 20 quadros por segundo. A partir da entrada, andar até pedra e árvore, tentar repetir a coleta de pedra, construir a bancada, serrar, salvar, continuar, montar kit, ampliar e visitar. Resultado de 2 estufas, 45 créditos e 0 tábuas e pedras. [Bancada](../v0.19-clareira.png), [receita](../v0.19-receita.png) e [estufa](../v0.19-segunda.png).
+- Regressão sem janela passou nos percursos de interiores, menus, passeio, cozinha, banco, janela, Mochis, campanha solar, roteiro, horta, porta, caminho, celeiro, torre, linha e coleta. Em linha, a partida preservou 10 cargas em trânsito e o celeiro recebeu 12 lotes.
+- A cópia arquivada passou com `./Jogar.command --versao V0.19 --headless --max-fps 30 --quit-after 1600 --script "$PWD/testes/solar.gd" -- /tmp/gb19zip coleta`. Com `--fixed-fps 20` no lugar do limite em tempo real, o percurso passou com aviso ao sair sobre um AudioStreamWAV e oito reproduções WAV. O aviso não apareceu na execução em tempo real nem na captura em janela.
+
+O passo fixo não mede desempenho gráfico. Faltam medir FPS, observar jogadores encontrando a clareira e avaliar o esforço de coleta manual em escala. Para o devlog, gravar a compra em G da V0.18 e depois o saldo antes e depois de usar a bancada da V0.19.
+
+## V0.20 · Extração automática
+
+Referência V0.19. O [ADR 011](../adr/011-extracao.md) exige construir a segunda estufa sem repetir a coleta depois de instalar os postos.
+
+- macOS em Apple M1, Godot 4.8 .NET e .NET 10. [Testes de regras](../../testes/Program.cs) a 5, 15, 60 e 144 quadros simulados por segundo passaram. Após 6 s, pausar a pedreira, salvar e avançar 12 s deu 4 tábuas, nenhuma pedra e 6 s acumulados na pedreira. Retomar por 6 s e ampliar deixou 4 tábuas e nenhuma pedra. A leitura de uma gravação sem os campos dos postos preservou os materiais.
+- [Percurso automatizado](../../testes/solar.gd) em janela com Metal e Forward+. Coletar uma vez em cada fonte, construir a bancada, serrar, instalar ambos os postos e confirmar saldos zerados. Pausar a pedreira pelo inventário, salvar e retomar. Montar o kit, caminhar até a pedreira e religar com E. O estoque alcançou 4 tábuas e 3 pedras. A bancada instalou a segunda estufa e consumiu o lote. [Máquinas](../v0.20-extracao.png) e [controle](../v0.20-controle.png).
+- A cópia passou com `./Jogar.command --versao V0.20 --headless --quit-after 1500 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb20zip extracao`. Regressões sem janela incluíram coleta manual, interiores, campanha, percurso a pé, torre, celeiro e linha de 200 estufas com estoque preparado. Oito diagramas renderizados e links locais verificados.
+
+O teste com passo fixo não mede FPS gráfico. O ritmo de expansão ainda precisa de observação com jogadores. Para o devlog, comparar o inventário parado na V0.19 com o primeiro lote entrando na V0.20.

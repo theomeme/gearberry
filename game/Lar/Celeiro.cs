@@ -6,7 +6,16 @@ namespace Gearberry;
 public sealed class Celeiro
 {
     public const int Capacidade = 12;
-    public const double Intervalo = 2;
+    public const double Intervalo = 4;
+    [JsonInclude] public int Alvo { get; private set; }
+    [JsonInclude] public int Turno { get; private set; }
+
+    internal void Cancelar(int id)
+    {
+        if (Alvo != id) return;
+        Alvo = 0;
+        Espera = 0;
+    }
     [JsonInclude] public int Estoque { get; private set; }
     [JsonInclude] public bool Automatico { get; private set; } = true;
     [JsonInclude] public int ParaCozinha { get; private set; }
@@ -15,7 +24,7 @@ public sealed class Celeiro
     [JsonInclude] public double Espera { get; private set; }
 
     internal bool Valido(int enviados) =>
-        Estoque is >= 0 and <= Capacidade && Espera is >= 0 and <= Intervalo &&
+        Turno is >= 0 and < 5 && Alvo >= 0 && Estoque is >= 0 and <= Capacidade && Espera is >= 0 and <= Intervalo &&
         ParaCozinha >= 0 && ParaOficina >= 0 && (long)Estoque + ParaCozinha + ParaOficina <= enviados;
 
     public void Alternar() => Automatico = !Automatico;
@@ -27,24 +36,39 @@ public sealed class Celeiro
         return true;
     }
 
-    internal Maquina? Destino(List<Maquina> maquinas, Prioridade prioridade = Prioridade.Alternar, bool suspender = false)
+    internal Maquina? Destino(List<Maquina> maquinas, Prioridade prioridade = Prioridade.Alternar, bool suspender = false, Divisao modo = Divisao.Preferencia)
     {
         Maquina? cozinha = null, oficina = null;
         foreach (var m in maquinas)
         {
             if (!m.Ativa || m.Entrada >= Fazenda.LimiteEntrada) continue;
+            if (m.Id == Alvo && Alvo != 0 && (m.Tipo == Tipo.Cozinha || m.Tipo == Tipo.Oficina && !suspender)) return m;
             if (m.Tipo == Tipo.Cozinha && (cozinha == null || m.Entrada < cozinha.Entrada)) cozinha = m;
             if (!suspender && m.Tipo == Tipo.Oficina && (oficina == null || m.Entrada < oficina.Entrada)) oficina = m;
         }
         bool preferirOficina = prioridade == Prioridade.Oficina || prioridade == Prioridade.Alternar && VezDaOficina;
+        if (modo == Divisao.Exclusiva && prioridade != Prioridade.Alternar)
+            return preferirOficina ? oficina : cozinha;
+        if (modo == Divisao.Proporcional && prioridade != Prioridade.Alternar && Turno == 4)
+            preferirOficina = !preferirOficina;
+        if (modo == Divisao.Inteligente && cozinha != null && oficina != null)
+        {
+            int falta = cozinha.Entrada * 3 - oficina.Entrada * 2;
+            if (falta != 0) preferirOficina = falta > 0;
+        }
         return preferirOficina ? oficina ?? cozinha : cozinha ?? oficina;
     }
 
-    internal void Avancar(double passo, List<Maquina> maquinas, Prioridade prioridade = Prioridade.Alternar, bool suspender = false)
+    internal void Avancar(double passo, List<Maquina> maquinas, Prioridade prioridade = Prioridade.Alternar, bool suspender = false, Divisao modo = Divisao.Preferencia)
     {
         if (!Automatico || Estoque == 0) return;
-        Espera = System.Math.Min(Intervalo, Espera + passo);
-        if (Espera < Intervalo || Destino(maquinas, prioridade, suspender) is not { } destino) return;
+        var destino = Destino(maquinas, prioridade, suspender, modo);
+        if (destino == null) { Cancelar(Alvo); return; }
+        if (Alvo != destino.Id) { Alvo = destino.Id; Espera = 0; }
+        Espera += passo;
+        if (Espera < Intervalo) return;
+        Alvo = 0;
+        if (modo == Divisao.Proporcional) Turno = (Turno + 1) % 5;
         destino.Entrada++;
         Estoque--;
         Espera = 0;
