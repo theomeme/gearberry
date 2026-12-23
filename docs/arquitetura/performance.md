@@ -138,3 +138,14 @@ dotnet run --project testes/Testes.csproj
 | 200 | 10,00 ms | 10,213 ms | 102 |
 
 A pequena diferença de tempo não permite concluir que a expansão seja gratuita. Há mais chamadas de desenho. Falta medir com muitos consumidores na grade, em movimento e em outras máquinas. Ainda não houve observação de jogadores sobre ritmo e preço.
+
+## V0.19 · Coleta e construção
+
+Referência V0.18, com expansão de 20 créditos. Critério da [decisão de materiais](../adr/010-materiais.md) na V0.19 — uma árvore e uma rocha devem permitir construir a bancada e a segunda estufa, mantendo 45 créditos e conservando o inventário ao salvar.
+
+- macOS, Apple M1, Godot 4.8 .NET e .NET 10. A suíte de [regras](../../testes/Program.cs) confirmou reposição em 30 s simulados, recusa do lote sem débito parcial, retomada e leitura de JSON sem Bolsa. O cenário de escala com materiais preparados manteve 200 estufas e 12.000 vendas de excedentes durante 600 s simulados.
+- [Percurso automatizado](../../testes/solar.gd) no modo coleta em janela com Metal, Forward+ e passo fixo de 20 quadros por segundo. A partir da entrada, andar até pedra e árvore, tentar repetir a coleta de pedra, construir a bancada, serrar, salvar, continuar, montar kit, ampliar e visitar. Resultado de 2 estufas, 45 créditos e 0 tábuas e pedras. [Bancada](../v0.19-clareira.png), [receita](../v0.19-receita.png) e [estufa](../v0.19-segunda.png).
+- Regressão sem janela passou nos percursos de interiores, menus, passeio, cozinha, banco, janela, Mochis, campanha solar, roteiro, horta, porta, caminho, celeiro, torre, linha e coleta. Em linha, a partida preservou 10 cargas em trânsito e o celeiro recebeu 12 lotes.
+- A cópia arquivada passou com `./Jogar.command --versao V0.19 --headless --max-fps 30 --quit-after 1600 --script "$PWD/testes/solar.gd" -- /tmp/gb19zip coleta`. Com `--fixed-fps 20` no lugar do limite em tempo real, o percurso passou com aviso ao sair sobre um AudioStreamWAV e oito reproduções WAV. O aviso não apareceu na execução em tempo real nem na captura em janela.
+
+O passo fixo não mede desempenho gráfico. Faltam medir FPS, observar jogadores encontrando a clareira e avaliar o esforço de coleta manual em escala. Para o devlog, gravar a compra em G da V0.18 e depois o saldo antes e depois de usar a bancada da V0.19.

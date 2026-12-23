@@ -97,3 +97,24 @@ Cada embarque reserva uma vaga. Soma de estoque e cargas de entrada limitada a 1
 - Exclusiva espera pelo tipo selecionado. Selecione cozinha ou oficina para ativar a restrição.
 - Inteligente compara as entradas divididas pelos brotos por receita, dois na cozinha e três na oficina. Em empate, usa a preferência.
 - A meta de rações assume a preferência da cozinha para novos embarques enquanto houver déficit. A proteção de bateria torna oficinas indisponíveis. Pausa no celeiro congela a saída, sem interromper o recebimento.
+
+## V0.19 · Coleta e bancada
+
+[ADR 010](../adr/010-materiais.md) · [Gravação dos materiais](persistencia.md)
+
+```mermaid
+flowchart LR
+    A[Árvore] -->|8 madeiras| I[Inventário]
+    R[Rocha] -->|5 pedras| I
+    I -->|4 madeiras e 2 pedras| B[Bancada]
+    B -->|2 madeiras rendem 2 tábuas| I
+    B --> F[Expandir]
+    G[Logística em lote] --> F
+    F --> V{Kit montado e espaço na ala?}
+    V -->|Sim| D{4 tábuas e 3 pedras por módulo?}
+    D -->|Sim| M[Debitar lote e instalar módulos]
+    V -->|Não| X[Preservar saldo]
+    D -->|Não| X
+```
+
+Cada ponto fica indisponível por 30 segundos de simulação após a coleta. O jogador pode buscar outro ponto durante a espera. A expansão em lote também exige a bancada construída.

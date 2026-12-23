@@ -10,7 +10,7 @@ public enum Divisao { Preferencia, Proporcional, Exclusiva, Inteligente }
 // Cada módulo tem sua própria água e ciclo. A estufa original controla a linha inteira.
 public sealed class Logistica
 {
-    public const int Maximo = 200, Preco = 20;
+    public const int Maximo = 200;
     public const double Viagem = 6;
     public List<Irrigacao> Modulos { get; init; } = [];
     public List<Carga> EmTransito { get; init; } = [];

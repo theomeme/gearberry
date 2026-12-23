@@ -68,14 +68,13 @@ public sealed class Fazenda
         new("Festa dos Mochis", 0, 46, 38, 16, 14, 120, "Equilibre os dois pedidos nos últimos 60 s.")
     ];
 
+    public Inventario Bolsa { get; init; } = new();
     public Logistica Linha { get; init; } = new();
     public string? Expandir(int quantidade)
     {
         if (Horta.Etapa != MontagemRural.Completa) return "Monte o poço e a estufa primeiro.";
         if (quantidade <= 0 || quantidade > Logistica.Maximo - Linha.Total) return "Sem terrenos suficientes.";
-        int custo = quantidade * Logistica.Preco;
-        if (Creditos < custo) return $"Faltam {custo - Creditos} créditos.";
-        Creditos -= custo;
+        if (Bolsa.GastarEstufas(quantidade) is { } erro) return erro;
         for (int i = 0; i < quantidade; i++)
         {
             var modulo = new Irrigacao();
@@ -356,7 +355,7 @@ public sealed class Fazenda
     }
 
     [JsonIgnore] public bool Valida =>
-        Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Celeiro != null && Linha != null && Linha.Valida(this) &&
+        Bolsa != null && Bolsa.Valido(Tempo) && Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Celeiro != null && Linha != null && Linha.Valida(this) &&
         Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
         Tempo >= 0 && double.IsFinite(Tempo) && Fracao is >= 0 and < Passo &&
         Maquinas is { Count: > 0 and <= Colunas * Linhas } && Ligacoes != null &&

@@ -63,7 +63,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.18";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.19";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -140,6 +140,11 @@ public partial class Passeio : Jardim
         if (!Integrado)
             foreach (Vector2 pet in new Vector2[] { new(.3f, 4.1f), new(-.68f, 3.6f), new(1.26f, 3.5f), new(LugarPreto.X, LugarPreto.Z), new(-1.3f, .45f) })
                 circulos.Add((pet, .54f));
+        if (Integrado)
+        {
+            Bloco(LocalBancada.X,LocalBancada.Y,2.14f,1);
+            MontarClareira();
+        }
         Lago();
         Floresta();
         Flores();
@@ -175,6 +180,7 @@ public partial class Passeio : Jardim
                 mesh.SetSurfaceOverrideMaterial(0, f.Cor("847669"));
                 mesh.SetSurfaceOverrideMaterial(1, f.Cor("a9a396"));
             }
+            Registrar(100+i,pedra,Insumo.Pedra);
             circulos.Add((new(x, z), .65f));
             for (int j = 0; j < 4; j++)
                 f.Cilindro(this, new(x + R(-.35f, .35f), .17f, z + R(-.35f, .35f)), .065f, R(.6f, 1.35f), "659344").RotateZ(R(-.3f, .3f));
@@ -183,6 +189,7 @@ public partial class Passeio : Jardim
 
     void Floresta()
     {
+        int numero=200;
         void Arvore(float x, float z)
         {
             if (Integrado && x < -18.7f) x -= 82;
@@ -194,6 +201,7 @@ public partial class Passeio : Jardim
                 m.SetSurfaceOverrideMaterial(0, f.Cor(pinho ? "276557" : sorte.Next(2) == 0 ? "589744" : "81ad45"));
                 m.SetSurfaceOverrideMaterial(1, f.Cor("81452d"));
             }
+            Registrar(numero++,arvore,Insumo.Madeira);
             circulos.Add((new(x, z), .63f));
         }
         for (int i = 0; i < 42; i++)
@@ -208,7 +216,7 @@ public partial class Passeio : Jardim
             }
         }
         if (!Integrado) { Arvore(-.5f, -4); Arvore(6.6f, -4); }
-        Arvore(Integrado ? 8.2f : 6.1f, 5); Arvore(-6, 13);
+        Arvore(Integrado ? 8.2f : 6.1f, 5); Arvore(Integrado ? -8 : -6, 13);
         Arvore(-10, 12); Arvore(Integrado ? -20 : -16, 3); Arvore(3, 17); Arvore(Integrado ? -9 : -7, -8);
     }
 
@@ -264,7 +272,8 @@ public partial class Passeio : Jardim
     {
         (pos, giro, inclinacao) = vista switch
         {
-            11 => (new Vector2(-19.8f,7.1f), 1.37f, -.11f),
+            14 => (new Vector2(-4.5f,12.25f),0f,RedeAtiva?.Bolsa.Construida==true ? -.26f : -.49f),
+            11 => (new Vector2(-19.8f,7.1f), RedeAtiva?.Linha.Total==2 ? 2.1f : 1.37f, -.11f),
             12 => (new Vector2(7,8.3f), .67f, .23f),
             13 => (new Vector2(8.7f,-9.95f), -1.17f, .21f),
             10 => (Terminal.Local + new Vector2(0, 2.85f), 0f, -.08f),
@@ -278,6 +287,7 @@ public partial class Passeio : Jardim
             _ => (new Vector2(0, 11.6f), 0f, Integrado ? .055f : -.045f)
         };
         Olhar();
+        if (RedeAtiva != null) AtualizarColeta(RedeAtiva,false);
     }
 
     void Olhar()

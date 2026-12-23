@@ -1,6 +1,6 @@
 # ADR 009 · Estufas modulares e transporte com reserva
 
-**Status** — Aceito na V0.18. Substitui o despacho instantâneo do [ADR 007](007-celeiro.md) e complementa o [ADR 008](008-central-da-torre.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.18. Preço da expansão substituído pelo [ADR 010](010-materiais.md) na V0.19. Substitui o despacho instantâneo do [ADR 007](007-celeiro.md) e complementa o [ADR 008](008-central-da-torre.md). [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

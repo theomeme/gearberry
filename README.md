@@ -4,13 +4,24 @@ Em **Gearberry**, você automatiza uma fazenda para cuidar dos **Mochis**, bichi
 
 Jogo para um jogador, em desenvolvimento com Godot 4 e C#. Para rodar em outra máquina, instale o [Godot .NET e o SDK .NET](docs/devlogs/devlog-01.md), importe [game/project.godot](game/project.godot) no editor, compile e pressione **F5**.
 
+O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as próximas versões.
+
 ## Arquitetura e decisões
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
-## V0.18 · Logística e expansão da fazenda
+## V0.19 · Da coleta à segunda estufa
 
 Execute `./Jogar.command` e escolha **Explorar fazenda**.
+
+1. Ande à esquerda do ponto de partida ou use **H** para chegar à clareira. Aproxime-se da árvore à esquerda e da rocha à direita. Use **E** em cada uma para obter 8 madeiras e 5 pedras. **I** mostra o inventário. Cada fonte se recupera em 30 segundos de simulação.
+2. Volte ao centro da clareira. Use **E**, escolha **Construir bancada** (4 madeiras e 2 pedras) e **Serrar tudo**. Sobram 4 tábuas e 3 pedras. Feche com **I**. [Ver a bancada](docs/v0.19-clareira.png).
+3. Monte o kit gratuito se necessário. Use **9** e três toques em **E** no poço, depois **0** e dois toques em **E** na estufa.
+4. Volte com **H**, pressione **E** e escolha [Construir estufa](docs/v0.19-receita.png). Use **I** e **J** para visitar a [nova estufa](docs/v0.19-segunda.png). **G** permite construir em lote até 200 estufas no total. A grade mantém os preços em créditos.
+
+## V0.18 · Logística e expansão da fazenda
+
+Execute `./Jogar.command --versao V0.18` e escolha **Explorar fazenda**.
 
 1. Monte o poço com **9** e três toques em **E**, depois a estufa com **0** e dois toques em **E**.
 2. Abra **G** ou escolha **Logística** na torre. Compre uma estufa por 20 créditos, dez por 200 ou o máximo permitido pelo saldo. O limite de 200 inclui a original. Em uma partida nova, os 45 créditos compram dois módulos. Deixe no modo venda para reinvestir a renda.

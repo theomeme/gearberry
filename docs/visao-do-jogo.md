@@ -345,3 +345,7 @@ O jogador acompanha a fazenda e escolhe prioridades e condições na torre. A si
 ## V0.18 · Escala e logística
 
 A expansão ocupa fileiras no oeste da fazenda, com compra por créditos e pausa individual. A produção pode chegar a 200 estufas enquanto a saída do celeiro mantém vazão fixa. O [ADR 009](adr/009-logistica-modular.md) registra os custos dessa escolha. No próximo teste, observar se o jogador consegue explicar o acúmulo e decidir entre pausar estufas, mudar o destino e vender excedentes.
+
+## V0.19 · Construção com materiais
+
+O jogador coleta madeira e pedra em primeira pessoa, monta a bancada e transforma madeira em tábuas. Cada estufa adicional na ala oeste consome quatro tábuas e três pedras. Esses valores são provisórios. O kit inicial continua gratuito. O crédito das vendas continua disponível para a grade. A extração automática é uma hipótese do [roadmap](roadmap.md).

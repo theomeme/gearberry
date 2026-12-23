@@ -667,23 +667,53 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
 }
 Console.WriteLine("V0.17 · prioridades, meta móvel, reserva, excedentes e gravação OK");
 
+static void Equipar(Fazenda f)
+{
+    var b=f.Bolsa;
+    Aplicar(b.Coletar(0,Insumo.Madeira,f.Tempo));
+    Aplicar(b.Coletar(1,Insumo.Pedra,f.Tempo));
+    Aplicar(b.Construir());
+    Aplicar(b.Serrar(2));
+    Aplicar(b.Coletar(2,Insumo.Madeira,f.Tempo));
+    Aplicar(b.Coletar(3,Insumo.Pedra,f.Tempo));
+    Aplicar(b.Serrar(2));
+}
+{
+    var f=new Fazenda();
+    Verificar(f.Bolsa.Construir()!=null && f.Bolsa.Serrar(1)!=null,"Bancada sem material");
+    Equipar(f);
+    Verificar(f.Expandir(1)!=null && f.Bolsa.Quantidade(Insumo.Tabua)==8,"Kit incompleto");
+    f=Reabrir(f);
+    Verificar(f.Bolsa.Construida && f.Bolsa.Coletar(0,Insumo.Madeira,f.Tempo)!=null && f.Bolsa.Quantidade(Insumo.Madeira)==4,"Reposição após salvar");
+    f.Avancar(30);
+    Aplicar(f.Bolsa.Coletar(0,Insumo.Madeira,f.Tempo));
+    f.Bolsa.Itens[Insumo.Pedra]=-1;
+    Verificar(!f.Valida,"Inventário negativo");
+    f=Plantar();
+    Equipar(f);
+    Verificar(f.Expandir(3)!=null && f.Bolsa.Quantidade(Insumo.Pedra)==8 && f.Bolsa.Quantidade(Insumo.Tabua)==8,"Débito parcial");
+    Aplicar(f.Expandir(1));
+    var antigo=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+    antigo.Remove("Bolsa");
+    var restaurada=JsonSerializer.Deserialize<Fazenda>(antigo.ToJsonString())!;
+    Verificar(restaurada.Valida && !restaurada.Bolsa.Construida && restaurada.Linha.Total==2,"Save anterior à bancada");
+    Console.WriteLine("V0.19 · coleta, receitas, reposição e compatibilidade OK");
+}
 {
     var f = Plantar();
     Verificar(f.Expandir(3)!=null && f.Linha.Total==1 && f.Creditos==45,"Compra sem saldo");
+    Equipar(f);
     Aplicar(f.Expandir(2));
     f.Linha.Modulos[0].AlternarModulo();
     f.Avancar(18);
-    Verificar(f.Horta.Colheitas==2 && f.Creditos==7,"Pausa individual");
+    Verificar(f.Horta.Colheitas==2 && f.Creditos==47,"Pausa individual");
     f.Linha.Modulos[0].AlternarModulo();
-    // Financiar a expansão só com a produção, sem crédito de teste.
-    while (f.Linha.Total<200 && f.Tempo<2500)
-    {
-        f.Avancar(10);
-        int n=Math.Min(200-f.Linha.Total,f.Creditos/20);
-        if (n>0) Aplicar(f.Expandir(n));
-    }
-    Verificar(f.Linha.Total==200 && f.Expandir(1)!=null && f.Creditos==45+f.Horta.Colheitas-3980,"Expansão até 200");
-    Console.WriteLine($"V0.18 · 200 estufas aos {f.Tempo}s");
+    // Estoque de teste para isolar a capacidade da linha.
+    f.Bolsa.Itens[Insumo.Pedra]=197*3;
+    f.Bolsa.Itens[Insumo.Tabua]=197*4;
+    Aplicar(f.Expandir(197));
+    f.Avancar(54);
+    Verificar(f.Linha.Total==200 && f.Expandir(1)!=null && f.Creditos==45+f.Horta.Colheitas,"Expansão até 200");
     f.Horta.AlternarDestino();
     f.Avancar(4);
     f=Reabrir(f);
@@ -700,6 +730,7 @@ Console.WriteLine("V0.17 · prioridades, meta móvel, reserva, excedentes e grav
 foreach(int fps in new[]{5,15,60,144})
 {
     var f=Plantar();
+    Equipar(f);
     Aplicar(f.Expandir(2));
     f.Horta.AlternarDestino();
     for(int i=0;i<fps*24;i++) f.Avancar(1.0/fps);

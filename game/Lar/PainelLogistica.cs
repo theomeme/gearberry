@@ -5,6 +5,7 @@ namespace Gearberry;
 public sealed partial class DemoSolar
 {
     readonly Panel logistica = new();
+    readonly Label materiais = new();
     readonly Label capacidade = new(), diagnostico = new(), fluxo = new(), resultadoCompra = new();
     readonly Button aba = new(), modo = new(), enviar = new(), completar = new();
     readonly Button[] preferir = [new(),new(),new()];
@@ -24,7 +25,7 @@ public sealed partial class DemoSolar
         AtualizarTorre();
     }
 
-    void Comprar(int n)
+    void ConstruirLote(int n)
     {
         var f = Fazenda;
         resultadoCompra.AddThemeColorOverride("font_color",new Color("ff9987"));
@@ -35,13 +36,13 @@ public sealed partial class DemoSolar
             return;
         }
         var erro = f.Expandir(n);
-        resultadoCompra.Text = erro ?? $"Ala oeste ampliada   ·   +{n}   ·   Custo de {n*Logistica.Preco} créditos";
+        resultadoCompra.Text = erro ?? $"Ala oeste ampliada   ·   +{n}   ·   {4*n} tábuas e {3*n} pedras usadas";
         resultadoCompra.AddThemeColorOverride("font_color",new Color(erro == null ? Verde : "ff9987"));
         sons.Clicar();
         AtualizarTorre();
     }
 
-    int Possiveis => System.Math.Min(Logistica.Maximo-Fazenda.Linha.Total,Fazenda.Creditos/Logistica.Preco);
+    int Possiveis => System.Math.Min(Logistica.Maximo-Fazenda.Linha.Total,Fazenda.Bolsa.Lotes(Inventario.Estufa));
 
     void MontarLogistica()
     {
@@ -52,10 +53,10 @@ public sealed partial class DemoSolar
         torre.AddChild(logistica);
         Texto(logistica,new(),12,3,450,38,23,texto:"Ala oeste   /   Estufas");
         Texto(logistica,capacidade,415,6,480,32,17,Verde,HorizontalAlignment.Right);
-        Texto(logistica,new(),12,44,875,26,16,Claro,texto:"Cada módulo inclui bomba solar, reserva de água e coletor. O poço e a estufa comandam toda a ala.");
-        Botao(logistica,new(),"MaisUma","+1    ·    20 cr",12,82,149,41,()=>Comprar(1));
-        Botao(logistica,new(),"MaisDez","+10    ·    200 cr",172,82,167,41,()=>Comprar(10));
-        Botao(logistica,completar,"Maximo","",350,82,228,41,()=>Comprar(Possiveis));
+        Texto(logistica,materiais,12,44,875,26,16,Claro);
+        Botao(logistica,new(),"MaisUma","+1 estufa",12,82,149,41,()=>ConstruirLote(1));
+        Botao(logistica,new(),"MaisDez","+10 estufas",172,82,167,41,()=>ConstruirLote(10));
+        Botao(logistica,completar,"Maximo","",350,82,228,41,()=>ConstruirLote(Possiveis));
         Botao(logistica,enviar,"EnviarLinha","",592,82,302,41,()=>Configurar(8));
         Texto(logistica,resultadoCompra,12,126,880,32,15,Verde);
         Texto(logistica,new(),12,165,310,36,22,texto:"Distribuidor");
@@ -97,7 +98,8 @@ public sealed partial class DemoSolar
         var l=f.Linha;
         var b=f.Celeiro;
         capacidade.Text=$"{l.Total} / {Logistica.Maximo} estufas    ·    {f.Horta.Colheitas} colheitas";
-        completar.Text=$"Máximo   +{Possiveis}   ·   {Possiveis*Logistica.Preco} cr";
+        materiais.Text=$"Por estufa   ·   4 tábuas + 3 pedras       Inventário   ·   {f.Bolsa.Quantidade(Insumo.Tabua)} tábuas e {f.Bolsa.Quantidade(Insumo.Pedra)} pedras      H   Bancada";
+        completar.Text=$"Máximo   +{Possiveis}";
         completar.Disabled=Possiveis==0;
         enviar.Disabled=f.Horta.Etapa!=MontagemRural.Completa;
         enviar.Text=enviar.Disabled ? "Monte o poço (9) e a estufa (0)" : f.Horta.EnviarRede ? "Estufas → Celeiro   ·   Trocar" : "Estufas → Venda   ·   Trocar";
