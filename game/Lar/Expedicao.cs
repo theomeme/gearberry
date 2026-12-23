@@ -6,7 +6,6 @@ namespace Gearberry;
 public sealed class Expedicao
 {
     readonly Node3D[] caixas = new Node3D[Celeiro.Capacidade];
-    readonly Node3D carga;
     readonly Label3D placa, esquerda, direita;
     readonly Oficina f = new(simples: true);
     (int estoque, int cozinha, int oficina, bool carga) anterior = (-1,0,0,false);
@@ -32,8 +31,6 @@ public sealed class Expedicao
         f.Caixa(cais, new(0,2.27f,0), new(5,.1f,.42f), "20746b");
         for (int i = -9; i <= 9; i++)
             f.Caixa(cais, new(i*.25f,2.33f,0), new(.17f,.06f,.44f), Pinho);
-        carga = Caixa(cais, default);
-        carga.Scale = Vector3.One * .78f;
     }
 
     Node3D Caixa(Node3D pai, Vector3 pos)
@@ -51,20 +48,16 @@ public sealed class Expedicao
     public void Atualizar(Fazenda fazenda)
     {
         var c = fazenda.Celeiro;
-        var destino = c.Automatico && c.Estoque > 0 ? fazenda.ProximaEntrega() : null;
-        var atual = (c.Estoque, c.ParaCozinha, c.ParaOficina, destino != null);
+        bool emViagem = c.Alvo != 0;
+        var atual = (c.Estoque, c.ParaCozinha, c.ParaOficina, emViagem);
         if (anterior != atual)
         {
             anterior = atual;
             placa.Text = $"CELEIRO   ·   {c.Estoque}/{Celeiro.Capacidade}";
             esquerda.Text = $"Cozinha  ·  {c.ParaCozinha}";
             direita.Text = $"Oficina  ·  {c.ParaOficina}";
-            carga.Visible = destino != null;
-            int guardadas = c.Estoque - (carga.Visible ? 1 : 0);
+            int guardadas = c.Estoque - (emViagem ? 1 : 0);
             for (int i = 0; i < caixas.Length; i++) caixas[i].Visible = i < guardadas;
         }
-        if (destino == null) return;
-        float t = (float)((c.Espera + fazenda.Fracao) / Celeiro.Intervalo);
-        carga.Position = new((destino.Tipo == Tipo.Cozinha ? -2.32f : 2.32f) * t, 2.36f, 0);
     }
 }

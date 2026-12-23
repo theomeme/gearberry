@@ -2,12 +2,13 @@
 
 [System Design](system-design.md) · [ADR 002](../adr/002-assets-prontos.md) · [ADR 003](../adr/003-direcao-low-poly.md)
 
-## Bibliotecas visuais da V0.17
+## Bibliotecas visuais da V0.18
 
 Os modelos de terceiros listados aqui usam **CC0 1.0**. São arquivos GLB locais em [game/Modelos](../../game/Modelos). Os registros de origem abaixo incluem os links dos autores e, quando aplicável, os espelhos de distribuição.
 
 | Autor e pacote | Conteúdo incorporado | Uso e procedência |
 | --- | --- | --- |
+| Kenney · Factory Kit 3.0 | Esteiras, junção, máquina e caixa | [Arquivos e adaptações](../../game/Modelos/Factory/README.md) · [CC0](../../game/Modelos/Factory/License.txt) |
 | Kenney · Nature Kit | 4 modelos de árvores e pedras | [Origem](../../game/Modelos/NatureKit.md) · [Jardim](../../game/Lar/Jardim.cs) |
 | Quaternius · Barn e Crops | Celeiro e canteiros | [Origem de cada modelo](../../game/Modelos/Fazenda.md) · [Passeio](../../game/Lar/Passeio.cs) |
 | Kay Lousberg · KayKit Medieval Hexagon | Moinho, poço e nuvens | [Conversão para GLB](../../game/Modelos/Fazenda.md) · [Licença](../../game/Modelos/KayKit-LICENSE.txt) |

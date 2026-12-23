@@ -1,6 +1,6 @@
 # ADR 007 · Estoque entre a estufa e a grade
 
-**Status** — Aceito na V0.16. Substitui a entrega direta do [ADR 006](006-irrigacao-no-mapa.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.16. O despacho instantâneo foi substituído pelo [ADR 009](009-logistica-modular.md) na V0.18. Substitui a entrega direta do [ADR 006](006-irrigacao-no-mapa.md). [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

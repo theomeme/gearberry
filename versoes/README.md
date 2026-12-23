@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.18](V0.18.zip), execute `./Jogar.command --versao V0.18`. Monte o kit e use **G** para expandir, **J** para ver as fileiras e **K** para ver o distribuidor. Compare a [viagem dos brotos](../README.md) com a saída da V0.17. Evite salvar na versão anterior, que não entende os módulos nem as cargas em trânsito.
+
 Na [V0.17](V0.17.zip), execute `./Jogar.command --versao V0.17`. Em **Explorar fazenda**, use **T** e **E**. Teste a [central da torre](../README.md) com a regra 4 e compare a próxima colheita após o 12º broto com a espera da V0.16. As versões compartilham a partida. Salvar na anterior descarta as regras.
 
 Na [V0.16](V0.16.zip), rode `./Jogar.command --versao V0.16`. Siga a [montagem](../README.md), use **Q** na estufa e **3** para ver o estoque crescer mesmo sem cozinha. **E** no celeiro controla a distribuição. Compare com a espera imediata da V0.15. Salvar na versão anterior descarta o estoque.

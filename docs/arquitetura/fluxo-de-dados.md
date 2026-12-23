@@ -10,6 +10,7 @@ sequenceDiagram
     participant D as DemoSolar
     participant F as Fazenda
     participant R as Central
+    participant L as Logistica
     participant H as Irrigacao
     participant B as Celeiro
     participant Q as QuintalSolar
@@ -22,17 +23,19 @@ sequenceDiagram
         opt Produção em andamento
             D->>F: Avancar(dt vezes ritmo)
             F->>R: Avaliar reserva da bateria
-            F->>H: Passo de 0,25 s e chuva
+            F->>L: Passo de 0,25 s e chuva
+            L->>B: Descarregar caixas com 6 s de viagem
+            L->>H: Avançar cada módulo em rodízio
             opt Colheita pronta
                 H->>F: Vender ou guardar broto
                 opt Envio ativado
-                    F->>B: Depositar se houver espaço
+                    F->>L: Reservar vaga e registrar origem e instante
                 end
                 F-->>H: Aceitar ou aguardar espaço
             end
             F->>F: Produção e distribuição pelos tubos
             F->>R: Atualizar entregas em 60 s e obter prioridade
-            F->>B: Distribuir para a próxima máquina livre
+            F->>B: Avançar viagem de 4 s ao destino
             F->>F: Conferir pedido
         end
         D->>Q: Atualizar com estado e seleção
@@ -68,9 +71,10 @@ flowchart LR
     E -->|2 s de rega e 6 s de crescimento| C[Coletor]
     C -->|2 s| D{Destino}
     D -->|Venda| V[1 crédito]
-    D -->|Envio| L[Celeiro até 12 brotos]
+    D -->|Reserva| X[Esteira de coleta]
+    X -->|6 s| L[Celeiro até 12 brotos]
     L -->|cheio e venda de excedentes ligada| V
-    L -->|1 broto a cada 2 s| J{Vez e vaga}
+    L -->|1 broto a cada 4 s| J{Vez e vaga}
     R[Preferência e regras da torre] --> J
     J --> K[Cozinha]
     J --> O[Oficina]
@@ -78,8 +82,18 @@ flowchart LR
 
 A bomba para com chuva, pausa local ou tanque cheio. A estufa consome uma unidade ao iniciar um lote. Sem coletor, o cultivo maduro aguarda instalação. Com o celeiro cheio, o lote permanece no coletor até a liberação ou a mudança para venda.
 
-Por padrão, o [celeiro](../adr/007-celeiro.md) alterna cozinha e oficina. Se o tipo preferido estiver indisponível, o outro recebe. Dentro de cada tipo, vence a máquina ativa com menos brotos, abaixo do limite de seis. Em empate vale a ordem de instalação. Sem vaga, a espera para em dois segundos. A transferência debita uma unidade e incrementa a entrada no mesmo passo, depois dos tubos e antes de conferir o pedido. A nova entrada só afeta a demanda de energia do passo seguinte. A entrega de brotos não conta como ração, brinquedo ou água no abrigo.
+Por padrão, o [celeiro](../adr/007-celeiro.md) alterna cozinha e oficina. Se o tipo preferido estiver indisponível, o outro recebe. Dentro de cada tipo, vence a máquina ativa com menos brotos, abaixo do limite de seis. Em empate vale a ordem de instalação. Sem vaga, a carga aguarda no estoque. A viagem dura quatro segundos e pode ser cancelada se o destino deixar de aceitar brotos. A transferência debita uma unidade e incrementa a entrada no mesmo passo, depois dos tubos e antes de conferir o pedido. A nova entrada só afeta a demanda de energia do passo seguinte. A entrega de brotos não conta como ração, brinquedo ou água no abrigo.
 
-## Ordem das regras na V0.17
+## Ordem das regras a partir da V0.17
 
-A [torre](../adr/008-central-da-torre.md) avalia a reserva antes da demanda. A estufa tenta depositar antes do despacho. Se não couber, a regra de venda pode aceitar o lote sem tocar no estoque. A grade usa os tubos antes do celeiro. A torre descarta horários de entrega com idade de 60 s ou mais e resolve a preferência conforme a meta. A pausa manual do celeiro bloqueia o despacho. Oficinas suspensas não recebem, produzem ou despacham. A mesma seleção de destino orienta a esteira e o painel.
+A [torre](../adr/008-central-da-torre.md) avalia a reserva antes da demanda. A estufa tenta reservar uma vaga antes do despacho. Se não couber, a regra de venda pode aceitar o lote sem tocar no estoque. A grade usa os tubos antes do celeiro. A torre descarta horários de entrega com idade de 60 s ou mais e resolve a preferência conforme a meta. A pausa manual do celeiro bloqueia o despacho. Oficinas suspensas não recebem, produzem ou despacham. A mesma seleção de destino orienta a esteira e o painel.
+
+## Coleta e distribuição da V0.18
+
+Cada embarque reserva uma vaga. Soma de estoque e cargas de entrada limitada a 12. Em partidas novas, brotos enviados = cargas de entrada + estoque + entregas à cozinha + entregas à oficina. A caixa de saída continua no saldo até chegar. As prateleiras descontam a caixa visível em viagem.
+
+- Preferencial atende o tipo escolhido enquanto houver vaga e usa o outro em caso de bloqueio. Alternar reveza os dois.
+- Proporcional prefere o outro tipo a cada quinta entrega. A razão 80/20 vale com uma preferência fixa e os dois tipos livres.
+- Exclusiva espera pelo tipo selecionado. Selecione cozinha ou oficina para ativar a restrição.
+- Inteligente compara as entradas divididas pelos brotos por receita, dois na cozinha e três na oficina. Em empate, usa a preferência.
+- A meta de rações assume a preferência da cozinha para novos embarques enquanto houver déficit. A proteção de bateria torna oficinas indisponíveis. Pausa no celeiro congela a saída, sem interromper o recebimento.

@@ -117,3 +117,24 @@ dotnet run --project testes/Testes.csproj
 - **Godot 4.8 .NET no Mac M1** — O percurso sem atalhos alcançou a frente do moinho em X −12,51 e Z 0,55. O personagem parou com o painel aberto e voltou a andar ao fechar. A campanha, os menus, a horta, o celeiro e o percurso até os Mochis passaram. A execução isolada sem janela emitiu avisos de acesso aos logs e certificados do macOS.
 - **Com janela e Metal** — O roteiro verificou a dica antes de montar o poço, o cursor, a gravação e o retorno ao painel. O [monitor](../v0.17-monitor.png) mostrou a bomba com saída cheia. Com as três regras habilitadas e sem consumidores, a torre registrou três vendas excedentes com 12 brotos armazenados. O teste usou uma pasta temporária.
 - **Limites** — O tempo fixo valida a simulação. Ainda faltam medição gráfica em tempo real e observação de jogadores descobrindo o terminal.
+
+## V0.18 · Cultivo e logística
+
+A V0.17 tinha uma estufa rural. Critérios para a V0.18 incluem comprar 199 módulos com renda do jogo, conservar brotos em trânsito ao salvar e retomar, entregar ração no abrigo e medir a mesma vista com 1 e 200 estufas.
+
+```sh
+dotnet run --project testes/Testes.csproj
+./Jogar.command --fixed-fps 20 --script "$PWD/testes/solar.gd" -- /tmp/gear18 linha
+./Jogar.command --script "$PWD/testes/solar.gd" -- /tmp/gear18 escala
+```
+
+- **Domínio** — Começando com 45 créditos e reinvestindo vendas a cada 10 s, o teste chegou a 200 estufas em 978 s simulados. O teste inclui uma pausa individual. Uma execução de 600 s simulados com a ala cheia e venda de excedentes levou 28,3 ms em C# sem renderização. Os casos a 5, 15, 60 e 144 FPS verificaram o instante da primeira chegada e as reservas. Foram verificados os modos proporcional, exclusivo e inteligente.
+- **Godot 4.8 .NET no Mac M1** — O teste linha usa saldo artificial em pasta temporária para montar a ala rapidamente. Na execução com janela, salvou 11 cargas em trânsito, recuperou as mesmas cargas, encheu o celeiro com 12 unidades e produziu ração com a cozinha da grade. Passaram também a campanha, menus, interiores, passeio, Mochis, horta, porta, caminho, celeiro e torre. As execuções sem janela no ambiente restrito emitiram avisos de logs e certificados do macOS.
+- **Medição gráfica** — Metal, Forward+, 1280 × 720, vista J parada, 60 quadros de aquecimento e 180 amostras por configuração. A medição usa o intervalo entre sinais de fim de desenho, sem taxa fixa. A ala recebeu saldo temporário. A grade estava sem consumidores.
+
+| Estufas | Tempo médio | P95 | Chamadas de desenho médias |
+| --- | --- | --- | --- |
+| 1 | 10,01 ms | 10,228 ms | 62 |
+| 200 | 10,00 ms | 10,213 ms | 102 |
+
+A pequena diferença de tempo não permite concluir que a expansão seja gratuita. Há mais chamadas de desenho. Falta medir com muitos consumidores na grade, em movimento e em outras máquinas. Ainda não houve observação de jogadores sobre ritmo e preço.

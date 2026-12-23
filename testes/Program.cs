@@ -507,7 +507,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     f.Horta.UsarEstufa();
     f.Horta.AlternarDestino();
     f.Avancar(10);
-    Verificar(f.Celeiro.Estoque == 1 && f.Horta.Colheitas == 1, "Broto perdido sem consumidor");
+    Verificar(f.Linha.EmTransito.Count == 1 && f.Horta.Colheitas == 1, "Broto perdido sem consumidor");
     f.Horta.AlternarDestino();
     f.Horta.UsarPoco();
     f.Avancar(18);
@@ -534,6 +534,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
 Console.WriteLine("V0.15 · irrigação, chuva, pausa, retomada, venda e cozinha OK");
 {
     var legado = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(new Fazenda()))!.AsObject();
+    legado.Remove("Linha");
     legado.Remove("Horta");
     var antiga = legado.Deserialize<Fazenda>()!;
     Verificar(antiga.Valida && antiga.Horta.Etapa == MontagemRural.Bomba, "Gravação anterior sem horta");
@@ -556,15 +557,15 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     f.Avancar(4);
     Verificar(f.Celeiro.Estoque == 12 && f.Celeiro.ParaCozinha == 0, "Pausa do celeiro");
     f.Celeiro.Alternar();
-    f.Avancar(.5);
-    Verificar(f.Celeiro.Estoque == 12 && f.Horta.Enviados == 13, "Retomar colheita bloqueada");
+    f.Avancar(4.5);
+    Verificar(f.Celeiro.Estoque == 11 && f.Linha.EmTransito.Count == 1 && f.Horta.Enviados == 13, "Retomar colheita bloqueada");
     f.Avancar(125);
     Aplicar(f.Ligar(Instalar(f, Tipo.Oficina, 13), 1));
     f = Reabrir(f);
     f.Avancar(150);
     var c = f.Celeiro;
     Verificar(f.Valida && f.Brinquedos > 0 && f.Refeicoes > 6 &&
-        c.Estoque + c.ParaCozinha + c.ParaOficina == f.Horta.Enviados, "Distribuição e conservação");
+        c.Estoque + c.ParaCozinha + c.ParaOficina + f.Linha.EmTransito.Count == f.Horta.Enviados, "Distribuição e conservação");
     var json = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
     json["Celeiro"]!["Estoque"] = 13;
     Verificar(!json.Deserialize<Fazenda>()!.Valida, "Celeiro inválido aceito");
@@ -580,20 +581,20 @@ Console.WriteLine("V0.16 · estoque, retomada, cozinha, oficina e migração OK"
     var o = new Maquina { Tipo = Tipo.Oficina };
     var redeRural = new System.Collections.Generic.List<Maquina> { a, b, o };
     for (int i = 0; i < 5; i++) c.Depositar();
-    c.Avancar(2, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(b.Entrada == 1 && a.Entrada == 1, "Deveria preferir a cozinha mais vazia");
     c = JsonSerializer.Deserialize<Celeiro>(JsonSerializer.Serialize(c))!;
-    c.Avancar(2, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(o.Entrada == 1, "A vez da oficina não sobreviveu à gravação");
     a.Ativa = false;
     b.Entrada = 6;
-    c.Avancar(2, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(o.Entrada == 2 && a.Entrada == 1 && b.Entrada == 6, "Destino indisponível recebeu broto");
     o.Ativa = false;
-    c.Avancar(2, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(c.Estoque == 2, "Perda de estoque sem vaga");
     a.Ativa = true;
-    c.Avancar(.25, redeRural);
+    c.Avancar(4, redeRural);
     Verificar(c.Estoque == 1 && a.Entrada == 2, "Entrega pendente não retomada");
 }
 
@@ -636,7 +637,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     Aplicar(f.Ligar(Instalar(f, Tipo.Bomba, 11), 1));
     f.Avancar(25);
     Aplicar(f.Ligar(Instalar(f, Tipo.Cozinha, 12), 1));
-    f.Avancar(150);
+    f.Avancar(153);
     int id = Instalar(f, Tipo.Oficina, 13);
     Aplicar(f.Ligar(id, 1));
     f.Central.Priorizar(Prioridade.Oficina);
@@ -665,3 +666,62 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     Verificar(!maquina.Ativa && f.ProximaEntrega()?.Tipo == Tipo.Cozinha, "Pausa manual perdida");
 }
 Console.WriteLine("V0.17 · prioridades, meta móvel, reserva, excedentes e gravação OK");
+
+{
+    var f = Plantar();
+    Verificar(f.Expandir(3)!=null && f.Linha.Total==1 && f.Creditos==45,"Compra sem saldo");
+    Aplicar(f.Expandir(2));
+    f.Linha.Modulos[0].AlternarModulo();
+    f.Avancar(18);
+    Verificar(f.Horta.Colheitas==2 && f.Creditos==7,"Pausa individual");
+    f.Linha.Modulos[0].AlternarModulo();
+    // Financiar a expansão só com a produção, sem crédito de teste.
+    while (f.Linha.Total<200 && f.Tempo<2500)
+    {
+        f.Avancar(10);
+        int n=Math.Min(200-f.Linha.Total,f.Creditos/20);
+        if (n>0) Aplicar(f.Expandir(n));
+    }
+    Verificar(f.Linha.Total==200 && f.Expandir(1)!=null && f.Creditos==45+f.Horta.Colheitas-3980,"Expansão até 200");
+    Console.WriteLine($"V0.18 · 200 estufas aos {f.Tempo}s");
+    f.Horta.AlternarDestino();
+    f.Avancar(4);
+    f=Reabrir(f);
+    Verificar(f.Linha.EmTransito.Count>0 && f.Celeiro.Estoque==0,"Entrega antecipada");
+    f.Avancar(50);
+    Verificar(f.Celeiro.Estoque==12 && f.Horta.Enviados==12 && f.Linha.Pendentes>=198,"Bloqueio sem perda");
+    f.Central.AlternarVenda();
+    var cronometro=System.Diagnostics.Stopwatch.StartNew();
+    f.Avancar(600);
+    cronometro.Stop();
+    Verificar(f.Valida && f.Central.Vendidos>9000,"Produção de 200 módulos");
+    Console.WriteLine($"V0.18 · 600s de simulação em {cronometro.Elapsed.TotalMilliseconds:0.0} ms · {f.Central.Vendidos} excedentes");
+}
+foreach(int fps in new[]{5,15,60,144})
+{
+    var f=Plantar();
+    Aplicar(f.Expandir(2));
+    f.Horta.AlternarDestino();
+    for(int i=0;i<fps*24;i++) f.Avancar(1.0/fps);
+    Verificar(f.Valida && f.Celeiro.Estoque==1 && f.Linha.EmTransito.Count==2 && f.Horta.Enviados==3,"Vazão a "+fps);
+    f.Linha.EmTransito.Add(new(200,24));
+    Verificar(!f.Valida,"Origem inválida no save");
+}
+{
+    var c=new Celeiro();
+    var a=new Maquina { Id=8,Tipo=Tipo.Cozinha };
+    var b=new Maquina { Id=9,Tipo=Tipo.Oficina };
+    var consumidores=new System.Collections.Generic.List<Maquina> {a,b};
+    for(int i=0;i<7;i++) c.Depositar();
+    for(int i=0;i<80;i++) c.Avancar(.25,consumidores,Prioridade.Cozinha,false,Divisao.Proporcional);
+    Verificar(a.Entrada==4 && b.Entrada==1,"Proporção 80/20");
+    a.Ativa=false;
+    c.Avancar(4,consumidores,Prioridade.Cozinha,false,Divisao.Exclusiva);
+    Verificar(c.Estoque==2 && c.Alvo==0,"Exclusividade");
+    a.Ativa=true;
+    c.Avancar(1,consumidores,Prioridade.Cozinha,false,Divisao.Inteligente);
+    Verificar(c.Alvo==9 && c.Estoque==2,"Menos receitas disponíveis");
+    c.Cancelar(9);
+    Verificar(c.Alvo==0 && c.Espera==0 && c.Estoque==2,"Cancelamento sem perda");
+}
+Console.WriteLine("V0.18 · distribuição e viagem OK");

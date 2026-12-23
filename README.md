@@ -8,9 +8,22 @@ Jogo para um jogador, em desenvolvimento com Godot 4 e C#. Para rodar em outra m
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.18 · Logística e expansão da fazenda
+
+Execute `./Jogar.command` e escolha **Explorar fazenda**.
+
+1. Monte o poço com **9** e três toques em **E**, depois a estufa com **0** e dois toques em **E**.
+2. Abra **G** ou escolha **Logística** na torre. Compre uma estufa por 20 créditos, dez por 200 ou o máximo permitido pelo saldo. O limite de 200 inclui a original. Em uma partida nova, os 45 créditos compram dois módulos. Deixe no modo venda para reinvestir a renda.
+3. Use **J** para visitar a [ala oeste](docs/v0.18-ala.png). Ande entre as fileiras e use **E** para pausar só a estufa próxima. A bomba do poço e o cultivo da estufa original controlam o conjunto.
+4. Com **Q** na estufa original ou pelo botão de rota em **G**, envie a colheita ao celeiro. Escolha **Ver coleta** para acompanhar as [caixas](docs/v0.18-esteira.png). **K** mostra o [distribuidor](docs/v0.18-ramal.png). As esteiras aparecem no passeio e ficam ocultas durante a edição da grade.
+5. Construa painel e bomba na grade e ligue a bomba ao abrigo com **L**. Após seis águas, instale a cozinha e ligue sua saída ao abrigo. Depois de seis rações faça o mesmo com a oficina. Os ramais de entrada são automáticos.
+6. Em **G**, selecione um destino e clique no modo para alternar entre preferência, proporção de 80/20, exclusividade e menor reserva de receitas. A meta de ração da torre pode sobrepor a escolha. A opção Alternar faz rodízio quando há vagas.
+
+O [painel](docs/v0.18-linha.png) conta módulos em espera, caixas em trânsito e estoque. A torre pode vender excedentes quando as 12 vagas estão ocupadas ou reservadas. As rotas seguem posições predefinidas. Para o devlog, filme a primeira compra e depois o corredor com a ala cheia. Veja a [medição de escala](docs/arquitetura/performance.md).
+
 ## V0.17 · Central da fazenda
 
-Execute `./Jogar.command` e escolha **Explorar fazenda**. Caminhe até a [torre do moinho](docs/v0.17-moinho.png), ao lado da estufa, ou pressione **T**. **E** abre e fecha a [central](docs/v0.17-central.png). A produção continua com o painel aberto. **Máquinas** mostra [estado, estoque e ciclo](docs/v0.17-monitor.png) da grade. **B** abre a construção.
+Execute `./Jogar.command --versao V0.17` e escolha **Explorar fazenda**. Caminhe até a [torre do moinho](docs/v0.17-moinho.png), ao lado da estufa, ou pressione **T**. **E** abre e fecha a [central](docs/v0.17-central.png). A produção continua com o painel aberto. **Máquinas** mostra [estado, estoque e ciclo](docs/v0.17-monitor.png) da grade. **B** abre a construção.
 
 | Controle na central | Efeito |
 | --- | --- |

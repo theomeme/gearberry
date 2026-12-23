@@ -155,9 +155,11 @@ public sealed partial class DemoSolar
     {
         if (torre.Visible && tecla != Key.Escape)
         {
-            if (tecla is Key.E or Key.T) ExibirTorre(false);
+            if (tecla == Key.G) AbrirLogistica();
+            else if (tecla is Key.J or Key.K) VisitarLinha(tecla == Key.J ? 11 : 13);
+            else if (tecla is Key.E or Key.T) ExibirTorre(false);
             else if (tecla == Key.B) { ExibirTorre(false); TrocarVista(true); }
-            else if (!monitor.Visible && tecla is >= Key.Key1 and <= Key.Key6) Configurar((int)tecla - (int)Key.Key1);
+            else if (!monitor.Visible && !logistica.Visible && tecla is >= Key.Key1 and <= Key.Key6) Configurar((int)tecla - (int)Key.Key1);
             if (tecla is not (Key.Space or Key.R)) return true;
         }
         switch (tecla)
@@ -173,6 +175,8 @@ public sealed partial class DemoSolar
                 {
                     if (tecla == Key.Tab) camada.Visible = !camada.Visible;
                     else if (tecla is Key.E or Key.Q) Interagir(tecla);
+                    else if (tecla == Key.G) AbrirLogistica();
+                    else if (tecla is Key.J or Key.K) VisitarLinha(tecla == Key.J ? 11 : 13);
                     else if (tecla == Key.T)
                     {
                         camada.Show();
@@ -253,10 +257,10 @@ public sealed partial class DemoSolar
         }
         int hover = Editando ? mundo.Celula(camada.GetViewport().GetMousePosition()) : -1;
         int id = selecionada?.Id ?? -1;
-        horta.Atualizar(Fazenda);
+        horta.Atualizar(Fazenda, Editando, exterior.Modulo);
         mundo.Atualizar(Fazenda, Editando, hover, id, acao == Acao.Ligar ? id : -1,
             acao == Acao.Mover ? selecionada?.Tipo : compra);
-        int zona = exterior.NaTorre ? 5 : exterior.NoCeleiro ? 4 : exterior.NoPoco ? 1 : exterior.NaEstufa ? 2 : exterior.Dentro ? 3 : 0;
+        int zona = exterior.Modulo >= 0 ? 10+exterior.Modulo : exterior.NoDistribuidor ? 6 : exterior.NaTorre ? 5 : exterior.NoCeleiro ? 4 : exterior.NoPoco ? 1 : exterior.NaEstufa ? 2 : exterior.Dentro ? 3 : 0;
         if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0 || zona != zonaAnterior)
             AtualizarInterface();
         zonaAnterior = zona;
@@ -425,6 +429,7 @@ public sealed partial class DemoSolar
         Texto(rodape, new(), 1165, 8, 80, 40, 14, Claro, HorizontalAlignment.Center, "Esc  Menu");
         tempo.ToggleMode = acelerar.ToggleMode = true;
         MontarTorre();
+        MontarLogistica();
         camada.GetViewport().SizeChanged += Posicionar;
         Posicionar();
     }
@@ -530,9 +535,9 @@ public sealed partial class DemoSolar
         else if (noPoco)
             dica.Text = $"E   {(h.BombaLigada ? "Desligar" : "Ligar")} bomba     0   Estufa     Tab   Ocultar";
         else if (naEstufa)
-            dica.Text = $"E   {(h.CultivoLigado ? "Pausar" : "Retomar")} cultivo      Q   {(h.EnviarRede ? "Vender brotos" : "Enviar ao celeiro")}      3   Celeiro      9   Poço";
+            dica.Text = $"E   {(h.CultivoLigado ? "Pausar" : "Retomar")} cultivo      Q   {(h.EnviarRede ? "Vender brotos" : "Enviar ao celeiro")}      G   Expandir      3   Celeiro";
         else
-            dica.Text = "WASD   Andar    T   Torre    3   Celeiro    6   Mochis    7   Casa    9   Poço    0   Estufa";
+            dica.Text = "G   Logística    J   Estufas    K   Distribuidor    T   Torre    3   Celeiro    9   Poço    0   Estufa";
     }
 
     void AtualizarInterface()
@@ -555,7 +560,23 @@ public sealed partial class DemoSolar
                 f.Dica;
         if (!Editando)
         {
-            if (exterior.NaTorre) PainelDoMoinho();
+            if (exterior.Modulo >= 0)
+            {
+                var modulo=f.Linha.Modulos[exterior.Modulo];
+                objetivo.Text=$"Estufa {exterior.Modulo+2}   /   Ala oeste";
+                recompensa.Text=modulo.PausaLocal ? "Pausa local" : !f.Horta.CultivoLigado ? "Cultivo geral pausado" :
+                    modulo.Cultivo==Irrigacao.Ciclo ? "Aguardando espaço" : modulo.Cultivo==0 ? "Aguardando água" : "Cultivando";
+                progresso.Text=$"Reserva   {modulo.Agua}/3 águas\nCiclo   {modulo.Cultivo/Irrigacao.Ciclo:0%}";
+                if (duracaoAviso<=0) dica.Text=$"E   {(modulo.PausaLocal ? "Retomar" : "Pausar")} esta estufa      G   Logística      0   Estufa principal";
+            }
+            else if (exterior.NoDistribuidor)
+            {
+                objetivo.Text="Distribuidor";
+                recompensa.Text=$"{f.Linha.Modo}    ·    {f.Central.Efetiva()}";
+                progresso.Text=$"{f.Linha.EmTransito.Count} a caminho do celeiro\n{f.Celeiro.Estoque} brotos no estoque";
+                if (duracaoAviso <= 0) dica.Text="E   Abrir logística     J   Estufas     T   Torre";
+            }
+            else if (exterior.NaTorre) PainelDoMoinho();
             else if (exterior.NoCeleiro) PainelDoCeleiro();
             else if (!exterior.Dentro) PainelDaHorta();
             return;

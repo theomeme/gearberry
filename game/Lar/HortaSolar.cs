@@ -25,6 +25,8 @@ public sealed class HortaSolar
     readonly float comprimento;
 
     readonly Terminal terminal;
+    readonly Esteiras esteiras;
+    readonly SetorCultivo setor;
     readonly Expedicao expedicao;
     internal static Label3D Placa(Node3D pai, Vector3 local)
     {
@@ -41,6 +43,8 @@ public sealed class HortaSolar
     {
         baseRural = Grupo(exterior, "HortaSolar");
         terminal = new(baseRural);
+        setor = new(baseRural);
+        esteiras = new(baseRural);
         expedicao = new(baseRural);
         var g = Grupo(baseRural, "Cultivo", Estufa);
         placaPoco = Placa(baseRural, Poco + new Vector3(-.7f, 3.36f, .7f));
@@ -156,8 +160,10 @@ public sealed class HortaSolar
 
     public void Mostrar(bool ativa) => baseRural.Visible = ativa;
 
-    public void Atualizar(Fazenda fazenda)
+    public void Atualizar(Fazenda fazenda, bool grade, int modulo)
     {
+        setor.Atualizar(fazenda,modulo);
+        esteiras.Atualizar(fazenda, grade);
         terminal.Atualizar(fazenda);
         expedicao.Atualizar(fazenda);
         var h = fazenda.Horta;

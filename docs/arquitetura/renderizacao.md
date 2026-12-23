@@ -9,6 +9,8 @@ O [projeto](../../game/project.godot) usa Forward+, Metal no macOS, MSAA 2× e �
 ```mermaid
 flowchart LR
     F[Portão] <--> P[Alpendre]
+    A[Ala oeste] <--> E
+    E -->|esteiras elevadas| B[Celeiro] --> D[Distribuidor] --> G
     F <--> E[Estufa] <--> T[Torre do moinho]
     P <-->|porta de correr| C[Sala e cozinha]
     C <-->|arco| M[Sala dos Mochis]
@@ -38,3 +40,7 @@ O [teste de percurso](../../testes/solar.gd) verifica o movimento, a câmera, as
 ## Terminal da V0.17
 
 O [terminal](../../game/Lar/Terminal.cs) ocupa a frente do moinho. As três luzes correspondem às regras ligadas e a barra acompanha o estoque. Ao abrir o painel, Passeio suspende movimento e rotação e libera o cursor. E fecha a central e recupera a câmera. O comando de interação revela a interface quando oculta e explica a etapa pendente na estufa.
+
+## Ala oeste e esteiras da V0.18
+
+[SetorCultivo](../../game/Lar/SetorCultivo.cs) calcula as posições por índice, em colunas de dez módulos. A colisão consulta a célula próxima. MultiMesh agrupa peças repetidas. Os frutos usam a fase de cada ciclo. [Esteiras](../../game/Lar/Esteiras.cs) interpola as caixas entre a origem, o coletor, o celeiro e a máquina. A grade compartilha um ramal por fileira ocupada e reconstrói os ramais quando o conjunto de destinos muda. Os trajetos são predefinidos e a velocidade visual varia com a distância.

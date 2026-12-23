@@ -15,6 +15,8 @@ public sealed class Irrigacao
     [JsonInclude] public bool BombaLigada { get; private set; }
     [JsonInclude] public bool CultivoLigado { get; private set; }
     [JsonInclude] public bool EnviarRede { get; private set; }
+    [JsonInclude] public bool PausaLocal { get; private set; }
+    internal void AlternarModulo() => PausaLocal = !PausaLocal;
     [JsonInclude] public int Agua { get; private set; }
     [JsonInclude] public int Colheitas { get; private set; }
     [JsonInclude] public int Enviados { get; private set; }
@@ -55,8 +57,15 @@ public sealed class Irrigacao
         if (Etapa == MontagemRural.Completa) EnviarRede = !EnviarRede;
     }
 
-    internal void Avancar(double passo, bool chuva, Fazenda fazenda)
+    internal void Avancar(double passo, bool chuva, Fazenda fazenda, int origem)
     {
+        if (this != fazenda.Horta)
+        {
+            if (PausaLocal) return;
+            BombaLigada = fazenda.Horta.BombaLigada;
+            CultivoLigado = fazenda.Horta.CultivoLigado;
+            EnviarRede = fazenda.Horta.EnviarRede;
+        }
         if (BombaLigada && !chuva && Agua < Capacidade)
         {
             Transporte += passo;
@@ -75,10 +84,10 @@ public sealed class Irrigacao
         if (Cultivo < Crescimento || Etapa == MontagemRural.Completa && Cultivo < Ciclo)
             Cultivo += passo;
         if (Cultivo < Ciclo) return;
-        var destino = fazenda.ReceberBroto(EnviarRede);
+        var destino = fazenda.ReceberBroto(EnviarRede, origem);
         if (destino == DestinoBroto.Aguardar) return;
-        Colheitas++;
-        if (destino == DestinoBroto.Celeiro) Enviados++;
+        fazenda.Horta.Colheitas++;
+        if (destino == DestinoBroto.Celeiro) fazenda.Horta.Enviados++;
         Cultivo = 0;
     }
 }
