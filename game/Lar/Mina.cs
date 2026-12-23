@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 using static Gearberry.Oficina;
 
 namespace Gearberry;
@@ -7,9 +8,14 @@ public partial class Passeio
 {
     // Encosta a oeste da pedreira. O declive já impedia estufas aqui nas versões anteriores.
     static readonly Rect2 Patio = new(-16.3f,11.4f,9.5f,6.4f);
-    static readonly Vector2 MiranteMina = new(-11.6f,8.7f);
-    public bool VistaMina => new Rect2(-15.4f,7.9f,7.6f,9).HasPoint(pos) && !NaBancada && AlvoColeta==null;
-    Node3D lingotes = null!, chapas = null!;
+    static readonly Vector2 MiranteMina = new(-11.6f,8.7f), Deposito = new(-6.05f,10.3f);
+    readonly Dictionary<int,Posto> instaladas = new();
+    EsteirasMina correiasMina = null!;
+    Industria? donaMina;
+    Node3D deposito = null!;
+    Label3D placaJazida = null!;
+    public int MaquinaProxima { get; private set; }
+    public bool VistaMina => (MaquinaProxima>0 || new Rect2(-15.4f,7.9f,7.6f,9).HasPoint(pos)) && !NaBancada && AlvoColeta==null;
 
     static bool NoPatio(float x,float z) => Patio.HasPoint(new(x,z));
 
@@ -18,10 +24,157 @@ public partial class Passeio
 
     void MontarMina()
     {
-        MontarPosto(Extrator.Perfuratriz,-9.55f,16.1f,0,"d08b2c",Broca);
-        MontarPosto(Extrator.Draga,-12.65f,16.1f,0,"3b7f94",Draga);
-        MontarPosto(Extrator.Forno,-15.05f,13.1f,-Mathf.Pi/2,"9a4a35",Forno);
-        MontarPosto(Extrator.Montadora,-8.1f,12.95f,Mathf.Pi/2,"5a6f9c",Montadora);
+        var c=carpintaria;
+        correiasMina=new(this,c);
+        // Sorteio próprio, para não mudar a posição das árvores.
+        var acaso=new System.Random(27);
+        var veios=new[]{new List<Transform3D>(),new List<Transform3D>(),new List<Transform3D>()};
+        for (int i=0;i<90;i++)
+        {
+            float x=Patio.Position.X+Patio.Size.X*acaso.NextSingle(), z=Patio.Position.Y+Patio.Size.Y*acaso.NextSingle();
+            float t=.12f+.3f*acaso.NextSingle();
+            int k=x<-11.8f && i%3!=0 ? 2 : i%2;
+            veios[k].Add(new(new Basis(Vector3.Up,6*acaso.NextSingle())*Basis.FromScale(k==2 ? new(t*2.6f,.05f,t*2) : new(t,t*.45f,t*.8f)),
+                new(x,Campo.Altura(x,z)+.01f,z)));
+        }
+        Lote(veios[0],"5d5a60");
+        Lote(veios[1],"d3713a");
+        Lote(veios[2],"f0d393");
+        foreach (var (x,z) in new[]{(-17.1f,11.3f),(-6.4f,11.9f),(-17.1f,17.4f)})
+        {
+            var p=new Vector3(x,Campo.Altura(x,z),z);
+            c.Caixa(this,p+Vector3.Up*.3f,new(.12f,.7f,.12f),Madeira);
+            c.Caixa(this,p+Vector3.Up*.68f,new(.2f,.12f,.2f),"ffbd41");
+        }
+        placaJazida=HortaSolar.Placa(this,new(-11.6f,3.1f,17.2f));
+        placaJazida.PixelSize=.004f;
+
+        // Funil entre a árvore e a bancada, onde a linha termina.
+        Bloco(Deposito.X,Deposito.Y,.6f,.6f);
+        deposito=Grupo(this,"Deposito",new(Deposito.X,0,Deposito.Y));
+        c.Caixa(deposito,new(0,.32f,0),new(.8f,.64f,.66f),"287768");
+        c.Caixa(deposito,new(0,.68f,0),new(.9f,.1f,.76f),"ffb732");
+        c.Caixa(deposito,new(0,.74f,0),new(.68f,.03f,.54f),"173b34");
+        foreach (int s in new[]{-1,1}) c.Haste(deposito,new(s*.36f,.64f,.62f),new(s*.36f,.78f,.3f),.07f,"ffb732");
+        c.Caixa(deposito,new(.02f,.98f,-.2f),new(.42f,.36f,.3f),Pinho);
+        var placa=HortaSolar.Placa(deposito,new(0,1.45f,0));
+        placa.Text="ENTRADA DO INVENTÁRIO";
+        placa.PixelSize=.0022f;
+        placa.VisibilityRangeBegin=2.6f;
+        placa.VisibilityRangeEnd=9;
+    }
+
+    // Portas na altura das esteiras. Verde recebe e amarelo entrega.
+    void Portas(Node3D m,Extrator tipo)
+    {
+        var c=carpintaria;
+        void Porta(Vector3 p,string cor,bool lateral=false)
+        {
+            var g=Grupo(m,"Porta",p,lateral ? -90 : 0);
+            c.Caixa(g,new(0,-.17f,0),new(.66f,.12f,.34f),"24433f");
+            foreach (int s in new[]{-1,1}) c.Caixa(g,new(s*.36f,.08f,0),new(.08f,.58f,.38f),cor);
+            c.Caixa(g,new(0,.4f,0),new(.8f,.1f,.4f),cor);
+        }
+        Porta(new(-1,.62f,-.68f),"ffb732");
+        if (tipo is Extrator.Forno or Extrator.Montadora) Porta(new(1,.62f,-.68f),"43c5a4");
+        if (tipo==Extrator.Montadora) Porta(new(1.2f,.62f,0),"43c5a4",true);
+    }
+
+    void AtualizarMina(Fazenda fazenda)
+    {
+        var mina=fazenda.Industria;
+        deposito.Visible=fazenda.Bolsa.Construida;
+        placaJazida.Visible=mina.Maquinas.Count==0;
+        placaJazida.Text="JAZIDA   ·   N   Construir";
+        foreach (var (id,posto) in instaladas)
+        {
+            if (donaMina==mina && mina.PorId(id)!=null) continue;
+            posto.Base.QueueFree();
+            instaladas.Remove(id);
+        }
+        donaMina=mina;
+        foreach (var m in mina.Maquinas)
+        {
+            if (!instaladas.TryGetValue(m.Id,out var posto))
+                instaladas[m.Id]=posto=MontarPosto(this,m.Tipo,m.Local.X,m.Local.Z,m.Local.Giro);
+            posto.Placa.Text=$"{m.Tipo} {m.Id}"+(m.Cheia ? " · Saída cheia" : m.Falta() is {} falta ? $" · Falta {DemoSolar.Nome(falta)}" : "");
+            Animar(posto,fazenda,m.Progresso,m.Produzindo,m.Vidro);
+        }
+        correiasMina.Atualizar(fazenda);
+    }
+
+    // O mesmo modelo construído, com um único material translúcido.
+    public Node3D PreviaMina(Node3D pai,Extrator tipo,Material material)
+    {
+        var posto=MontarPosto(pai,tipo,0,0,0);
+        posto.Base.Position=default;
+        posto.Placa.Hide();
+        posto.Barra.Hide();
+        posto.Motor.Hide();
+        foreach (MeshInstance3D m in posto.Base.FindChildren("*","MeshInstance3D",true,false))
+        {
+            m.MaterialOverride=material;
+            m.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
+        }
+        void Rotulo(Vector3 p,string texto,string cor)
+        {
+            var placa=HortaSolar.Placa(posto.Base,p);
+            placa.Text=texto;
+            placa.PixelSize=.0026f;
+            placa.Modulate=new Color(cor);
+            placa.NoDepthTest=true;
+        }
+        Rotulo(new(-1,1.35f,-1),"SAÍDA","ffd36b");
+        if (tipo is Extrator.Forno or Extrator.Montadora) Rotulo(new(1,1.35f,-1),"ENTRADA","7df0cc");
+        if (tipo==Extrator.Montadora) Rotulo(new(2,1.1f,0),"ENTRADA","7df0cc");
+        return posto.Base;
+    }
+
+    // Uma esteira baixa não atravessa construções, árvores, água nem estufas.
+    public bool Passa(Junta j)
+    {
+        if (RedeAtiva is not {} f || !j.Valida()) return false;
+        var p=new Vector2(j.X,j.Z);
+        if (Ambientes.Ocupa(p) || QuintalSolar.NaGrade(j.X,j.Z) || Campo.Lago(j.X,j.Z)<1.12f) return false;
+        if (Mathf.Abs(j.X-Estufa.X)<2.3f && Mathf.Abs(j.Z-Estufa.Z)<2.4f) return false;
+        for (int i=0;i<f.Linha.Modulos.Count;i++)
+        {
+            var t=f.Linha.Local(i);
+            if (Mathf.Abs(j.X-t.X)<2.45f && Mathf.Abs(j.Z-t.Z)<2.45f) return false;
+        }
+        if (f.Industria.Maquinas.Exists(m=>m.Ocupa(j.X,j.Z))) return false;
+        return LivreFixo(p) && LivreFixo(p+new Vector2(.15f,0)) && LivreFixo(p-new Vector2(.15f,0)) &&
+            LivreFixo(p+new Vector2(0,.15f)) && LivreFixo(p-new Vector2(0,.15f));
+    }
+
+    public string? ObstaculoMina(Extrator tipo,Terreno t)
+    {
+        var m=new MaquinaMina { Tipo=tipo,Local=t };
+        var meia=new Vector2(m.MeiaLargura,m.MeiaFundura);
+        var centro=new Vector2(t.X,t.Z);
+        var area=new Rect2(centro-meia,meia*2);
+        if (area.Grow(.35f).HasPoint(pos)) return "Afaste a prévia do personagem.";
+        foreach (var b in blocos) if (area.Intersects(b)) return "Espaço ocupado por uma estrutura.";
+        foreach (var (p,r) in circulos) if (area.Grow(r).HasPoint(p)) return "Há uma árvore, rocha ou equipamento.";
+        if (area.Intersects(new Rect2(-7,-12,18.5f,12)) || area.Intersects(new Rect2(10.5f,-12.5f,10,12.5f)) ||
+            area.Intersects(new Rect2(-10.6f,-27,21.2f,15)) || area.Intersects(new Rect2(-20.5f,4.4f,36.5f,2)))
+            return "Área reservada para passagem ou produção.";
+        // Pontos de chegada dos atalhos.
+        foreach (var p in new Vector2[]{new(-19.8f,7.1f),new(0,11.6f),new(-15.9f,7.13f),new(4,13.8f),new(-4.5f,12.4f),MiranteMina})
+            if (area.Grow(.5f).HasPoint(p)) return "Deixe livre o ponto de chegada dos atalhos.";
+        float baixo=float.PositiveInfinity, alto=float.NegativeInfinity;
+        for (int x=-1;x<=1;x++)
+        for (int z=-1;z<=1;z++)
+        {
+            float a=t.X+meia.X*x, b=t.Z+meia.Y*z, h=Campo.Altura(a,b);
+            if (Campo.Lago(a,b)<1.15f) return "Escolha um terreno seco.";
+            baixo=Mathf.Min(baixo,h);
+            alto=Mathf.Max(alto,h);
+        }
+        if (alto-baixo>.75f) return "Terreno inclinado demais.";
+        if (!Passa(m.PortaSaida)) return "Deixe livre a frente da saída.";
+        foreach (var porta in m.Entradas) if (!Passa(porta)) return "Deixe livre a frente da entrada.";
+        return null;
     }
 
     void Broca(Node3D m,Node3D movel,string tinta)
@@ -97,8 +250,8 @@ public partial class Passeio
         c.Caixa(movel,default,new(.68f,.55f,.05f),"lff7a22");
         c.Elipsoide(movel,new(-.12f,-.08f,-.03f),new(.26f,.4f,.05f),"lffd45a");
         c.Elipsoide(movel,new(.15f,-.11f,-.03f),new(.21f,.3f,.05f),"lffd45a");
-        lingotes=Grupo(m,"Lingotes",new(-.82f,.3f,-.62f));
-        chapas=Grupo(m,"Chapas",new(-.82f,.3f,-.62f));
+        var lingotes=Grupo(m,"Lingotes",new(-.82f,.3f,-.62f));
+        var chapas=Grupo(m,"Chapas",new(-.82f,.3f,-.62f));
         for(int i=0;i<5;i++)
             c.Caixa(lingotes,new(i<3 ? -.17f+i*.17f : -.09f+(i-3)*.17f,i<3 ? .06f : .17f,0),new(.14f,.1f,.32f),i%2==0 ? "c3ccd1" : "a5b2ba");
         for(int i=0;i<4;i++)

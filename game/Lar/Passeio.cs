@@ -56,7 +56,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.26";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.27";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -249,7 +249,9 @@ public partial class Passeio : Jardim
         AddChild(new MultiMeshInstance3D { Multimesh = lote });
     }
 
-    bool Livre(Vector2 p)
+    bool Livre(Vector2 p) => LivreFixo(p) && RedeAtiva?.Industria.Maquinas.Exists(m=>m.Ocupa(p.X,p.Y,.24f)) != true;
+
+    bool LivreFixo(Vector2 p)
     {
         if (Integrado && Ambientes.Ocupa(p))
             return Ambientes.Livre(p.X - Ambientes.Origem.X, p.Y - Ambientes.Origem.Z);
@@ -297,7 +299,12 @@ public partial class Passeio : Jardim
         camera.Rotation = new(inclinacao, giro, 0);
     }
 
-    public override void _ExitTree() => carpintaria.Liberar();
+    public override void _ExitTree()
+    {
+        if (Integrado) correiasMina.Liberar();
+        carpintaria.Liberar();
+        base._ExitTree();
+    }
 
     public override void _Process(double delta)
     {

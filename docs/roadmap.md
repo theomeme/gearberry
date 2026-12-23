@@ -20,14 +20,14 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.24 | Entregue | Ligar estufas ao celeiro com esteiras e distribuidores, recuperar caixas após um corte e conferir o tanque de cada estufa. |
 | V0.25 | Entregue | Ver as caixas andarem em esteiras animadas, a fila se formar com o celeiro cheio e a retomada ao abrir uma vaga. |
 | V0.26 | Entregue | Extrair minério e areia, alternar o forno entre ferro e vidro, montar componentes e escolher uma melhoria. |
+| V0.27 | Entregue | Posicionar várias máquinas da mina, ligá-las por esteiras com sentido e desmontar sem perder materiais. |
 
 ## Próximos experimentos
 
-A mina da V0.26 usa postos fixos com entrega direta. A próxima hipótese é dar ao jogador o controle do lugar e das ligações entre as máquinas.
+A V0.27 permite produzir componentes em quantidade, mas eles perdem o uso depois das duas melhorias. A próxima hipótese é gastá-los em pesquisas que abram caminhos diferentes. A pergunta da V0.27, se traçar a linha é mais interessante que ampliar postos fixos, segue aberta até observar jogadores.
 
 | Versão | Foco | Pergunta para o teste |
 | --- | --- | --- |
-| V0.27 | Indústria modular | Posicionar e ligar várias máquinas por esteiras torna a produção mais interessante que ampliar postos fixos? |
 | V0.28 | Pesquisa e árvore tecnológica | Que escolhas de desbloqueio mudam a estratégia de expansão? |
 
 ## Ideias sem versão definida

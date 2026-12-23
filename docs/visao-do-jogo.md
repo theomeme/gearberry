@@ -377,3 +377,7 @@ As caixas andam a 4 m/s e ocupam um metro cada. Com o celeiro cheio, a fila cres
 ## V0.26 · Escolher o que o forno produz
 
 A mina transforma minério e areia em componentes. Um único forno alterna entre ferro e vidro, e os componentes pagam uma saída mais rápida do celeiro ou motores para as máquinas. A hipótese é que o jogador escolha conforme o gargalo que vê na fazenda, seja a fila de brotos ou a falta de materiais. Falta observar isso com jogadores e avaliar o ritmo de 12 segundos por lote. Ver [ADR 017](adr/017-mineracao.md).
+
+## V0.27 · Desenhar a própria linha
+
+O jogador escolhe o lugar das máquinas da mina, repete as que precisar e traça as esteiras entre elas. A hipótese é que decidir o traçado e achar o gargalo interessa mais que melhorar postos fixos. Os testes confirmam que dobrar a perfuratriz e o forno quase dobra o ferro e que dobrar só a perfuratriz não ajuda. Falta observar se jogadores percebem isso olhando a linha e se terminam o traçado na bancada sem ajuda. Ver [ADR 018](adr/018-industria-modular.md).

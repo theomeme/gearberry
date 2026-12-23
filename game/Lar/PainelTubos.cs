@@ -24,9 +24,23 @@ public sealed partial class DemoSolar
         Texto(editorTubos,new(),24,601,1100,30,15,Creme,texto:"R   Inverter curva      Z   Desfazer      Roda   Zoom      Arraste com o botão do meio   Mover mapa      F   Enquadrar      Esc   Fechar");
     }
 
-    void AbrirTubos(bool esteiras)
+    void AbrirTubos(Camada camadaRede)
     {
         camada.Show();
+        bool esteiras=camadaRede==Camada.Coleta;
+        if(camadaRede==Camada.Mina)
+        {
+            if(Fazenda.Industria.Maquinas.Count==0)
+            {
+                Avisar("Construa uma máquina da mina com N antes de traçar esteiras.");
+                return;
+            }
+            fecharRede.Text="L    Fechar";
+            tituloRede.Text="Esteiras da mina";
+            legendaRede.Text="S   Saída       E   Entrada       Verde   Leva a uma entrada       Coral   Sem destino       •       As setas mostram o sentido";
+            MostrarEditor(camadaRede);
+            return;
+        }
         if(Fazenda.Horta.Etapa<MontagemRural.Aspersores)
         {
             Avisar("Monte a bomba no poço com 9 e três toques em E. Depois use P.");
@@ -42,10 +56,15 @@ public sealed partial class DemoSolar
         legendaRede.Text=esteiras ?
             "Verde   Ligado ao celeiro       Coral   Sem rota       Amarelo   Distribuidor ou prévia       •       As setas indicam o caminho até a doca" :
             "Azul   Ligado ao poço       Coral   Sem ligação       Amarelo   Junção ou prévia       •       Os cruzamentos unem os tubos";
+        MostrarEditor(camadaRede);
+    }
+
+    void MostrarEditor(Camada camadaRede)
+    {
         duracaoAviso=0;
         exterior.PainelAberto=editorTubos.Visible=true;
         Input.MouseMode=Input.MouseModeEnum.Visible;
-        mapaTubos.Abrir(Fazenda,fonte,ajudaTubos,estadoTubos,esteiras);
+        mapaTubos.Abrir(Fazenda,fonte,ajudaTubos,estadoTubos,camadaRede,exterior.Passa);
         AtualizarInterface();
     }
 

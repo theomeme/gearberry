@@ -166,13 +166,20 @@ public sealed partial class DemoSolar
     {
         if (editorTubos.Visible)
         {
-            if (tecla==(mapaTubos.Esteiras ? Key.V : Key.P)) FecharTubos();
-            else if(tecla is Key.P or Key.V) AbrirTubos(tecla==Key.V);
-            else mapaTubos.Comando(tecla);
+            if (Rede(tecla) is not {} rede) mapaTubos.Comando(tecla);
+            else if (rede==mapaTubos.Camada) FecharTubos();
+            else AbrirTubos(rede);
+            return true;
+        }
+        static Camada? Rede(Key k) => k switch { Key.P=>Camada.Agua, Key.V=>Camada.Coleta, Key.L=>Camada.Mina, _=>null };
+        if (mochila.Visible && paginaMina.Visible && tecla==Key.L)
+        {
+            AbrirBolsa(false);
+            AbrirTubos(Camada.Mina);
             return true;
         }
         if (previa.Visible) return TeclaObra(tecla);
-        if (!Editando && !mochila.Visible && !torre.Visible && tecla is Key.P or Key.V) { AbrirTubos(tecla==Key.V); return true; }
+        if (!Editando && !mochila.Visible && !torre.Visible && Rede(tecla) is {} qual) { AbrirTubos(qual); return true; }
         if (!Editando && tecla == Key.N) { Planejar(); return true; }
         if (!Editando && tecla == Key.M)
         {
@@ -217,6 +224,7 @@ public sealed partial class DemoSolar
                     else if (tecla == Key.H) VisitarLinha(14);
                     else if (tecla == Key.I) AbrirBolsa(true);
                     else if (tecla is Key.E or Key.Q) Interagir(tecla);
+                    else if (tecla is Key.Delete or Key.Backspace) Desmontar();
                     else if (tecla == Key.G) AbrirLogistica();
                     else if (tecla is Key.J or Key.K) VisitarLinha(tecla == Key.J ? 11 : 13);
                     else if (tecla == Key.T)
@@ -304,7 +312,7 @@ public sealed partial class DemoSolar
         horta.Atualizar(Fazenda, Editando, exterior.Modulo);
         mundo.Atualizar(Fazenda, Editando, hover, id, acao == Acao.Ligar ? id : -1,
             acao == Acao.Mover ? selecionada?.Tipo : compra);
-        var zona=(exterior.Foco,exterior.Modulo,exterior.AlvoColeta?.Id,exterior.ExtratorProximo,exterior.Dentro,exterior.VistaExtracao || exterior.VistaMina);
+        var zona=(exterior.Foco,exterior.Modulo,exterior.AlvoColeta?.Id,exterior.ExtratorProximo,exterior.MaquinaProxima,exterior.Dentro,exterior.VistaExtracao || exterior.VistaMina);
         if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0 || zona != zonaAnterior)
             AtualizarInterface();
         zonaAnterior = zona;
@@ -312,7 +320,7 @@ public sealed partial class DemoSolar
         else if (hud.Visible) PosicionarFoco();
     }
 
-    (Passeio.Alvo, int, int?, Extrator?, bool, bool) zonaAnterior;
+    (Passeio.Alvo, int, int?, Extrator?, int, bool, bool) zonaAnterior;
     const string Creme = "fff2d5", Ouro = "ffd38a", Claro = "cce3d7", Verde = "a7e8b1";
     readonly Font fonte = new SystemFont { FontNames = ["Avenir Next", "Trebuchet MS", "DejaVu Sans"], FontWeight = 600 };
     readonly Font titulo = new SystemFont { FontNames = ["Georgia", "DejaVu Serif", "Times New Roman"], FontWeight = 700 };

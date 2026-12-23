@@ -21,9 +21,9 @@ public sealed partial class DemoSolar
         var h = Fazenda.Horta;
         if (tecla == Key.Q)
         {
-            if (exterior.ExtratorProximo == Extrator.Forno)
+            if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is { Tipo: Extrator.Forno } forno)
             {
-                TrocarReceita();
+                TrocarReceita(forno);
                 sons.Clicar();
                 AtualizarInterface();
                 return;
@@ -35,6 +35,14 @@ public sealed partial class DemoSolar
                 h.AlternarDestino();
                 Avisar(h.EnviarRede ? "Destino geral • Celeiro     V   Conferir esteiras" : "Destino geral • Venda");
             }
+        }
+        else if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is {} maquina)
+        {
+            string produto=Nome(maquina.Produto.Tipo,maquina.Saida);
+            var (saiu,entrou)=Fazenda.Atender(maquina.Id);
+            Avisar(saiu+entrou==0 ? maquina.Falta() is {} falta ? $"Sem {Nome(falta)} no inventário." : "Nada para carregar agora." :
+                (saiu>0 ? $"+{saiu} {produto} no inventário" : "")+(saiu>0 && entrou>0 ? "     •     " : "")+
+                (entrou>0 ? $"{entrou} {(entrou==1 ? "item colocado" : "itens colocados")} na entrada" : ""));
         }
         else if (exterior.ExtratorProximo is {} tipo)
         {
@@ -66,6 +74,17 @@ public sealed partial class DemoSolar
         else if (exterior.NoCeleiro) Fazenda.Celeiro.Alternar();
         else Avisar("Aproxime-se e olhe para o objeto que deseja usar.");
         sons.Clicar();
+        AtualizarInterface();
+    }
+
+    void Desmontar()
+    {
+        if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is not {} m) return;
+        string nome=$"{m.Tipo} {m.Id} "+(m.Tipo==Extrator.Forno ? "desmontado" : "desmontada");
+        Fazenda.Desmontar(m.Id);
+        sons.Clicar();
+        exterior.AtualizarColeta(Fazenda,false);
+        Avisar($"{nome}. Custo e materiais voltaram ao inventário.");
         AtualizarInterface();
     }
 

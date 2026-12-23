@@ -127,10 +127,11 @@ public sealed partial class DemoSolar
         bool poco=h.Etapa<MontagemRural.Aspersores;
         bool semTubo=!poco && !f.Tubos.Ligada(f.Linha,0);
         guiaHud.Text=exterior.Dentro ? "6   Mochis     7   Casa     8   Varanda" :
+            exterior.VistaMina ? "N Construir   L Esteiras   B Grade" :
             pronto ? "P Tubos   V Esteiras   N Obra   J Estufas" : "WASD   Andar     Tab   Ocultar HUD";
         metaHud.Text=exterior.Dentro ? "Casa dos Mochis" : exterior.VistaMina ? "Mineração" : exterior.VistaExtracao ? "Extração" : pronto ? $"Fazenda   ·   {f.Linha.Total} estufa"+(f.Linha.Total==1?"":"s") : "Primeira colheita";
         passoHud.Text=exterior.Dentro ? "F   Bolinha     •     Porta verde para sair" :
-            exterior.VistaMina ? $"Componentes   •   {b.Quantidade(Insumo.Componente)}" :
+            exterior.VistaMina ? $"Componentes {b.Quantidade(Insumo.Componente)}   •   "+(f.Industria.Parados>0 ? $"{f.Industria.Parados} na fila" : $"{f.Industria.Volumes.Count} em trânsito") :
             exterior.VistaExtracao ? $"Estufas possíveis   •   {b.Lotes(Inventario.Estufa)}" :
             semTubo ? "P   Ligar o poço à estufa 1" :
             pronto && h.EnviarRede && !f.Esteiras.Ligada(f.Linha,0) ? "V   Ligar estufa 1 ao celeiro" :
@@ -202,11 +203,22 @@ public sealed partial class DemoSolar
                 Mostrar(arvore ? "Árvore" : "Rocha",falta>0 ? $"Reposição em {falta} s" : $"+{Inventario.Rendimento(fonte.Tipo)} {(arvore ? "madeiras" : "pedras")}",
                     falta>0 ? "Consultar reposição" : arvore ? "Cortar árvore" : "Quebrar rocha","H   Ir à bancada",1-falta/(double)Inventario.Reposicao);
                 break;
+            case Alvo.Mina:
+                var m=f.Industria.PorId(exterior.MaquinaProxima)!;
+                var (recolher,abastecer)=f.Manual(m);
+                string produto=Nome(m.Produto.Tipo,2);
+                string guardado=$"{m.Saida}/{m.LimiteSaida} {produto}";
+                double resta=System.Math.Ceiling((Producao.Ciclo-m.Progresso)/b.Ritmo);
+                Mostrar($"{m.Tipo} {m.Id}",m.Cheia ? $"Saída cheia   ·   {guardado}" : m.Falta() is {} insumo ? $"Falta {Nome(insumo)}   ·   {guardado}" :
+                    $"+{Lista(m.Lote.Saidas)} em {resta} s   ·   {guardado}",
+                    recolher>0 && abastecer>0 ? "Recolher e abastecer" : recolher>0 ? $"Recolher {recolher} {Nome(m.Produto.Tipo,recolher)}" :
+                    abastecer>0 ? "Abastecer à mão" : m.Falta() is {} f2 ? $"Sem {Nome(f2)} para abastecer" : "Nada para carregar",
+                    (m.Tipo==Extrator.Forno ? $"Q  {(m.Vidro ? "Ferro" : "Vidro")}    " : "")+"L  Ligar    Del  Desmontar",m.Progresso/Producao.Ciclo);
+                break;
             case Alvo.Extrator:
                 var tipo=exterior.ExtratorProximo!.Value;
                 var maquina=b.Maquina(tipo);
-                Mostrar(tipo.ToString(),EstadoExtracao(b,tipo),Comando(maquina),tipo==Extrator.Forno && maquina.Instalada ? $"Q   Fundir {(b.FundirVidro ? "ferro" : "vidro")}" :
-                    maquina.Instalada ? "I   Controlar produção" : "H   Ir à bancada",
+                Mostrar(tipo.ToString(),EstadoExtracao(b,tipo),Comando(maquina),maquina.Instalada ? "I   Controlar produção" : "H   Ir à bancada",
                     maquina.Instalada ? maquina.Progresso/Producao.Ciclo : -1);
                 break;
         }

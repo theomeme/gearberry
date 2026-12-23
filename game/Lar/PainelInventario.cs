@@ -11,7 +11,7 @@ public sealed partial class DemoSolar
     readonly Label[] faltas = [new(),new(),new()];
 
     readonly Control paginaBase = new(), paginaMina = new();
-    readonly Button abaMina = new(), receitaForno = new(), melhorarSaida = new(), melhorarMotores = new();
+    readonly Button abaMina = new(), melhorarSaida = new(), melhorarMotores = new();
     readonly Label[] totaisMina = [new(),new(),new(),new(),new()];
     readonly Label[] processosMina = [new(),new(),new(),new()];
     readonly Label estadoSaida = new(), estadoMotores = new();
@@ -48,9 +48,7 @@ public sealed partial class DemoSolar
     {
         var m=bolsa.Maquina(tipo);
         if (!m.Instalada) return "Custo   "+Lista(Inventario.Projeto(tipo).Instalacao.Entradas);
-        var lote=bolsa.Lote(tipo);
-        string saida="+"+Lista(lote.Saidas);
-        if (m.Ligada && bolsa.Falta(tipo) is {} falta) return $"{saida}   ·   falta {Nome(falta)}";
+        string saida="+"+Lista(Inventario.Lote(tipo).Saidas);
         double resta=System.Math.Ceiling((Producao.Ciclo-m.Progresso)/bolsa.Ritmo);
         return $"{saida}   ·   {(m.Ligada ? "próximo lote em" : "pausa, faltam")} {resta} s";
     }
@@ -59,24 +57,19 @@ public sealed partial class DemoSolar
     static string ReceitaExtracao(Inventario bolsa, Extrator tipo)
     {
         if (bolsa.Maquina(tipo).Instalada) return EstadoExtracao(bolsa,tipo);
-        var lote=bolsa.Lote(tipo);
-        string custo=Lista(Inventario.Projeto(tipo).Instalacao.Entradas);
-        return tipo<Extrator.Perfuratriz ? $"{custo}   →   {Lista(lote.Saidas)} / {Producao.Ciclo} s" : "Custo   "+custo;
+        return $"{Lista(Inventario.Projeto(tipo).Instalacao.Entradas)}   →   {Lista(Inventario.Lote(tipo).Saidas)} / {Producao.Ciclo} s";
     }
 
-    static string Processo(Inventario bolsa, Extrator tipo)
+    static string Processo(Inventario bolsa, Receita lote)
     {
-        var lote=bolsa.Lote(tipo);
         string entradas=lote.Entradas.Length==0 ? "" : Lista(lote.Entradas)+"   →   ";
         return $"{entradas}{Lista(lote.Saidas)} / {Producao.Ciclo/bolsa.Ritmo} s";
     }
 
-    void TrocarReceita()
+    void TrocarReceita(MaquinaMina forno)
     {
-        Fazenda.Bolsa.AlternarForno();
-        string produto=Fazenda.Bolsa.FundirVidro ? "vidro com areia" : "ferro com minério";
-        Informar(null,$"Forno preparado para {produto}.");
-        if (!mochila.Visible) Avisar($"Forno preparado para {produto}.");
+        Fazenda.TrocarReceita(forno.Id);
+        Avisar($"Forno {forno.Id} preparado para {(forno.Vidro ? "vidro com areia" : "ferro com minério")}. O que havia nele voltou ao inventário.");
     }
 
     void Informar(string? erro,string sucesso)
@@ -201,12 +194,10 @@ public sealed partial class DemoSolar
         {
             var tipo=(Extrator)i;
             int y=186+(i-2)*61;
-            bool forno=tipo==Extrator.Forno;
             Texto(paginaMina,new(),30,y,110,27,18,texto:tipo.ToString());
             Texto(paginaMina,processosMina[i-2],146,y+1,328,27,15,Verde);
             Texto(paginaMina,estadosExtracao[i],30,y+27,444,24,15,Claro);
-            Botao(paginaMina,comandosExtracao[i],tipo.ToString(),"",479,y+4,forno ? 150 : 312,44,()=>AcionarExtrator(tipo));
-            if(forno) Botao(paginaMina,receitaForno,"ReceitaForno","",641,y+4,150,44,()=>{ TrocarReceita(); sons.Clicar(); AtualizarBolsa(); });
+            Botao(paginaMina,comandosExtracao[i],tipo.ToString(),"Posicionar "+tipo.ToString().ToLowerInvariant(),479,y+4,312,44,()=>Planejar(tipo));
         }
         Texto(paginaMina,new(),30,432,430,27,18,Ouro,texto:"Saída rápida do celeiro");
         Texto(paginaMina,estadoSaida,30,459,444,24,15,Claro);
@@ -221,8 +212,15 @@ public sealed partial class DemoSolar
         var b=Fazenda.Bolsa;
         bool local=exterior.NaBancada;
         for(int i=0;i<5;i++) totaisMina[i].Text=b.Quantidade(MateriaisMina[i]).ToString();
-        for(int i=0;i<4;i++) processosMina[i].Text=Processo(b,(Extrator)(i+2));
-        receitaForno.Text=b.FundirVidro ? "Vidro   ·   Trocar" : "Ferro   ·   Trocar";
+        for(int i=0;i<4;i++) processosMina[i].Text=i==2 ? $"ferro ou vidro, 2 em {Producao.Ciclo/b.Ritmo} s" : Processo(b,Inventario.Lote((Extrator)(i+2)));
+        for(int i=2;i<6;i++)
+        {
+            var tipo=(Extrator)i;
+            int n=Fazenda.Industria.Quantas(tipo);
+            var custo=Inventario.Projeto(tipo).Instalacao;
+            estadosExtracao[i].Text=$"Custo   {Lista(custo.Entradas)}    ·    {(n==0 ? "nenhuma" : n)} no terreno";
+            comandosExtracao[i].Disabled=!b.Construida || b.Lotes(custo)==0 || Fazenda.Industria.Maquinas.Count>=Industria.Maximo;
+        }
         void Melhoria(Button botao,Label estado,Receita custo,bool pronta,string efeito)
         {
             botao.Text=pronta ? "Instalada" : "Instalar";
@@ -251,16 +249,16 @@ public sealed partial class DemoSolar
         ampliar.Disabled=!local || !b.Construida || Possiveis==0 || Fazenda.Horta.Etapa!=MontagemRural.Completa;
         abaMina.Text=paginaMina.Visible ? "Carpintaria" : "Mineração";
         AtualizarPaginaMina();
-        foreach (var tipo in Inventario.Maquinas)
+        foreach (var tipo in Inventario.Fixas)
         {
             var m=b.Maquina(tipo);
             var botao=comandosExtracao[(int)tipo];
-            botao.Text=Comando(m)+(tipo==Extrator.Forno ? "" : " "+tipo.ToString().ToLowerInvariant());
+            botao.Text=Comando(m)+" "+tipo.ToString().ToLowerInvariant();
             botao.Disabled=!m.Instalada && (!local || !b.Construida || !b.PodeInstalar(tipo));
             estadosExtracao[(int)tipo].Text=ReceitaExtracao(b,tipo);
         }
-        ajudaBolsa.Text=paginaMina.Visible ? local ? "M   Ir à mina     •     Sem insumos, a máquina espera e conserva o ciclo." :
-            "M   Ir à mina     H   Bancada, onde ficam as obras e as melhorias" : !local ? "H   Bancada     M   Ver máquinas     E   Coletar na árvore e na rocha" :
+        ajudaBolsa.Text=paginaMina.Visible ? !b.Construida ? "Construa primeiro a bancada com H e E." :
+            $"M   Ir à mina     L   Ligar esteiras     •     Termine a linha na bancada para guardar a sobra"+(local ? "" : "     H   Melhorias") : !local ? "H   Bancada     M   Ver máquinas     E   Coletar na árvore e na rocha" :
             !b.Construida ? "Colete com E na clareira. A árvore fica à esquerda e a rocha à direita." :
             Fazenda.Horta.Etapa!=MontagemRural.Completa ? "Feche com I. Monte primeiro o poço (9 e E três vezes) e a estufa (0 e E duas vezes)." :
             $"M   Extração     G   Logística     J   Última estufa     •     {Fazenda.Linha.Total} / 200 estufas";

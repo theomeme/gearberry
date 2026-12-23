@@ -5,27 +5,38 @@ namespace Gearberry;
 
 public partial class Passeio
 {
-    sealed record Posto(Extrator Tipo, Vector2 Centro, Node3D Equipamento, Node3D Movimento,
+    sealed record Posto(Extrator Tipo, Vector2 Centro, Node3D Base, Node3D Equipamento, Node3D Movimento,
         Node3D Motor, Label3D Placa, MeshInstance3D Barra);
+    // Serraria e pedreira. As máquinas da mina ficam em Mina.cs.
     readonly System.Collections.Generic.List<Posto> postos = new();
     public bool VistaExtracao => pos.DistanceTo(new(-4.5f,12.7f)) < 1.35f && !NaBancada && AlvoColeta==null;
     public Extrator? ExtratorProximo { get; private set; }
 
     void MontarExtratores()
     {
-        MontarPosto(Extrator.Serraria,-2.95f,16.1f,0,"287768",Serraria);
-        MontarPosto(Extrator.Pedreira,-6.05f,16.1f,0,"b45832",Pedreira);
+        foreach (var (tipo,x) in new[]{(Extrator.Serraria,-2.95f),(Extrator.Pedreira,-6.05f)})
+        {
+            Bloco(x,16.1f,2.5f,1.65f);
+            postos.Add(MontarPosto(this,tipo,x,16.1f,0));
+        }
         MontarMina();
     }
 
     // A frente do posto aponta para −Z antes do giro.
-    void MontarPosto(Extrator tipo,float x,float z,float giro,string tinta,System.Action<Node3D,Node3D,string> desenhar)
+    Posto MontarPosto(Node3D pai,Extrator tipo,float x,float z,int giro)
     {
         var c = carpintaria;
-        bool lateral = giro!=0;
-        Bloco(x,z,lateral ? 1.65f : 2.5f,lateral ? 2.5f : 1.65f);
-        var basePosto = Grupo(this,tipo.ToString(),new(x,Campo.Altura(x,z),z));
-        basePosto.Rotation = new(0,giro,0);
+        (string tinta,System.Action<Node3D,Node3D,string> desenhar) = tipo switch
+        {
+            Extrator.Serraria => ("287768",Serraria),
+            Extrator.Pedreira => ("b45832",Pedreira),
+            Extrator.Perfuratriz => ("d08b2c",Broca),
+            Extrator.Draga => ("3b7f94",Draga),
+            Extrator.Forno => ("9a4a35",Forno),
+            _ => ("5a6f9c",(System.Action<Node3D,Node3D,string>)Montadora)
+        };
+        var basePosto = Grupo(pai,tipo.ToString(),new(x,Campo.Altura(x,z),z));
+        basePosto.Rotation = new(0,giro*Mathf.Pi/2,0);
         var maquina = Grupo(basePosto,"Equipamento");
         var movel = Grupo(maquina,"Movimento");
         // Fundação profunda para acompanhar a encosta sem deixar vãos.
@@ -41,6 +52,7 @@ public partial class Passeio
                 c.Caixa(maquina,new(0,2.14f+.06f*i,.35f+i*.35f),new(2.54f,.13f,.39f),tinta).RotateX(-.16f);
         }
         desenhar(maquina,movel,tinta);
+        if (tipo>=Extrator.Perfuratriz) Portas(maquina,tipo);
         var motor=Grupo(maquina,"Motor",new(1.12f,.5f,-.66f));
         c.Cilindro(motor,default,.3f,.22f,"e8a53c").RotateX(Mathf.Pi/2);
         c.Cilindro(motor,new(0,0,-.13f),.14f,.06f,"9fe3e6").RotateX(Mathf.Pi/2);
@@ -48,7 +60,7 @@ public partial class Passeio
         placa.PixelSize=.0026f;
         placa.VisibilityRangeEnd=10;
         var barra=c.Caixa(maquina,new(0,.16f,-.84f),new(2,.09f,.04f),"65f6ae");
-        postos.Add(new(tipo,new(x,z),maquina,movel,motor,placa,barra));
+        return new(tipo,new(x,z),basePosto,maquina,movel,motor,placa,barra);
     }
 
     void Serraria(Node3D m,Node3D movel,string tinta)
@@ -89,29 +101,32 @@ public partial class Passeio
         foreach(var posto in postos)
         {
             var m=b.Maquina(posto.Tipo);
-            var falta=b.Falta(posto.Tipo);
-            bool produzindo=m.Ligada && falta==null;
             posto.Equipamento.Visible=m.Instalada;
-            posto.Motor.Visible=b.Motores;
-            posto.Placa.Text=posto.Tipo + (!m.Instalada ? " · Construir" : !m.Ligada ? " · Pausa" :
-                falta is {} f ? $" · Falta {DemoSolar.Nome(f)}" : "");
-            float t=Mathf.Min(1,(float)(m.Progresso+(produzindo ? fazenda.Fracao*b.Ritmo : 0))/Producao.Ciclo);
-            posto.Barra.Scale=new(2*Mathf.Max(.001f,t),.09f,.04f);
-            posto.Barra.Position=new(1-t,.16f,-.84f);
-            switch(posto.Tipo)
-            {
-                case Extrator.Serraria: posto.Movimento.Rotation=new(0,0,t*Mathf.Tau*7); break;
-                case Extrator.Pedreira: posto.Movimento.Position=new(0,1.23f+.15f*Mathf.Cos(t*Mathf.Tau*12),0); break;
-                case Extrator.Perfuratriz: posto.Movimento.Rotation=new(0,-t*Mathf.Tau*10,0); break;
-                case Extrator.Draga: posto.Movimento.Rotation=new(0,0,-t*Mathf.Tau*3); break;
-                case Extrator.Montadora: posto.Movimento.Position=new(0,1.42f+.12f*Mathf.Cos(t*Mathf.Tau*8),.05f); break;
-                case Extrator.Forno:
-                    posto.Movimento.Visible=produzindo;
-                    posto.Movimento.Scale=new(1,1+.07f*Mathf.Sin(t*Mathf.Tau*18),1);
-                    lingotes.Visible=!b.FundirVidro;
-                    chapas.Visible=b.FundirVidro;
-                    break;
-            }
+            posto.Placa.Text=posto.Tipo + (!m.Instalada ? " · Construir" : !m.Ligada ? " · Pausa" : "");
+            Animar(posto,fazenda,m.Progresso,m.Ligada);
+        }
+        AtualizarMina(fazenda);
+    }
+
+    static void Animar(Posto posto,Fazenda fazenda,double progresso,bool produzindo,bool vidro=false)
+    {
+        posto.Motor.Visible=fazenda.Bolsa.Motores;
+        float t=Mathf.Min(1,(float)(progresso+(produzindo ? fazenda.Fracao*fazenda.Bolsa.Ritmo : 0))/Producao.Ciclo);
+        posto.Barra.Scale=new(2*Mathf.Max(.001f,t),.09f,.04f);
+        posto.Barra.Position=new(1-t,.16f,-.84f);
+        switch(posto.Tipo)
+        {
+            case Extrator.Serraria: posto.Movimento.Rotation=new(0,0,t*Mathf.Tau*7); break;
+            case Extrator.Pedreira: posto.Movimento.Position=new(0,1.23f+.15f*Mathf.Cos(t*Mathf.Tau*12),0); break;
+            case Extrator.Perfuratriz: posto.Movimento.Rotation=new(0,-t*Mathf.Tau*10,0); break;
+            case Extrator.Draga: posto.Movimento.Rotation=new(0,0,-t*Mathf.Tau*3); break;
+            case Extrator.Montadora: posto.Movimento.Position=new(0,1.42f+.12f*Mathf.Cos(t*Mathf.Tau*8),.05f); break;
+            case Extrator.Forno:
+                posto.Movimento.Visible=produzindo;
+                posto.Movimento.Scale=new(1,1+.07f*Mathf.Sin(t*Mathf.Tau*18),1);
+                posto.Equipamento.GetNode<Node3D>("Lingotes").Visible=!vidro;
+                posto.Equipamento.GetNode<Node3D>("Chapas").Visible=vidro;
+                break;
         }
     }
 }

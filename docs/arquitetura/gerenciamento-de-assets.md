@@ -42,3 +42,7 @@ A faixa animada é um shader do projeto e os rotores e alertas são primitivas l
 ## V0.26 · Máquinas da mina
 
 A equipe do projeto criou perfuratriz, draga, forno, montadora e motores em [Mina.cs](../../game/Lar/Mina.cs) com as formas de [Oficina.cs](../../game/Lar/Oficina.cs). Nenhum novo arquivo de modelo ou textura foi importado.
+
+## V0.27 · Esteiras e entrada do inventário
+
+As esteiras da mina reutilizam `conveyor-long-sides.glb`, do pacote Factory já registrado acima, e o shader próprio [Correia](../../game/Lar/Correia.gdshader). Portas, funil da bancada, marcos da jazida e itens usam primitivas do projeto. Nenhum novo arquivo de modelo ou textura foi importado.

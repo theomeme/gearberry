@@ -4,7 +4,7 @@ namespace Gearberry;
 
 public partial class Passeio
 {
-    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator }
+    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator, Mina }
     public Alvo Foco { get; private set; }
     public Vector3 Ancora { get; private set; }
     public int Modulo { get; private set; } = -1;
@@ -21,6 +21,7 @@ public partial class Passeio
         Foco=Alvo.Nenhum;
         Modulo=-1;
         ExtratorProximo=null;
+        MaquinaProxima=0;
         AlvoColeta=null;
         if (grade || Dentro || !Integrado) return;
         float melhor=float.PositiveInfinity;
@@ -55,6 +56,8 @@ public partial class Passeio
         Candidato(Alvo.Bancada,LocalBancada,2.26f,1.02f);
         foreach(var posto in postos)
             Candidato(Alvo.Extrator,posto.Centro,2.6f,1.15f+Campo.Altura(posto.Centro.X,posto.Centro.Y),(int)posto.Tipo);
+        foreach(var m in fazenda.Industria.Maquinas)
+            Candidato(Alvo.Mina,new(m.Local.X,m.Local.Z),2.9f,1.15f+Campo.Altura(m.Local.X,m.Local.Z),m.Id);
         for(int i=0;i<fontes.Count;i++)
             Candidato(Alvo.Fonte,fontes[i].Centro,2.26f,fontes[i].Tipo==Insumo.Pedra ? 1.04f : 1.36f,i);
         for(int i=0;i<fazenda.Linha.Modulos.Count;i++)
@@ -75,6 +78,7 @@ public partial class Passeio
         }
         if (Foco==Alvo.Modulo) Modulo=indice;
         if (Foco==Alvo.Fonte) AlvoColeta=fontes[indice];
+        if (Foco==Alvo.Mina) MaquinaProxima=indice;
         if (Foco==Alvo.Extrator) ExtratorProximo=(Extrator)indice;
     }
 }

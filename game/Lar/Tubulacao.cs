@@ -24,11 +24,11 @@ public abstract class RedeCampo
     internal abstract Junta Raiz { get; }
     internal abstract Junta Porta(Logistica linha,int indice);
     readonly Dictionary<Junta,Junta> seguinte=new();
-    static readonly Junta[] passos=[new(1,0),new(0,1),new(-1,0),new(0,-1)];
+    protected static readonly Junta[] passos=[new(1,0),new(0,1),new(-1,0),new(0,-1)];
     [JsonInclude] internal HashSet<Cano> Canos { get; private set; }=[];
     readonly Dictionary<Junta,int> distancia=new();
     int calculada=-1;
-    [JsonIgnore] public int Revisao { get; private set; }
+    [JsonIgnore] public int Revisao { get; protected set; }
 
     internal bool Valida() => Canos!=null && !Canos.Any(c=>!c.Valido());
 
@@ -46,7 +46,7 @@ public abstract class RedeCampo
         return resultado;
     }
 
-    public List<Cano> Editar(List<Cano> segmentos,bool remover=false)
+    public virtual List<Cano> Editar(List<Cano> segmentos,bool remover=false)
     {
         List<Cano> alterados=[];
         if(segmentos.Exists(c=>!c.Valido())) return alterados;
@@ -82,7 +82,7 @@ public abstract class RedeCampo
     }
 
     // Busca em largura compartilhada por todas as estufas, inclusive em circuitos fechados.
-    public int Distancia(Junta destino)
+    public virtual int Distancia(Junta destino)
     {
         if(calculada!=Revisao)
         {

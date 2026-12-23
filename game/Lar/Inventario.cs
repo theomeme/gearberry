@@ -42,25 +42,28 @@ public sealed class Inventario
 {
     [JsonInclude] public Producao Serraria { get; private set; } = new();
     [JsonInclude] public Producao Pedreira { get; private set; } = new();
-    [JsonInclude] public Producao Perfuratriz { get; private set; } = new();
-    [JsonInclude] public Producao Draga { get; private set; } = new();
-    [JsonInclude] public Producao Forno { get; private set; } = new();
-    [JsonInclude] public Producao Montadora { get; private set; } = new();
-    // O único forno atende uma receita por vez. Essa é a escolha central da mina.
-    [JsonInclude] public bool FundirVidro { get; private set; }
+    // Só a V0.26 grava estes campos. Industria.Importar os converte em máquinas no terreno.
+    [JsonInclude, JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] internal Producao? Perfuratriz { get; private set; }
+    [JsonInclude, JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] internal Producao? Draga { get; private set; }
+    [JsonInclude, JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] internal Producao? Forno { get; private set; }
+    [JsonInclude, JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] internal Producao? Montadora { get; private set; }
+    [JsonInclude, JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] internal bool FundirVidro { get; private set; }
+    internal void EsquecerMina()
+    {
+        Perfuratriz=Draga=Forno=Montadora=null;
+        FundirVidro=false;
+    }
+
     [JsonInclude] public bool Motores { get; private set; }
     public int Ritmo => Motores ? 2 : 1;
 
-    // Quem extrai vem antes de quem consome.
-    public static readonly Extrator[] Maquinas = Enum.GetValues<Extrator>();
+    // Estas duas têm lugar fixo na clareira e entregam direto ao inventário.
+    public static readonly Extrator[] Fixas = [Extrator.Serraria,Extrator.Pedreira];
     public Producao Maquina(Extrator tipo) => tipo switch
     {
         Extrator.Serraria => Serraria,
         Extrator.Pedreira => Pedreira,
-        Extrator.Perfuratriz => Perfuratriz,
-        Extrator.Draga => Draga,
-        Extrator.Forno => Forno,
-        _ => Montadora
+        _ => throw new ArgumentOutOfRangeException(nameof(tipo))
     };
     static readonly ProjetoExtrator Serra = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,1)], []), new([], [new(Insumo.Tabua,4)]));
     static readonly ProjetoExtrator Mina = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,2)], []), new([], [new(Insumo.Pedra,3)]));
@@ -83,17 +86,16 @@ public sealed class Inventario
         Extrator.Forno => Fornalha,
         _ => Bancadao
     };
-    public Receita Lote(Extrator tipo) => tipo == Extrator.Forno && FundirVidro ? Vidraria : Projeto(tipo).Lote;
+    public static Receita Lote(Extrator tipo,bool vidro=false) => tipo == Extrator.Forno && vidro ? Vidraria : Projeto(tipo).Lote;
 
-    public Insumo? Falta(Extrator tipo)
+    internal bool Guardar(Insumo tipo,int n)
     {
-        foreach (var item in Lote(tipo).Entradas)
-            if (Quantidade(item.Tipo) < item.Quantidade) return item.Tipo;
-        return null;
+        if (Quantidade(tipo) > int.MaxValue-n) return false;
+        Itens[tipo] = Quantidade(tipo)+n;
+        return true;
     }
-
-    // Trocar a receita conserva o calor, ou seja, o progresso do ciclo.
-    internal void AlternarForno() => FundirVidro = !FundirVidro;
+    internal void Retirar(Insumo tipo,int n) => Itens[tipo] = Quantidade(tipo)-n;
+    internal string? PagarMaquina(Extrator tipo) => Construida ? Aplicar(Projeto(tipo).Instalacao,1) : "Construa a bancada com H e E.";
 
     internal string? Motorizar()
     {
@@ -120,11 +122,10 @@ public sealed class Inventario
         return null;
     }
 
-    // Um passo fixo da fazenda. Falta de insumo ou reserva cheia conserva o progresso.
-    // Os insumos só saem do saldo quando o lote termina, junto com a entrega.
+    // Um passo fixo da fazenda. Reserva cheia conserva o progresso.
     internal void Avancar(double passo)
     {
-        foreach (var tipo in Maquinas)
+        foreach (var tipo in Fixas)
         {
             var maquina = Maquina(tipo);
             var lote = Lote(tipo);
@@ -146,7 +147,7 @@ public sealed class Inventario
 
     internal bool Valido(double tempo)
     {
-        foreach (var tipo in Maquinas)
+        foreach (var tipo in Fixas)
             if (Maquina(tipo)?.Valida(Construida) != true) return false;
         if (Motores && !Construida) return false;
         if (Itens == null || Retorno == null) return false;

@@ -80,3 +80,9 @@ Sem Local, a função Terreno.Legado calcula posições pelo índice com oito m�
 ## V0.26 · Mina e melhorias
 
 `Fazenda.Bolsa` ganha `Perfuratriz`, `Draga`, `Forno` e `Montadora` no formato das máquinas da V0.20, além de `FundirVidro` e `Motores`. `Itens` aceita `Minerio`, `Areia`, `Ferro`, `Vidro` e `Componente`. `Celeiro.Rapido` reduz o intervalo de saída. Campos ausentes começam desligados e sem estoque. Ao instalar a saída rápida, a espera da caixa em viagem é dividida por dois para manter a posição. Os números das duas árvores removidas não são reutilizados. Ver [ADR 017](../adr/017-mineracao.md).
+
+## V0.27 · Máquinas e esteiras da mina
+
+`Fazenda.Industria` guarda `Maquinas`, `Canos`, `Invertidos`, `Volumes` e `ProximoId`. Cada máquina leva número, tipo, posição, giro, receita, progresso, insumos e produto. `Canos` usa o formato de segmentos de Tubos, e `Invertidos` lista os que correm no sentido contrário. Cada item registra tipo, junta atual e junta anterior. A validação recusa máquinas sobrepostas, extração fora da jazida, números repetidos, dois itens na mesma junta e reservas acima do limite.
+
+Uma partida da V0.26 converte cada máquina instalada para o mesmo lugar, com receita e progresso, e recebe uma linha que passa pelas entradas e termina na bancada. Os campos `Perfuratriz`, `Draga`, `Forno`, `Montadora` e `FundirVidro` são lidos uma vez e deixam de ser gravados. Salvar na V0.26 descarta as máquinas novas. Ver [ADR 018](../adr/018-industria-modular.md).

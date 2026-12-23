@@ -82,3 +82,7 @@ As faixas ativas formam um MultiMesh com o shader [Correia](../../game/Lar/Corre
 ## V0.26 · Pátio da mina
 
 Os postos usam uma fundação profunda para acompanhar a encosta e giram para o centro do pátio. Broca, roda da draga e prensa seguem o progresso do lote. A boca do forno só acende durante a fusão, e a pilha ao lado mostra lingotes ou chapas conforme a receita. Os motores aparecem em todos os postos após a melhoria. A placa informa o insumo em falta. Na mina, o HUD troca madeira, pedra, tábuas e créditos pelos materiais do pátio. Ver [mina](../v0.26-mina.png), [forno](../v0.26-forno.png) e [motores](../v0.26-motores.png).
+
+## V0.27 · Indústria no terreno
+
+[Mina](../../game/Lar/Mina.cs) monta um modelo por máquina e o remove ao desmontar. A prévia usa o mesmo modelo com um material translúcido e nomeia entrada e saída. As [esteiras](../v0.27-linha.png) ficam a 60 cm do chão e se inclinam com o terreno. Faixas, trilhos, colunas e itens usam MultiMesh. A estrutura só é refeita quando o traçado muda, e a posição dos itens é interpolada entre as juntas a cada quadro. Um item parado recebe uma base coral. O [editor](../v0.27-mapa.png) escurece os metros ocupados e mostra sentido, portas e itens. Ver [ADR 018](../adr/018-industria-modular.md).

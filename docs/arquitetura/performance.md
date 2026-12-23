@@ -278,3 +278,37 @@ A cópia arquivada passou com `./Jogar.command --versao V0.25 --headless --quit-
 **Inspeção visual** — Conferir [pátio vazio](../v0.26-patio.png), [mina](../v0.26-mina.png), [forno](../v0.26-forno.png) e [melhorias](../v0.26-melhorias.png). Falta observar jogadores e o tempo até o primeiro componente em uma partida nova.
 
 A cópia arquivada passou com `./Jogar.command --versao V0.26 --headless --quit-after 6000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb26zip mina`. Os doze diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.
+
+## V0.27 · Indústria modular
+
+**Referência e critério** — Partir da V0.26, montar a cadeia do minério ao componente apenas com esteiras, repetir um par de máquinas e ver a produção subir, sem perder nem duplicar materiais. Regressões, encerramento e tempo de quadro devem permanecer próximos aos da referência.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. Para capturar imagens, omitir `--headless` e usar uma pasta de saída própria.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear27 mina
+```
+
+**Testes automatizados** — Em 5, 15, 60 e 144 passos por segundo, passaram posicionamento, sentido, preferência das máquinas, sobra na bancada, devolução ao cortar e desmontar, gravação e migração. Dobrar a perfuratriz e o forno rendeu pelo menos 1,8 vez mais ferro. Dobrar só a perfuratriz não aumentou os componentes. O roteiro `mina` posiciona quatro máquinas, abastece à mão, recusa um traçado bloqueado, desenha a linha, desfaz, produz um componente, melhora os motores, reabre a partida e desmonta. Ele reescreve o estoque da gravação, portanto não mede o tempo de uma partida real.
+
+**Migração** — Uma partida gravada pela cópia arquivada da V0.26 abriu com as quatro máquinas, os motores e o estoque iguais. A linha criada na conversão continuou produzindo.
+
+**Regressão** — Sem janela passaram os 23 roteiros, com `campanha`, `menus` e `interiores` a 10 FPS, `mochis` a 14 e os demais a 20.
+
+**Encerramento** — O roteiro `jardim` deixou recursos presos ou abortou em 12 de 60 execuções, 4 delas com aborto. A V0.26 não falhou em 60. O coletor de lixo do C# podia começar durante o encerramento do Godot. Com a coleta concluída na saída da cena, foram 64 execuções de `jardim`, 24 de `extracao` e 8 de `mina` sem falha.
+
+**Medição gráfica** — 1280 × 720, Metal Forward+, sem sincronização vertical, uma execução por caso.
+
+| Cena | Versão | Média | P95 | Chamadas |
+| --- | --- | --- | --- | --- |
+| `escala`, 200 estufas | V0.26 | 14,48 ms | 14,80 ms | 187 |
+| `escala`, 200 estufas | V0.27 | 14,46 ms | 14,66 ms | 187 |
+| Mina com 4 máquinas | V0.27 | 5,71 ms | 6,17 ms | 320 |
+| 40 máquinas e cerca de 150 itens | V0.27 | 7,40 ms | 7,84 ms | 564 |
+
+O último caso usou uma gravação sintética no limite de máquinas, com a maior parte dos itens parada. Falta medir o limite de máquinas junto com 200 estufas.
+
+**Inspeção visual** — Conferir [prévia](../v0.27-previa.png), [bloqueio](../v0.27-ocupada.png), [forno](../v0.27-forno.png), [editor](../v0.27-mapa.png) e [linha](../v0.27-linha.png). A primeira captura mostrou a faixa coberta pelos trilhos, e ela subiu cinco centímetros. Falta observar jogadores, em especial se terminam a linha na bancada.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.27 --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb27zip mina`. Os treze diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.

@@ -227,4 +227,31 @@ flowchart LR
     S -->|1 broto a cada 2 s| G[Cozinha e oficina]
 ```
 
-Cada seta entre máquinas passa pelo inventário. As extratoras são processadas antes do forno e da montadora no mesmo passo. Um lote só debita os insumos ao terminar. O [ADR 017](../adr/017-mineracao.md) registra custos e alternativas.
+Na V0.26, cada seta entre máquinas passava pelo inventário. As receitas continuam iguais na V0.27, com o transporte descrito abaixo. As extratoras são processadas antes do forno e da montadora no mesmo passo. Um lote só debita os insumos ao terminar. O [ADR 017](../adr/017-mineracao.md) registra custos e alternativas.
+
+## V0.27 · Para onde vai cada item
+
+```mermaid
+flowchart TD
+    A[Máquina termina um lote] --> B{Junta da saída livre?}
+    B -->|Não| C[Guardar até dois lotes e parar]
+    B -->|Sim| D[Colocar um item na esteira]
+    D --> E{A entrada desta junta aceita?}
+    E -->|Sim| O[Entregar à máquina]
+    E -->|Não| P{Há máquina adiante que usa o tipo?}
+    P -->|Sim| F[Escolher um trecho até ela]
+    P -->|Não| G{A linha chega à bancada?}
+    G -->|Sim| H[Seguir para o inventário]
+    G -->|Não| I[Esperar no lugar]
+    F --> J{Próxima junta livre?}
+    H --> J
+    J -->|Sim| K[Avançar 1 metro por segundo]
+    J -->|Não| I
+    K --> E
+    I --> E
+    L[E na máquina] -->|recolhe e abastece| M[Inventário]
+    N[Remover trecho ou desmontar] -->|devolve| M
+    H --> M
+```
+
+A decisão se repete a cada metro. Diante de uma entrada cheia, o item segue para outra máquina ou para a bancada, se a linha continuar. Se o trecho até a máquina estiver ocupado, ele também tenta o da bancada. Nas bifurcações os itens alternam os lados. Uma fila com espaço à frente avança inteira no mesmo passo. O limite é de 160 itens em viagem. O [ADR 018](../adr/018-industria-modular.md) registra custos e alternativas.

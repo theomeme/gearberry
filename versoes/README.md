@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.27](V0.27.zip), execute `./Jogar.command --versao V0.27`. Use **M** duas vezes, posicione as máquinas com **N** e trace a [linha](../docs/v0.27-linha.png) com **L**. Compare com o pátio fixo da V0.26. Salvar na versão anterior descarta as máquinas e as esteiras novas. [Guia](../README.md).
+
 Na [V0.26](V0.26.zip), execute `./Jogar.command --versao V0.26`. Use **M** duas vezes para visitar a [mina](../docs/v0.26-mina.png), alterne o forno com **Q** e escolha uma melhoria na bancada. [Guia](../README.md).
 
 Na [V0.25](V0.25.zip), execute `./Jogar.command --versao V0.25`. Encha o celeiro sem ligar consumidores e observe a [fila](../docs/v0.25-fila.png) crescer. Repita na V0.24, em que a esteira fica vazia. [Guia](../README.md).

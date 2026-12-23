@@ -10,9 +10,21 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.27 · Indústria modular
+
+Execute `./Jogar.command` e escolha **Explorar fazenda**. Colete madeira e pedra, monte a bancada com **H** e **E** e junte 10 tábuas e 14 pedras. A serraria e a pedreira da V0.20 ajudam.
+
+1. Pressione **M** duas vezes para ir à jazida e **N** para construir. **1–5** escolhem estufa, perfuratriz, draga, forno ou montadora. **R** gira e **E** confirma. A [prévia](docs/v0.27-previa.png) mostra entrada e saída, e o vermelho [explica o bloqueio](docs/v0.27-ocupada.png). Perfuratriz e draga precisam ficar na jazida.
+2. Sem esteiras, olhe para uma máquina e use **E** para recolher o produto e [abastecer com o inventário](docs/v0.27-forno.png). **Q** alterna o forno entre ferro e vidro. **Delete** ou **Backspace** desmonta e devolve tudo.
+3. Pressione **L** e ligue uma saída **S** a uma entrada **E**. Clique para marcar curvas. As [setas](docs/v0.27-mapa.png) mostram o sentido. **Z** desfaz e o botão direito remove um trecho.
+4. Termine a linha na **bancada**. O que as máquinas não aceitam [segue para o inventário](docs/v0.27-linha.png). Sem essa saída, a sobra para a esteira.
+5. Com quatro ferros e quatro tábuas, construa a montadora. Para produzir mais, repita a perfuratriz e o forno.
+
+As esteiras são gratuitas e o limite é de 40 máquinas. Partidas da V0.26 mantêm as máquinas no lugar e recebem uma linha pronta.
+
 ## V0.26 · Mineração
 
-Execute `./Jogar.command` e escolha **Explorar fazenda**. Colete madeira e pedra, monte a bancada com **H** e **E** e, se quiser produzir sem coletar, instale a serraria e a pedreira conforme o guia da V0.20.
+Execute `./Jogar.command --versao V0.26` e escolha **Explorar fazenda**. Colete madeira e pedra, monte a bancada com **H** e **E** e, se quiser produzir sem coletar, instale a serraria e a pedreira conforme o guia da V0.20.
 
 1. Pressione **M** para a extração e **M** de novo para o [pátio da mina](docs/v0.26-patio.png). Olhe para uma fundação e use **E** para construir. A bancada também constrói, em **Mineração**.
 2. Instale a perfuratriz, a draga e o forno. Juntos custam 10 tábuas e 14 pedras.
