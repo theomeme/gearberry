@@ -60,7 +60,7 @@ public sealed partial class DemoSolar
         }
         Texto(pesquisa,avisoPesquisa,12,343,886,24,15,Ouro);
         Texto(pesquisa,new(),12,367,886,24,14,Claro,
-            texto:$"Inspiração: +{Pesquisa.PorRacao} por ração e +{Pesquisa.PorBrinquedo} por brinquedo entregue aos Mochis.     •     Componentes: montadora da mina");
+            texto:$"Inspiração: +{Pesquisa.PorRacao} por ração, +{Pesquisa.PorBrinquedo} por brinquedo e +{Pesquisa.PorRodada} quando os cinco Mochis bebem.     •     Componentes: montadora da mina");
     }
 
     void MontarCartao(Descoberta d,int x,int y)

@@ -1,6 +1,6 @@
 # ADR 003 · Direção low poly nos interiores
 
-**Status** — Aceito na V0.13. [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.13. Aplicado ao horizonte e ao clima pelo [ADR 021](021-cenario-continuo.md) na V0.29. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e alternativas
 

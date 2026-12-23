@@ -6,7 +6,7 @@
 
 | Dependência | Uso no projeto | Fonte local |
 | --- | --- | --- |
-| Godot 4.8 .NET e API Godot em C# | Nós, cenas, entrada, áudio, interface, câmeras e renderização | [project.godot](../../game/project.godot) |
+| Godot 4.8 .NET e API Godot em C# | Nós, cenas, entrada, áudio, interface, câmeras, shaders e renderização. A ampliação por FSR vem do próprio motor | [project.godot](../../game/project.godot) |
 | Godot.NET.Sdk 4.8.0 e .NET 10 | Compilação do projeto C# para net10.0 | [FazendaPets.csproj](../../game/FazendaPets.csproj) |
 | Bibliotecas padrão .NET | System.Collections.Generic e LINQ para a rede, System.Text.Json e System.IO para a partida | [Energia.cs](../../game/Lar/Energia.cs) e [Partida.cs](../../game/Lar/Partida.cs) |
 | GDScript do Godot | Painel global F3 e testes que dirigem a cena | [Desempenho.gd](../../game/Desempenho.gd) e [testes](../../testes) |
@@ -44,15 +44,24 @@ flowchart TD
     C --> H[Chale]
     C --> S[SalaDosPets]
     C --> Q[QuintalSolar]
-    Q --> V[GradeSolar - Camera3D]
+    C --> V[GradeSolar - Camera3D da vista aérea]
+    P --> PG[Paisagem - colinas, vegetação, casas e nuvens]
+    P --> PD[Mato - MultiMesh]
+    P --> CV[Chuva - MultiMesh]
+    S --> AC[Registro, cano de vidro e tigela]
+    D --> CO[Comandos - painel F1]
 ```
 
 Árvore parcial. [Jogo.tscn](../../game/Lar/Jogo.tscn) instancia [Casa.tscn](../../game/Lar/Casa.tscn). [Casa.cs](../../game/Lar/Casa.cs) monta os filhos em execução. Para inspecioná-los, abra a árvore **Remota** com o jogo rodando.
 
 | Componente | Responsabilidade e limite |
 | --- | --- |
-| [Menu](../../game/Lar/Menu.cs) e [PainelMenu](../../game/Lar/PainelMenu.cs) | Menu, pausa, preferências e partida. O menu continua processando com a árvore pausada. |
+| [Menu](../../game/Lar/Menu.cs) e [PainelMenu](../../game/Lar/PainelMenu.cs) | Menu, pausa, preferências e partida. O menu continua processando com a árvore pausada. Também escolhe a escala do cenário. [ADR 024](../adr/024-nitidez.md). |
 | Casa | Coordena entrada, montagem do chalé, porta, atualização dos pets e captura da sessão. |
+| [VistaAerea](../../game/Lar/VistaAerea.cs) | Câmera única da construção. Converte tela em terreno, enquadra, gira e aproxima. [PainelConstrucao](../../game/Lar/PainelConstrucao.cs) monta a interface em volta dela. [ADR 022](../adr/022-vista-aerea.md). |
+| [PlantaBaixa](../../game/Lar/PlantaBaixa.cs) | Pisos e móveis da casa em C# puro. Passeio, Partida e testes consultam a mesma planta. [ADR 020](../adr/020-planta-da-casa.md). |
+| [Paisagem](../../game/Lar/Paisagem.cs), [Prado](../../game/Lar/Prado.cs) e [Clima](../../game/Lar/Clima.cs) | Horizonte, mato e tempo. Só desenham. A chuva vem da Fazenda. [ADR 021](../adr/021-cenario-continuo.md). |
+| [Bebedouro](../../game/Lar/Bebedouro.cs) | Tigela, percurso da água e rodízio em C# puro. [ADR 023](../adr/023-agua-na-casa.md). |
 | [Posicionamento](../../game/Lar/Posicionamento.cs) | Passeio consulta o espaço e DemoSolar controla prévia e confirmação. Terreno em Logistica.cs guarda a posição e a orientação. [ADR 013](../adr/013-posicionamento.md). |
 | [Foco](../../game/Lar/Foco.cs) e [HudPasseio](../../game/Lar/HudPasseio.cs) | Passeio resolve o alvo. DemoSolar apresenta os comandos e o estado em uma camada de interface. [ADR 012](../adr/012-foco.md). |
 | [DemoSolar](../../game/Lar/DemoSolar.cs) | Classe C# que liga a interface à Fazenda e atualiza [QuintalSolar](../../game/Lar/QuintalSolar.cs), responsável pela representação da grade. |
@@ -63,9 +72,9 @@ flowchart TD
 | [Irrigacao](../../game/Lar/Irrigacao.cs) | Simulação em C# da montagem, transporte, reserva e ciclo da estufa. [HortaSolar](../../game/Lar/HortaSolar.cs) desenha o estado no mapa. [ADR 006](../adr/006-irrigacao-no-mapa.md). |
 | [Fazenda](../../game/Lar/Energia.cs) | Regras de energia, máquinas, ligações, entregas, créditos e pedidos. Pode ser exercitada fora do Godot. |
 | [Passeio](../../game/Lar/Passeio.cs) | Herda de [Jardim](../../game/Lar/Jardim.cs). Controla a câmera de caminhada e os obstáculos de toda a fazenda, incluindo os cômodos. [Campo](../../game/Lar/Campo.cs) constrói o terreno. |
-| [SalaDosPets](../../game/Lar/SalaDosPets.cs) | Usa [Rotina](../../game/Lar/Rotina.cs) para o ciclo de alimentação e [Pet](../../game/Lar/Pet.cs) para representar os Mochis. |
+| [SalaDosPets](../../game/Lar/SalaDosPets.cs) | Usa [Rotina](../../game/Lar/Rotina.cs) para o ciclo de alimentação e [Pet](../../game/Lar/Pet.cs) para representar os Mochis. [AguaDaCasa](../../game/Lar/AguaDaCasa.cs) mostra a água chegando e [Trajeto](../../game/Lar/Trajeto.cs) calcula a ida de cada Mochi à tigela. |
 
-**Ponto de atenção.** A classe Casa conhece vários sistemas. Ao mudar uma receita, comece por Fazenda e pelos testes de domínio. Ao mudar a aparência de um tubo, comece por QuintalSolar. Isso mantém as regras testáveis sem abrir uma janela.
+**Ponto de atenção.** A classe Casa conhece vários sistemas. Ao mudar uma receita, comece por Fazenda e pelos testes de domínio. Ao mudar a aparência de um tubo da grade, comece por QuintalSolar. Isso mantém as regras testáveis sem abrir uma janela.
 
 ## Rede de irrigação da V0.23
 
@@ -92,3 +101,13 @@ Descreve a versão arquivada. Os postos fixos da mina deram lugar à indústria 
 ## Pesquisa da V0.28
 
 [Pesquisa](../../game/Lar/Pesquisa.cs) contém custos, ordem e efeitos ligáveis em C# puro. `Fazenda` soma a inspiração nas entregas e debita os dois custos. [Industria](../../game/Lar/Industria.cs) ganha separadores e esteiras elevadas como um segundo nível da mesma rede. [PainelPesquisa](../../game/Lar/PainelPesquisa.cs) acrescenta a página **U** à central da torre. [PonteMina](../../game/Lar/PonteMina.cs) define as medidas da elevada, a subida e os limites do passeio, e [EsteirasMina](../../game/Lar/EsteirasMina.cs) a desenha. Sem novas dependências. Ver [ADR 019](../adr/019-pesquisa.md).
+
+## Cenário, vista aérea e água da V0.29
+
+- **Construção.** [DemoSolar](../../game/Lar/DemoSolar.cs) recebe teclado e mouse e repassa os gestos a [VistaAerea](../../game/Lar/VistaAerea.cs). [MapaTubos](../../game/Lar/MapaTubos.cs) e [MapaMina](../../game/Lar/MapaMina.cs) desenham os trechos na posição real das peças. [PainelTubos](../../game/Lar/PainelTubos.cs) abre cada rede e [Posicionamento](../../game/Lar/Posicionamento.cs) atende obras a pé e vistas de cima. O shader próprio [Grade](../../game/Lar/Grade.gdshader) mostra os metros no terreno.
+- **Interface.** [Icones](../../game/Lar/Icones.cs) contém os desenhos em SVG no próprio código. [Comandos](../../game/Lar/Comandos.cs) reúne as teclas em um painel usado na fazenda e no menu.
+- **Cenário.** [Passeio](../../game/Lar/Passeio.cs) cria [Paisagem](../../game/Lar/Paisagem.cs), [Prado](../../game/Lar/Prado.cs) e [Clima](../../game/Lar/Clima.cs). Os shaders próprios [Ceu](../../game/Lar/Ceu.gdshader), [Nuvens](../../game/Lar/Nuvens.gdshader) e [Chuva](../../game/Lar/Chuva.gdshader) recebem a mesma transição de tempo.
+- **Casa.** [PlantaBaixa](../../game/Lar/PlantaBaixa.cs) decide por onde se passa. [Bebedouro](../../game/Lar/Bebedouro.cs) decide quando a água chega e quem bebe. [AguaDaCasa](../../game/Lar/AguaDaCasa.cs) e [Trajeto](../../game/Lar/Trajeto.cs) mostram o resultado.
+- **Testes.** [cenario.gd](../../testes/cenario.gd) percorre a varanda e compara o que se vê com o que bloqueia. Os roteiros `aerea`, `agua` e `carinho` ficam em [solar.gd](../../testes/solar.gd).
+
+Sem novas dependências. Ver os ADRs [020](../adr/020-planta-da-casa.md), [021](../adr/021-cenario-continuo.md), [022](../adr/022-vista-aerea.md), [023](../adr/023-agua-na-casa.md) e [024](../adr/024-nitidez.md).

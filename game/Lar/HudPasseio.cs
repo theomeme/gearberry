@@ -8,10 +8,14 @@ public sealed partial class DemoSolar
     readonly Control hud=new() { Name="HudPasseio" };
     readonly Label metaHud=new(), passoHud=new(), avisoHud=new(), tempoHud=new(), guiaHud=new();
     readonly Label[] recursosHud=[new(),new(),new(),new(),new()], nomesHud=[new(),new(),new(),new(),new()];
+    readonly TextureRect[] figurasHud=new TextureRect[5];
     static readonly Insumo[] NaMina=[Insumo.Minerio,Insumo.Areia,Insumo.Ferro,Insumo.Vidro], NaFazenda=[Insumo.Madeira,Insumo.Pedra,Insumo.Tabua];
+    // Na ordem do rodízio da tigela.
+    static readonly string[] Mochis=["Amarelo","Azul","Preto","Branco","Cinza"];
     readonly Label tituloAlvo=new() { Name="Nome" }, estadoAlvo=new(), acaoAlvo=new() { Name="Acao" }, extraAlvo=new();
     readonly ProgressBar barraAlvo=new(), barraMeta=new();
     readonly Line2D conector=new() { Width=2, DefaultColor=new Color("fff0c9cf") };
+    const int LarguraAtalhos=496;
     Panel cartao=null!, ponto=null!, mira=null!, painelMeta=null!, recursos=null!, atalhos=null!, relogio=null!, ajudaHud=null!, alerta=null!;
 
     static Panel BlocoHud(Control pai,string nome,int largura,int altura,string fundo="123630f2",string borda="8fb59baf",int raio=14)
@@ -33,27 +37,28 @@ public sealed partial class DemoSolar
         Texto(painelMeta,passoHud,17,36,294,24,15,Ouro);
         Barra(painelMeta,barraMeta,66,Verde);
         barraMeta.Size=new(296,6);
-        recursos=BlocoHud(hud,"Bolsa",470,68);
-        string[] cores={"f5c088","c6d9e8",Verde,Ouro,"f3b6d3"};
+        recursos=BlocoHud(hud,"Bolsa",470,62);
         for(int i=0;i<5;i++)
         {
-            Texto(recursos,nomesHud[i],94*i,6,94,23,13,cores[i],HorizontalAlignment.Center);
-            Texto(recursos,recursosHud[i],94*i,25,94,36,22,Creme,HorizontalAlignment.Center);
+            figurasHud[i]=Figura(recursos,null,14+92*i,8,24,24);
+            Texto(recursos,recursosHud[i],43+92*i,4,58,32,20);
+            Texto(recursos,nomesHud[i],5+92*i,36,92,20,13,Claro,HorizontalAlignment.Center);
         }
-        atalhos=BlocoHud(hud,"Ferramentas",660,52);
-        string[] teclas={"I","H","M","G","U","B"};
-        string[] nomes={"Inventário","Bancada","Extração","Logística","Pesquisa","Grade"};
-        for(int i=0;i<6;i++)
+        // As mesmas fichas da vista de cima, em tamanho menor.
+        atalhos=BlocoHud(hud,"Ferramentas",LarguraAtalhos,62);
+        (string Tecla,string Nome,string Figura)[] telas=[("I","Inventário","mochila"),("B","Construir","obras"),("U","Pesquisa","pesquisa"),("G","Logística","logistica"),("F1","Comandos","comandos")];
+        for(int i=0;i<telas.Length;i++)
         {
-            var tecla=BlocoHud(atalhos,"Tecla"+i,27,28,"315b50","789f87",7);
-            tecla.Position=new(13+108*i,12);
-            Texto(tecla,new(),0,0,27,28,15,Ouro,HorizontalAlignment.Center,teclas[i]);
-            Texto(atalhos,new(),46+108*i,8,78,36,14,Creme,texto:nomes[i]);
+            var tecla=BlocoHud(atalhos,"Tecla"+i,telas[i].Tecla.Length>1 ? 28 : 22,22,"315b50","789f87",6);
+            tecla.Position=new(12+96*i,8);
+            Texto(tecla,new(),0,0,(int)tecla.Size.X,22,13,Ouro,HorizontalAlignment.Center,telas[i].Tecla);
+            Figura(atalhos,Icones.Figura(telas[i].Figura),44+96*i,7,24,24);
+            Texto(atalhos,new(),8+96*i,34,96,22,14,Creme,HorizontalAlignment.Center,telas[i].Nome);
         }
-        ajudaHud=BlocoHud(hud,"Guia",288,52);
-        Texto(ajudaHud,guiaHud,6,0,276,52,14,Claro,HorizontalAlignment.Center);
-        relogio=BlocoHud(hud,"Ritmo",270,52);
-        Texto(relogio,tempoHud,0,1,270,50,14,Claro,HorizontalAlignment.Center);
+        ajudaHud=BlocoHud(hud,"Guia",300,40);
+        Texto(ajudaHud,guiaHud,6,0,288,40,14,Claro,HorizontalAlignment.Center);
+        relogio=BlocoHud(hud,"Ritmo",262,40);
+        Texto(relogio,tempoHud,0,0,262,40,14,Claro,HorizontalAlignment.Center);
         alerta=BlocoHud(hud,"Aviso",710,42,"193e36f7","f6ca78");
         Texto(alerta,avisoHud,8,0,694,42,15,Ouro,HorizontalAlignment.Center);
         hud.AddChild(conector);
@@ -84,10 +89,10 @@ public sealed partial class DemoSolar
         hud.Size=area;
         painelMeta.Position=new(18,18);
         recursos.Position=new(area.X-488,18);
-        atalhos.Position=new((area.X-660)/2,area.Y-69);
-        relogio.Position=new(area.X-288,area.Y-69);
-        ajudaHud.Position=new(18,area.Y-69);
-        alerta.Position=new((area.X-710)/2,area.Y-124);
+        atalhos.Position=new((area.X-LarguraAtalhos)/2,area.Y-80);
+        relogio.Position=new(area.X-280,area.Y-58);
+        ajudaHud.Position=new(18,area.Y-58);
+        alerta.Position=new((area.X-710)/2,area.Y-134);
         mira.Position=area/2-new Vector2(4,4);
     }
 
@@ -126,27 +131,36 @@ public sealed partial class DemoSolar
             MontagemRural.Coletor=>"Instalar coletor", _=>"" };
         bool poco=h.Etapa<MontagemRural.Aspersores;
         bool semTubo=!poco && !f.Tubos.Ligada(f.Linha,0);
-        guiaHud.Text=exterior.Dentro ? "6   Mochis     7   Casa     8   Varanda" :
-            exterior.VistaMina ? "N Construir   L Esteiras   B Grade" :
-            pronto ? "P Tubos   V Esteiras   N Obra   J Estufas" : "WASD   Andar     Tab   Ocultar HUD";
-        metaHud.Text=exterior.Dentro ? "Casa dos Mochis" : exterior.VistaMina ? "Mineração" : exterior.VistaExtracao ? "Extração" : pronto ? $"Fazenda   ·   {f.Linha.Total} estufa"+(f.Linha.Total==1?"":"s") : "Primeira colheita";
-        passoHud.Text=exterior.Dentro ? "F   Bolinha     •     Porta verde para sair" :
+        // A faixa da esquerda só aparece quando o lugar tem comandos próprios.
+        guiaHud.Text=exterior.Dentro ? "6   Mochis      7   Casa      8   Varanda" :
+            exterior.VistaMina ? "N   Construir      L   Ligar esteiras" :
+            exterior.VistaExtracao ? "H   Bancada      M   Mina" :
+            pronto ? "" : "WASD   Andar      Mouse   Olhar      E   Usar";
+        ajudaHud.Visible=guiaHud.Text!="";
+        metaHud.Text=exterior.Dentro ? "Casa dos Mochis" : exterior.VistaMina ? "Mineração" : exterior.VistaExtracao ? "Extração" : pronto ? $"Fazenda   ·   {f.Linha.Total} estufa"+(f.Linha.Total==1?"":"s") : $"Primeira colheita   ·   {(int)h.Etapa+1}/5";
+        bool casaLigada=Bebedouro.Ligado(f), daGrade=Bebedouro.PelaGrade(f), comSede=!casaLigada && !daGrade;
+        passoHud.Text=exterior.Dentro ? !comSede ? $"Água {f.Bebedouro.Agua}/{Bebedouro.Capacidade}     •     F   Bolinha" :
+                poco ? "9   Montar o poço     •     F   Bolinha" : "P   Ligar o poço à tigela" :
             exterior.VistaMina ? $"Componentes {b.Quantidade(Insumo.Componente)}   •   "+(f.Industria.Parados>0 ? $"{f.Industria.Parados} na fila" : $"{f.Industria.Volumes.Count} em trânsito") :
             exterior.VistaExtracao ? $"Estufas possíveis   •   {b.Lotes(Inventario.Estufa)}" :
             semTubo ? "P   Ligar o poço à estufa 1" :
             pronto && h.EnviarRede && !f.Esteiras.Ligada(f.Linha,0) ? "V   Ligar estufa 1 ao celeiro" :
+            pronto && comSede ? "P   Levar água aos Mochis" :
             f.Linha.NaFila>0 ? $"Fila {f.Linha.NaFila}   •   Celeiro {c.Estoque}/{Celeiro.Capacidade}" :
             pronto ? $"Colheitas {h.Colheitas}   •   Celeiro {c.Estoque}/{Celeiro.Capacidade}" :
-            $"{(int)h.Etapa+1}/5    {(poco ? "9   Poço" : "0   Estufa")}    •    {etapa}";
+            $"{etapa}     •     {(poco ? "9   Ir ao poço" : "0   Ir à estufa")}";
         barraMeta.Value=pronto ? (double)c.Estoque/Celeiro.Capacidade : (int)h.Etapa/5.0;
         barraMeta.Visible=!exterior.Dentro && !exterior.VistaExtracao && !exterior.VistaMina;
         bool mina=exterior.VistaMina && !exterior.Dentro;
         var lista=mina ? NaMina : NaFazenda;
         for(int i=0;i<4;i++)
         {
-            nomesHud[i].Text=i<lista.Length ? Rotulo(lista[i]) : "Créditos";
-            recursosHud[i].Text=(i<lista.Length ? b.Quantidade(lista[i]) : f.Creditos).ToString();
+            bool material=i<lista.Length;
+            nomesHud[i].Text=material ? Rotulo(lista[i]) : "Créditos";
+            recursosHud[i].Text=(material ? b.Quantidade(lista[i]) : f.Creditos).ToString();
+            figurasHud[i].Texture=Icones.Figura(material ? Icones.De(lista[i]) : "creditos");
         }
+        figurasHud[4].Texture=Icones.Figura("inspiracao");
         // O brilho avisa que os dois custos de alguma descoberta já estão pagos.
         nomesHud[4].Text="Inspiração";
         recursosHud[4].Text=f.Pesquisa.Inspiracao.ToString();
@@ -196,7 +210,16 @@ public sealed partial class DemoSolar
                 Mostrar("Torre do moinho",$"Prioridade   •   {f.Central.Efetiva()}","Abrir central",prontas>0 ? $"U   Pesquisa   •   {prontas} ao alcance" : "U   Pesquisa     G   Logística");
                 break;
             case Alvo.Distribuidor:
-                Mostrar("Distribuidor",$"{f.Linha.Modo}   •   {f.Linha.EmTransito.Count} em trânsito","Abrir logística","J   Visitar estufas");
+                Mostrar("Distribuidor",$"{Regra(f.Linha.Modo)}   •   {f.Linha.EmTransito.Count} em trânsito","Abrir logística","J   Visitar estufas");
+                break;
+            case Alvo.Bebedouro:
+                var tigela=f.Bebedouro;
+                string agua=!casaLigada ? daGrade ? "Bomba da grade" : "Sem tubo" : !h.BombaLigada ? "Bomba desligada" : tigela.Agua==Bebedouro.Capacidade ? "Cheia" : f.Chuva ? "Sem sol" : "Enchendo";
+                Mostrar("Água dos Mochis",$"Tigela {tigela.Agua}/{Bebedouro.Capacidade}   •   {agua}",poco ? "Ver orientação" : casaLigada ? "Ver a tubulação" : "Ligar ao poço",
+                    tigela.Agua>0 ? $"Próximo a beber   •   {Mochis[tigela.Vez]}" : comSede ? "Os Mochis estão com sede" : "A primeira porção vem aí",(double)tigela.Agua/Bebedouro.Capacidade);
+                break;
+            case Alvo.Mochi:
+                Mostrar("Mochi "+Mochis[exterior.MochiProximo].ToLowerInvariant(),casa.Fazendo(exterior.MochiProximo,comSede),"Fazer carinho","F   Jogar a bolinha");
                 break;
             case Alvo.Bancada:
                 Mostrar("Bancada",b.Construida ? "Pronta para fabricar" : "4 madeiras + 2 pedras","Abrir bancada","I   Inventário");
@@ -216,7 +239,7 @@ public sealed partial class DemoSolar
                 double resta=System.Math.Ceiling((Producao.Ciclo-m.Progresso)/b.Ritmo);
                 Mostrar($"{m.Tipo} {m.Id}",m.Cheia ? $"Saída cheia   ·   {guardado}" : m.Falta() is {} insumo ? $"Falta {Nome(insumo)}   ·   {guardado}" :
                     $"+{Lista(m.Lote.Saidas)} em {resta} s   ·   {guardado}",
-                    recolher>0 && abastecer>0 ? "Recolher e abastecer" : recolher>0 ? $"Recolher {recolher} {Nome(m.Produto.Tipo,recolher)}" :
+                    recolher>0 && abastecer>0 ? "Recolher e abastecer" : recolher>0 ? $"Recolher {Quantos(recolher,m.Produto.Tipo)}" :
                     abastecer>0 ? "Abastecer à mão" : m.Falta() is {} f2 ? $"Sem {Nome(f2)} para abastecer" : "Nada para carregar",
                     (m.Tipo==Extrator.Forno ? $"Q  {(m.Vidro ? "Ferro" : "Vidro")}    " : "")+"L  Ligar    Del  Desmontar",m.Progresso/Producao.Ciclo);
                 break;

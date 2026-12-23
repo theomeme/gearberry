@@ -10,6 +10,8 @@ public sealed class Sons
     private readonly AudioStreamWav _nhac = Notas(.09f, 330, 440, 555);
     private readonly AudioStreamWav _final = Notas(.15f, 523, 659, 784, 1046);
     private readonly AudioStreamWav _clique = Notas(.055f, 220, 175);
+    private readonly AudioStreamWav _agrado = Notas(.13f, 587, 740, 880);
+    private readonly AudioStreamWav _gota = Notas(.05f, 880, 1320, 1175);
 
     public Sons(Node pai)
     {
@@ -61,6 +63,8 @@ public sealed class Sons
     public void SilenciarMotor() => _motor.Stop();
     public void Chamar() => Tocar(_chamada);
     public void Clicar() => Tocar(_clique);
+    public void Pingar() => Tocar(_gota);
+    public void Agradar() => Tocar(_agrado);
     private void Tocar(AudioStreamWav som)
     {
         _toque.Stream = som;

@@ -1,6 +1,6 @@
 # ADR 015 · Roteamento das esteiras e reserva de cargas
 
-**Status** — Aceito na V0.24. A reserva de vaga e a viagem de seis segundos foram substituídas pelo [ADR 016](016-fila-fisica.md) na V0.25. Substitui a coleta por fileiras do [ADR 009](009-logistica-modular.md) e o traçado automático descrito no [ADR 013](013-posicionamento.md). Reutiliza o editor do [ADR 014](014-tubulacoes.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.24. A reserva de vaga e a viagem de seis segundos foram substituídas pelo [ADR 016](016-fila-fisica.md) na V0.25. Substitui a coleta por fileiras do [ADR 009](009-logistica-modular.md) e o traçado automático descrito no [ADR 013](013-posicionamento.md). Reutiliza o editor do [ADR 014](014-tubulacoes.md), com a vista do [ADR 022](022-vista-aerea.md) desde a V0.29. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

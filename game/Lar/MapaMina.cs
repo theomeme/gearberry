@@ -37,6 +37,7 @@ public sealed partial class MapaTubos
         elevando=false;
         aviso="";
         if(!Mina) return;
+        MarcarObstaculos();
         entradas.Add(Industria.Doca);
         foreach(var m in fazenda.Industria.Maquinas)
         {
@@ -45,6 +46,16 @@ public sealed partial class MapaTubos
         }
         terminais.UnionWith(entradas);
         terminais.UnionWith(saidas);
+    }
+
+    // O terreno mostra os metros que o traçado precisa contornar.
+    void MarcarObstaculos()
+    {
+        var imagem=Image.CreateEmpty(187,48,false,Image.Format.R8);
+        for(int x=-46;x<=22;x++)
+            for(int z=-29;z<=18;z++)
+                if(!Aberta(new(x,z))) imagem.SetPixel(x+164,z+29,Colors.White);
+        linhas.SetShaderParameter("ocupado",ImageTexture.CreateFromImage(imagem));
     }
 
     bool Aberta(Junta j)
@@ -114,16 +125,25 @@ public sealed partial class MapaTubos
     {
         foreach(var e in fazenda.Industria.Elevadas)
         {
-            var q=Geometry2D.GetClosestPointToSegment(mouse,Tela(e.De),Tela(e.Para));
-            if(mouse.DistanceTo(q)<Min(10,escala*.48f) && e.Indice(new(RoundToInt(Mundo(q).X),RoundToInt(Mundo(q).Y)))>0) return e;
+            Vector2 a=new(e.De.X,e.De.Z), b=new(e.Para.X,e.Para.Z);
+            var v=(b-a).Normalized();
+            var q=Geometry2D.GetClosestPointToSegment(mouse,NoAlto(a+v*.6f),NoAlto(b-v*.6f));
+            if(mouse.DistanceTo(q)<Min(12,Escala*.5f)) return e;
         }
         return null;
     }
 
+    Vector2 NoAlto(Vector2 p) => vista.Tela(new(p.X,Cota(p)+EsteirasMina.Subida,p.Y));
+
     void Separar()
     {
         if(!fazenda.Pesquisa.Tem(Descoberta.Separador)) { aviso="Descubra o separador na torre com U para escolher o que passa em cada esteira."; return; }
-        if(SobMouse() is not {} cano) { aviso="Aponte para um trecho de esteira no chão e use C para escolher o item."; return; }
+        if(SobMouse() is not {} cano)
+        {
+            if(ferramenta==Ferramenta.Separar) aviso="Aponte para um trecho de esteira no chão.";
+            else Escolher(Ferramenta.Separar);
+            return;
+        }
         var rede=fazenda.Industria;
         copias.Push(rede.Copiar());
         int atual=rede.Filtrado(cano) is {} t ? System.Array.IndexOf(separaveis,t) : -1;
@@ -136,7 +156,7 @@ public sealed partial class MapaTubos
     {
         if(!fazenda.Pesquisa.Tem(Descoberta.EsteiraElevada)) { aviso="Descubra a esteira elevada na torre com U para cruzar linhas."; return; }
         elevando=!elevando;
-        aviso="";
+        ferramenta=Ferramenta.Tracar;
     }
 
     void Recolher()
@@ -145,56 +165,25 @@ public sealed partial class MapaTubos
         aviso=n==0 ? "" : n==1 ? "1 item voltou ao inventário." : $"{n} itens voltaram ao inventário.";
     }
 
-    void ComandoMina(Key tecla)
+    void DesfazerMina()
     {
-        switch(tecla)
-        {
-            case Key.R: vertical=!vertical; break;
-            case Key.F: Enquadrar(); break;
-            case Key.C: Separar(); break;
-            case Key.X: AlternarPonte(); break;
-            case Key.Z:
-                inicio=null;
-                if(copias.TryPop(out var copia)) { fazenda.Industria.Repor(copia); Recolher(); }
-                break;
-            case Key.Delete: case Key.Backspace:
-                RemoverMina();
-                inicio=null;
-                break;
-        }
-        Atualizar();
+        if(!copias.TryPop(out var copia)) return;
+        fazenda.Industria.Repor(copia);
+        Recolher();
     }
 
-    void AjudarMina() => dica.Text=aviso!="" ? aviso : elevando ?
-        (inicio!=null ? $"Esteira elevada: marque a descida em linha reta, de {Elevada.Minimo} a {Elevada.Maximo} metros.   X   Voltar ao chão" :
-        "Esteira elevada: clique onde ela sobe e depois onde desce.   X   Voltar ao chão") : inicio!=null ?
-        "Marque curvas e termine em uma entrada, na bancada ou em outra esteira.   R   Inverter curva    •    Botão direito   Soltar ponta" :
-        "Ligue uma saída S a uma entrada E. A sobra segue para a bancada.    •    Botão direito   Remover trecho    •    Z   Desfazer";
+    string AjudaMina() => ferramenta==Ferramenta.Separar ? "Clique em um trecho no chão para escolher o item que passa por ele.   •   Botão direito volta a traçar" : elevando ?
+        inicio!=null ? $"Marque a descida em linha reta, de {Elevada.Minimo} a {Elevada.Maximo} metros.   •   Botão direito solta a ponta" :
+        "Clique onde a esteira sobe e depois onde ela desce." : inicio!=null ?
+        "Marque as curvas e termine em uma entrada, na bancada ou em outra esteira.   •   Botão direito solta a ponta" :
+        "Ligue uma saída S a uma entrada E. A sobra segue para a bancada.   •   Botão direito remove o trecho";
 
     void ResumirMina()
     {
         var rede=fazenda.Industria;
         int ligadasMina=rede.Maquinas.Count(m=>rede.TemRota(m.PortaSaida,m.Produto.Tipo));
-        resumo.Text=$"{ligadasMina}/{rede.Maquinas.Count} com destino    •    {rede.Volumes.Count} itens"+
-            (rede.Parados>0 ? $", {rede.Parados} na fila" : "")+$"    •    {rede.Canos.Count+rede.Elevadas.Sum(e=>e.Extensao())} m";
-    }
-
-    void DesenharTerreno(Vector2 canto,Vector2 fim)
-    {
-        // Metros ocupados no chão. O traçado precisa contorná-los.
-        for(int x=Max(-60,FloorToInt(canto.X));x<=Min(22,fim.X);x++)
-            for(int z=Max(-29,FloorToInt(canto.Y));z<=Min(18,fim.Y);z++)
-            {
-                var j=new Junta(x,z);
-                if(!Aberta(j)) DrawRect(new Rect2(Tela(j)-Vector2.One*escala*.42f,Vector2.One*escala*.84f),new Color("0d2a27"));
-            }
-        foreach(var m in fazenda.Industria.Maquinas)
-        {
-            var tam=new Vector2(m.MeiaLargura,m.MeiaFundura)*2*escala;
-            var ret=new Rect2(Tela(new Vector2(m.Local.X,m.Local.Z))-tam/2,tam);
-            DrawRect(ret,new Color("4a6a86"));
-            DrawRect(ret,m.Produzindo ? Ativa : seco,false,2);
-        }
+        resumo.Text=$"{ligadasMina}/{rede.Maquinas.Count} máquinas com destino   •   {rede.Canos.Count+rede.Elevadas.Sum(e=>e.Extensao())} metros\n"+
+            $"{rede.Volumes.Count} itens na linha"+(rede.Parados>0 ? $"   •   {rede.Parados} na fila" : "");
     }
 
     void DesenharSentidos()
@@ -203,61 +192,62 @@ public sealed partial class MapaTubos
         foreach(var c in rede.Canos)
         {
             var para=rede.Destino(c);
-            Vector2 a=Tela(para==c.A ? c.B : c.A), b=Tela(para), v=(b-a).Normalized(), p=(a+b)/2;
-            var lado=v.Orthogonal()*Min(5,escala*.23f);
-            Linha(p-lado-v*3,p+v*2,fundo,2);
-            Linha(p+lado-v*3,p+v*2,fundo,2);
+            Vector2 a=Tela(para==c.A ? c.B : c.A), b=Tela(para);
+            Seta((a+b)/2,(b-a).Normalized());
         }
         foreach(var (cano,tipo) in rede.Filtros)
         {
             var p=(Tela(cano.A)+Tela(cano.B))/2;
-            float r=Clamp(escala*.36f,5,11);
+            float r=Clamp(Escala*.3f,5,11);
             DrawRect(new Rect2(p-Vector2.One*(r+2),Vector2.One*(r+2)*2),fundo);
             DrawRect(new Rect2(p-Vector2.One*r,Vector2.One*r*2),cores[tipo]);
             DrawRect(new Rect2(p-Vector2.One*r,Vector2.One*r*2),texto,false,2);
         }
-        void Item(Volume v)
-        {
-            var de=v.Anterior==default ? v.Posicao : v.Anterior;
-            var p=Tela(de).Lerp(Tela(v.Posicao),(float)Min(1,fazenda.Tempo%1+fazenda.Fracao));
-            float r=Clamp(escala*.24f,3,7);
-            DrawCircle(p,r+1.5f,fundo);
-            DrawCircle(p,r,cores[v.Tipo]);
-        }
-        foreach(var v in rede.Volumes) if(!v.Alto) Item(v);
         foreach(var e in rede.Elevadas) Ponte(e.De,e.Para,rede.Distancia(e.Para)>=0 ? Ativa : seco);
-        foreach(var v in rede.Volumes) if(v.Alto) Item(v);
     }
 
+    // A linha sobe no primeiro metro e desce no último, como a esteira construída.
     void Ponte(Junta de,Junta para,Color cor)
     {
-        Vector2 a=Tela(de), b=Tela(para), v=(b-a).Normalized();
-        float l=Clamp(escala*.36f,3,10);
-        Linha(a,b,texto,l+6);
-        Linha(a,b,fundo,l+2);
-        Linha(a,b,cor,l);
-        var lado=v.Orthogonal()*Min(5,escala*.23f);
-        for(float t=escala;t<a.DistanceTo(b);t+=escala*2)
-        {
-            Linha(a+v*t-lado-v*3,a+v*(t+2),fundo,2);
-            Linha(a+v*t+lado-v*3,a+v*(t+2),fundo,2);
-        }
+        Vector2 a=new(de.X,de.Z), b=new(para.X,para.Z), v=(b-a).Normalized();
+        Vector2[] partes=[Tela(a),NoAlto(a+v),NoAlto(b-v),Tela(b)];
+        float l=Clamp(Escala*.24f,2.5f,8);
+        DrawPolyline(partes,texto,l+5,true);
+        DrawPolyline(partes,fundo,l+2,true);
+        DrawPolyline(partes,cor,l,true);
+        var sentido=(partes[2]-partes[1]).Normalized();
+        for(float t=1.5f;t<a.DistanceTo(b)-1;t+=2) Seta(NoAlto(a+v*t),sentido);
     }
 
     void DesenharPortas()
     {
-        float r=Clamp(escala*.4f,6,11);
-        void Porta(Junta j,string letra,Color cor)
-        {
-            DrawCircle(Tela(j),r+2,fundo);
-            DrawCircle(Tela(j),r,cor);
-            if(escala>=12) Rotulo(Tela(j),letra,fundo,13);
-        }
+        float r=Clamp(Escala*.36f,6,12);
         foreach(var m in fazenda.Industria.Maquinas)
         {
-            foreach(var e in m.Entradas) Porta(e,"E",verde);
-            Porta(m.PortaSaida,"S",ouro);
-            if(escala>=12) Rotulo(Tela(new Vector2(m.Local.X,m.Local.Z)),$"{m.Tipo} {m.Id}",texto,12);
+            foreach(var e in m.Entradas) Marco(Tela(e),r,verde,"E",13);
+            Marco(Tela(m.PortaSaida),r,ouro,"S",13);
+        }
+        if(Escala>=12) Nomear(r+2);
+    }
+
+    // O nome vai para o lado da máquina em que não cobre portas nem outros nomes. Em caso de empate, fica embaixo.
+    void Nomear(float raio)
+    {
+        var maquinas=fazenda.Industria.Maquinas;
+        var cheios=terminais.Select(j=>new Rect2(Tela(j)-Vector2.One*raio,Vector2.One*raio*2)).ToList();
+        foreach(var m in maquinas)
+        {
+            string nome=$"{m.Tipo} {m.Id}";
+            var tam=fonte.GetStringSize(nome,fontSize:14);
+            Vector2 Lado(float x,float z) => vista.Tela(new(m.Local.X+x*m.MeiaLargura,Campo.Altura(m.Local.X,m.Local.Z)+.2f,m.Local.Z+z*m.MeiaFundura));
+            var area=new[]{(0,1),(0,-1),(1,0),(-1,0)}.Select(d=>
+            {
+                var borda=Lado(d.Item1,d.Item2);
+                var fora=(borda-Lado(0,0)).Normalized();
+                return new Rect2(borda+new Vector2(fora.X*(tam.X/2+5),fora.Y*11)-tam/2,tam);
+            }).MinBy(a=>cheios.Sum(c=>c.Intersection(a).Area)-a.Position.Y*.01f);
+            Rotulo(area.GetCenter(),nome,texto,14);
+            cheios.Add(area);
         }
     }
 }

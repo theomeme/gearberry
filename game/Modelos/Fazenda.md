@@ -17,3 +17,5 @@ Na V0.15, [Passeio](../Lar/Passeio.cs) mantém o poço do KayKit e recua os cant
 Na V0.16, [Expedicao](../Lar/Expedicao.cs) posiciona peças originais de madeira e uma esteira diante de Barn. O arquivo de Quaternius permanece intacto.
 
 Na V0.17, [Terminal](../Lar/Terminal.cs) adiciona um console original junto à base de building_windmill_red.glb, do KayKit. O GLB permanece intacto.
+
+Na V0.29, [Paisagem](../Lar/Paisagem.cs) repete building_windmill_red.glb nos moinhos distantes e cloud_big.glb nas nuvens levadas pelo vento. Os GLBs permanecem intactos.

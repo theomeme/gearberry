@@ -58,7 +58,8 @@ func iniciar():
     tocar(KEY_3)
     await esperar(3)
     await capturar("varanda")
-    await andar(KEY_W, 17)
+    # A varanda olha para o quintal. De costas, a passagem volta para a sala.
+    await andar(KEY_S, 17)
     if chale.to_local(camera.global_position).z <= -3.6:
         push_error("A passagem da varanda está bloqueada.")
         quit(1)

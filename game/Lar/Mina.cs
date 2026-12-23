@@ -103,6 +103,22 @@ public partial class Passeio
         correiasMina.Atualizar(fazenda);
     }
 
+    // Modelos com as cores da obra pronta, para as figuras da barra de construção.
+    public void ExporMaquina(Node3D pai,Extrator tipo)
+    {
+        var posto=MontarPosto(pai,tipo,0,0,0);
+        posto.Base.Position=default;
+        posto.Placa.Hide();
+        posto.Barra.Hide();
+    }
+
+    public void ExporEstufa(Node3D pai)
+    {
+        var copia=(Node3D)GetNode<Node3D>("Estufa").Duplicate();
+        pai.AddChild(copia);
+        copia.Transform=Transform3D.Identity;
+    }
+
     // O mesmo modelo construído, com um único material translúcido.
     public Node3D PreviaMina(Node3D pai,Extrator tipo,Material material)
     {
@@ -135,14 +151,14 @@ public partial class Passeio
     {
         if (RedeAtiva is not {} f || !j.Valida()) return false;
         var p=new Vector2(j.X,j.Z);
-        if (Ambientes.Ocupa(p) || QuintalSolar.NaGrade(j.X,j.Z) || Campo.Lago(j.X,j.Z)<1.12f) return false;
+        if (PlantaBaixa.Ocupa(p.X-PlantaBaixa.X,p.Y-PlantaBaixa.Z) || QuintalSolar.NaGrade(j.X,j.Z) || Campo.Lago(j.X,j.Z)<1.12f) return false;
         if (Mathf.Abs(j.X-Estufa.X)<2.3f && Mathf.Abs(j.Z-Estufa.Z)<2.4f) return false;
         for (int i=0;i<f.Linha.Modulos.Count;i++)
         {
             var t=f.Linha.Local(i);
             if (Mathf.Abs(j.X-t.X)<2.45f && Mathf.Abs(j.Z-t.Z)<2.45f) return false;
         }
-        if (f.Industria.Maquinas.Exists(m=>m.Ocupa(j.X,j.Z))) return false;
+        if (Reservado(p) || f.Industria.Maquinas.Exists(m=>m.Ocupa(j.X,j.Z))) return false;
         return LivreFixo(p) && LivreFixo(p+new Vector2(.15f,0)) && LivreFixo(p-new Vector2(.15f,0)) &&
             LivreFixo(p+new Vector2(0,.15f)) && LivreFixo(p-new Vector2(0,.15f));
     }
@@ -154,7 +170,7 @@ public partial class Passeio
         var centro=new Vector2(t.X,t.Z);
         var area=new Rect2(centro-meia,meia*2);
         if (area.Grow(.35f).HasPoint(pos)) return "Afaste a prévia do personagem.";
-        foreach (var b in blocos) if (area.Intersects(b)) return "Espaço ocupado por uma estrutura.";
+        if (Ocupado(area)) return "Espaço ocupado por uma estrutura.";
         foreach (var (p,r) in circulos) if (area.Grow(r).HasPoint(p)) return "Há uma árvore, rocha ou equipamento.";
         if (area.Intersects(new Rect2(-7,-12,18.5f,12)) || area.Intersects(new Rect2(10.5f,-12.5f,10,12.5f)) ||
             area.Intersects(new Rect2(-10.6f,-27,21.2f,15)) || area.Intersects(new Rect2(-20.5f,4.4f,36.5f,2)))

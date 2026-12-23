@@ -11,8 +11,11 @@ flowchart TD
     E --> R[Rotina, contadores e animações]
     P -. opcional .-> S[EstadoSolar]
     S --> F[Fazenda]
+    F -. opcional .-> BB[Bebedouro - água, goles, transporte e espera]
     F -. opcional .-> I[Bolsa - materiais, bancada e reposições]
     I -. opcional .-> EX[Serraria e Pedreira - instalação, atividade e progresso]
+    F -. opcional .-> IN[Industria - máquinas, esteiras e itens]
+    F -. opcional .-> PQ[Pesquisa - inspiração e descobertas]
     F --> H[Horta - Irrigacao]
     F -. opcional em versões antigas .-> TB[Tubos - segmentos A e B em XZ]
     F -. opcional .-> T[Central - regras, limites, excedentes e histórico]
@@ -31,7 +34,7 @@ flowchart TD
 
 [Casa.Capturar](../../game/Lar/Casa.cs) reúne a sessão. [Partida.Salvar](../../game/Lar/Partida.cs) valida o estado, serializa com System.Text.Json, escreve um arquivo `.tmp` e o move sobre o destino. Estado inválido ou falha tratada de escrita retorna falso. O temporário reduz a exposição a escritas incompletas. Não há histórico automático de partidas nesse fluxo.
 
-Na V0.14, Caminhada contém X e Z no mundo e ângulos em radianos. Para manter o formato da V0.13, Partida ainda registra a pose interna em coordenadas do chalé e graus. No exterior, esse campo recebe uma pose interna de reserva. Com Interior verdadeiro ou no passeio independente, Casa recompõe a posição global a partir da pose local. Uma posição externa bloqueada após a reforma usa a vista 5.
+Na V0.14, Caminhada contém X e Z no mundo e ângulos em radianos. Para manter o formato da V0.13, Partida ainda registra a pose interna em coordenadas do chalé e graus. No exterior, esse campo recebe uma pose interna de reserva. Com Interior verdadeiro ou no passeio independente, Casa recompõe a posição global a partir da pose local. Desde a V0.29, uma posição bloqueada leva ao ponto livre mais próximo em até 4 m. Sem um ponto assim, o jogo usa a vista 5.
 
 Na V0.15, Fazenda.Horta guarda a montagem, a opção de venda ou envio, os interruptores, a água, o transporte, o cultivo e os totais de colheitas e entregas. A ausência desse campo cria um kit novo. O teste C# removeu o campo e também rejeitou uma reserva acima do limite. Uma versão antiga pode perder esses dados ao salvar por cima da partida.
 
@@ -39,7 +42,7 @@ Na V0.16, uma partida sem [Celeiro](../../game/Lar/Celeiro.cs) recebe estoque va
 
 ## Retomada
 
-**Continuar** usa a partida lida pelo menu. A leitura rejeita propriedades duplicadas, verifica posição livre, limites de câmera, rotina, ritmo e [validade da fazenda](../../game/Lar/Energia.cs). Uma correção específica reposiciona o jogador na região afetada pela mudança do sofá. Dados inválidos ou falha tratada de leitura resultam em ausência de partida utilizável.
+**Continuar** usa a partida lida pelo menu. A leitura rejeita propriedades duplicadas, verifica posição livre, limites de câmera, rotina, ritmo e [validade da fazenda](../../game/Lar/Energia.cs). A posição interna é conferida na [planta da casa](../../game/Lar/PlantaBaixa.cs). Quem estava onde agora há um móvel reaparece ao lado dele. Dados inválidos ou falha tratada de leitura resultam em ausência de partida utilizável.
 
 **Compatibilidade verificada.** O [teste solar](../../testes/solar.gd) remove o campo Passeio de uma gravação, retoma a rede e continua jogando. O caso porta salva na sala dos Mochis, retoma e volta ao exterior. A cobertura é parcial. Para alterar o formato, teste uma gravação anterior, uma atual e dados inválidos em pasta isolada. Registre campos opcionais, valores padrão e qualquer migração necessária.
 
@@ -92,3 +95,11 @@ Uma partida da V0.26 converte cada máquina instalada para o mesmo lugar, com re
 `Fazenda.Pesquisa` guarda `Inspiracao`, `Feitas`, `Trocar`, `Mecanicos` e `Brotos`, a contagem do posto de troca. Cada oficina registra em `Mecanicos` quantos brinquedos prontos levaram componente. `Industria` ganha `Filtros`, com trecho e item, e `Elevadas`, com início e fim no sentido da carga. O item suspenso leva `Alto`. A validação recusa uma segunda descoberta sem a primeira, melhorias sem a descoberta correspondente, separador ou elevada sem pesquisa e dois itens no mesmo metro do mesmo nível.
 
 Uma partida sem `Pesquisa` recebe as descobertas das melhorias já compradas e inspiração pelas entregas antigas, até 60. Salvar na V0.27 descarta pesquisa, separadores e elevadas. Ver [ADR 019](../adr/019-pesquisa.md).
+
+## V0.29 · Água da casa e preferências
+
+`Fazenda.Bebedouro` guarda `Agua`, `Goles`, `Transporte` e `Espera`. A vez de beber sai do resto da divisão de `Goles` por cinco. A validação recusa água fora de 0 a 4, goles negativos, percurso fora de 0 a 8 segundos, espera de 20 segundos ou mais e uma visita em andamento com a tigela vazia. O ramal da casa usa os segmentos de `Fazenda.Tubos` e não tem campo próprio.
+
+Sem `Bebedouro`, a partida começa com a tigela vazia. `EstadoDosPets` perdeu `Agua` e `Jato`, que só controlavam a animação antiga. Uma partida da V0.29 abre na V0.28, que devolve à sala quem parou na nova saída da varanda. Salvar por lá descarta a tigela. Ver [ADR 023](../adr/023-agua-na-casa.md).
+
+O carinho nos Mochis e a pose da câmera aérea são transitórios. A preferência `nitidez`, na seção `jogo` de `user://preferencias.cfg`, só existe quando o jogador escolhe um valor diferente do sugerido. Ver [ADR 024](../adr/024-nitidez.md).

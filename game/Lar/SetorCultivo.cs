@@ -28,7 +28,7 @@ public sealed class SetorCultivo
 
     enum Parte { Fixa, Folha, Fruto, Carrinho, Gota, Colhido, Nivel }
     readonly record struct Peca(Transform3D Forma,Vector3 Origem,int Fila);
-    sealed record Lote(Parte Tipo,MultiMesh Malha,List<Peca> Pecas);
+    sealed record Lote(Parte Tipo,MultiMeshInstance3D No,MultiMesh Malha,List<Peca> Pecas);
     readonly List<Lote> lotes=new();
     readonly Label3D placa;
     Logistica? anterior;
@@ -87,8 +87,24 @@ public sealed class SetorCultivo
                 Mesh=mesh,InstanceCount=(Logistica.Maximo-1)*pecas.Count,VisibleInstanceCount=0 };
             var grupo=new MultiMeshInstance3D { Multimesh=malha, MaterialOverride=material };
             if(tipo==Parte.Nivel) grupo.Name="AguaReservatorios";
+            if(material is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Alpha }) grupo.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
             setor.AddChild(grupo);
-            lotes.Add(new(tipo,malha,pecas));
+            lotes.Add(new(tipo,grupo,malha,pecas));
+        }
+    }
+
+    // Vistas do alto, as mudas deixam de fazer sombra e, de muito longe, ficam menores que um ponto.
+    int distante;
+    public void Afastar(float distancia)
+    {
+        int nivel=distancia>140 ? 2 : distancia>60 ? 1 : 0;
+        if(nivel==distante) return;
+        distante=nivel;
+        foreach(var lote in lotes)
+        {
+            if(lote.Tipo==Parte.Fixa) continue;
+            lote.No.Visible=nivel<2;
+            lote.No.CastShadow=nivel==0 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
         }
     }
 

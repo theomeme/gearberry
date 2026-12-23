@@ -37,6 +37,10 @@ func clicar(texto):
     clique(b.get_global_rect().get_center())
     await esperar()
 
+func passear():
+    await clicar("Outros modos")
+    await clicar("Passear pela casa")
+
 func clique(centro):
     for estado in [true, false]:
         var evento = InputEventMouseButton.new()
@@ -50,6 +54,13 @@ func foto(nome):
         return
     await RenderingServer.frame_post_draw
     conferir(root.get_texture().get_image().save_png(fotos.path_join(nome + ".png")) == OK, "Captura " + nome)
+
+# Muda a janela e confere quantos pontos o cenário usa em cada lado.
+func nitidez(tamanho, escala, motivo):
+    root.size = tamanho
+    await esperar()
+    conferir(is_equal_approx(root.scaling_3d_scale, escala), motivo + ": " + str(root.scaling_3d_scale))
+    conferir(root.scaling_3d_mode == (Viewport.SCALING_3D_MODE_BILINEAR if escala == 1 else Viewport.SCALING_3D_MODE_FSR), motivo + " com a ampliação errada")
 
 func abrir():
     jogo = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
@@ -69,6 +80,11 @@ func iniciar():
     await abrir()
     conferir(paused and botao("Continuar").disabled, "Continue deve iniciar desabilitado")
     await foto("inicio")
+    # Sem escolha do jogador, o cenário usa perto de 1920 x 1080 pontos, e só amplia quando compensa.
+    await nitidez(Vector2i(1920, 1080), 1, "Janela de 1920 x 1080")
+    await nitidez(Vector2i(2560, 1018), 1, "Janela larga e baixa")
+    await nitidez(Vector2i(2560, 1440), .75, "Janela de 2560 x 1440")
+    await nitidez(Vector2i(1280, 720), 1, "Volta à janela pequena")
     if DisplayServer.get_name() != "headless":
         await clicar("Explorar fazenda")
         conferir(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "Passeio sem controle da câmera")
@@ -87,18 +103,32 @@ func iniciar():
         await clicar("Voltar ao menu")
         await clicar("Voltar ao menu")
         conferir(paused and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Retorno ao menu capturou o cursor")
+    # O quadro de comandos e a tela de outros modos voltam com Esc.
+    for nome in ["Comandos","Outros modos"]:
+        await clicar(nome)
+        conferir(jogo.get_node("Menu").find_children("Comandos","Panel",true,false).size() == (1 if nome == "Comandos" else 0), "Quadro de comandos fora da tela dele")
+        await foto(nome.to_lower().replace(" ","-"))
+        tecla(KEY_ESCAPE)
+        await esperar()
+        conferir(paused and botao("Explorar fazenda") != null, "Esc não voltou ao começo depois de "+nome)
     await clicar("Ajustes")
     var barras = jogo.find_children("*", "HSlider", true, false)
     barras[0].grab_focus()
     tecla(KEY_LEFT)
     barras[1].grab_focus()
     tecla(KEY_RIGHT)
+    barras[2].grab_focus()
+    tecla(KEY_LEFT)
     await esperar()
+    conferir(is_equal_approx(root.scaling_3d_scale, 1), "Em 95% a ampliação custaria mais do que poupa")
+    for i in 3: tecla(KEY_LEFT)
+    await esperar()
+    conferir(is_equal_approx(root.scaling_3d_scale, .8), "O ajuste de nitidez não valeu na hora")
     await foto("ajustes")
     tecla(KEY_ESCAPE)
     await esperar()
     conferir(AudioServer.get_bus_volume_db(0) < 0, "O volume deveria ter diminuído")
-    await clicar("Passear pela casa")
+    await passear()
     await esperar()
     conferir(not paused, "O passeio não iniciou")
     if DisplayServer.get_name() != "headless":
@@ -146,7 +176,7 @@ func iniciar():
     await clicar("Voltar ao menu")
     conferir(paused and not botao("Continuar").disabled, "Gravação não encontrada")
     await foto("continuar")
-    await clicar("Passear pela casa")
+    await passear()
     conferir(camera.position.x < 0, "New Game não reiniciou a câmera")
     tecla(KEY_ESCAPE)
     await esperar()
@@ -161,6 +191,14 @@ func iniciar():
     await clicar("Ajustes")
     barras = jogo.find_children("*", "HSlider", true, false)
     conferir(barras[1].value == 105, "A sensibilidade não persistiu")
+    conferir(barras[2].value == 80, "A nitidez não persistiu")
+    await nitidez(Vector2i(2560, 1440), .8, "Escolha do jogador em outra janela")
+    await nitidez(Vector2i(1280, 720), .8, "Escolha do jogador na janela pequena")
+    # De volta ao valor automático, a janela decide de novo.
+    barras[2].grab_focus()
+    for i in 4: tecla(KEY_RIGHT)
+    await nitidez(Vector2i(2560, 1440), .75, "Volta ao automático")
+    await nitidez(Vector2i(1280, 720), 1, "Automático na janela pequena")
     await clicar("Voltar")
     await clicar("Continuar")
     camera = root.get_camera_3d()
@@ -189,7 +227,7 @@ func iniciar():
     jogo.free()
     await abrir()
     conferir(botao("Continuar").disabled, "Arquivo corrompido liberou Continue")
-    await clicar("Passear pela casa")
+    await passear()
     tecla(KEY_ESCAPE)
     await esperar()
     await clicar("Sair do jogo")

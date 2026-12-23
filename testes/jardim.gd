@@ -23,10 +23,12 @@ func tecla(codigo):
 func testar():
     change_scene_to_file("res://Lar/Jogo.tscn")
     await foto("menu")
-    for b in current_scene.find_children("*", "Button", true, false):
-        if b.text == "Jardim de verão":
-            b.pressed.emit()
-            break
+    for nome in ["Outros modos", "Jardim de verão"]:
+        for b in current_scene.find_children("*", "Button", true, false):
+            if b.text == nome and not b.is_queued_for_deletion():
+                b.pressed.emit()
+                break
+        await process_frame
     await foto("legenda")
     if not current_scene.has_node("NatureKit"):
         quit(1)

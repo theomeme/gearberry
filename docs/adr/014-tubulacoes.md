@@ -1,6 +1,6 @@
 # ADR 014 · Tubulações editáveis e alcance do poço
 
-**Status** — Aceito na V0.23. Substitui a adutora fixa do [ADR 006](006-irrigacao-no-mapa.md) e a ligação automática descrita no [ADR 013](013-posicionamento.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.23. Substitui a adutora fixa do [ADR 006](006-irrigacao-no-mapa.md) e a ligação automática descrita no [ADR 013](013-posicionamento.md). O mapa plano foi substituído pelo [ADR 022](022-vista-aerea.md) na V0.29, e a rede ganhou a casa como destino no [ADR 023](023-agua-na-casa.md). [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

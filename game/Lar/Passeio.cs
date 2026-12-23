@@ -6,10 +6,13 @@ namespace Gearberry;
 public partial class Passeio : Jardim
 {
     readonly System.Random sorte = new(1010);
-    readonly List<Rect2> blocos = new();
+    // As reservas só impedem construções. O jogador passa entre as plantas e sobre o lugar da bomba.
+    readonly List<Rect2> blocos = new(), reservas = new();
     readonly List<(Vector2 centro, float raio)> circulos = new();
     readonly Dictionary<string, PackedScene> modelos = new();
     Node3D pas = null!;
+    Paisagem paisagem = null!;
+    Clima clima = null!;
     float giro, inclinacao, sensibilidade = 1;
     Vector2 pos;
     protected override Vector3 LugarPreto => new(4.97f, 0, .55f);
@@ -19,11 +22,11 @@ public partial class Passeio : Jardim
     public bool PainelAberto { get; set; }
     public bool Agachado { get; set; }
     public Vector3 Local => camera.Position - Ambientes.Origem;
-    public bool Dentro => Integrado && Ambientes.Dentro(Local.X, Local.Z);
+    public bool Dentro => Integrado && PlantaBaixa.Dentro(Local.X, Local.Z);
 
     public void Visitar(Vector2 local, float angulo, float vertical)
     {
-        pos = local + new Vector2(Ambientes.Origem.X, Ambientes.Origem.Z);
+        pos = Desprender(local + new Vector2(PlantaBaixa.X, PlantaBaixa.Z)) ?? pos;
         giro = DegToRad(angulo);
         inclinacao = Clamp(DegToRad(vertical), -1.38f, 1.38f);
         Olhar();
@@ -32,12 +35,13 @@ public partial class Passeio : Jardim
     public bool Integrado { get; init; }
     public Camera3D OlharExterior => camera;
     public Fazenda? RedeAtiva { get; set; }
+    public VistaAerea? Aerea { get; set; }
     public Caminhada Capturar() => new(pos.X, pos.Y, giro, inclinacao, Dentro);
 
     public void Restaurar(Caminhada? estado)
     {
-        if (estado == null || !Livre(new(estado.X, estado.Z))) { Ir(5); return; }
-        pos = new(estado.X, estado.Z);
+        if (estado == null || Desprender(new(estado.X, estado.Z)) is not {} livre) { Ir(5); return; }
+        pos = livre;
         giro = estado.Giro;
         inclinacao = estado.Inclinacao;
         Olhar();
@@ -51,21 +55,23 @@ public partial class Passeio : Jardim
         Input.MouseMode = Input.MouseModeEnum.Captured;
     }
 
+    // Um móvel ou uma máquina pode ter ocupado o lugar desde a gravação.
+    Vector2? Desprender(Vector2 p) =>
+        PlantaBaixa.MaisPerto(p.X, p.Y, (x, z) => Livre(new(x, z))) is {} livre ? new(livre.X, livre.Z) : null;
+
     float R(float a, float b) => Lerp(a, b, sorte.NextSingle());
 
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.28";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.29";
         camera.Name = "Olhar";
-        camera.Far = 125;
+        camera.Far = 820;
         camera.Fov = 67;
         camera.Near = .035f;
-        camera.Environment.BackgroundColor = new("89cfea");
-        camera.Environment.FogDensity = .007f;
-        camera.Environment.FogSkyAffect = .18f;
-        camera.Environment.FogLightColor = new("ffedca");
-        camera.Environment.AmbientLightEnergy = .39f;
+        camera.Environment.AmbientLightEnergy = .43f;
+        paisagem = new(this, circulos);
+        clima = new(this, camera.Environment, GetNode<DirectionalLight3D>("Sol"), paisagem.Nuvens);
         var cfg = new ConfigFile();
         if (cfg.Load("user://preferencias.cfg") == Error.Ok && cfg.GetValue("jogo", "mouse", 100).VariantType == Variant.Type.Int)
             sensibilidade = Clamp(cfg.GetValue("jogo", "mouse").AsInt32(), 25, 200) / 100f;
@@ -102,14 +108,9 @@ public partial class Passeio : Jardim
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 4; j++)
                 Modelo("Crops", -9.9f + i * 1.92f, (Integrado ? -1.1f : .1f) + j * 1.56f, 1.05f);
-        for (int i = 0; i < 16; i++)
-        {
-            float a = Tau * i / 16;
-            var nuvem = Modelo("cloud_big", 42 * Cos(a), 42 * Sin(a), R(3, 5), a);
-            nuvem.Position = new(nuvem.Position.X, R(9, 15), nuvem.Position.Z);
-            foreach (MeshInstance3D m in nuvem.FindChildren("*", "MeshInstance3D", true, false))
-                m.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-        }
+        // Estes sorteios eram das nuvens da V0.10. Mantê-los conserva o lugar das árvores e das
+        // rochas, cuja numeração está nas partidas salvas.
+        for (int i = 0; i < 32; i++) sorte.NextSingle();
         // Limites no plano XZ, com folga para o corpo do jogador.
         if (!Integrado) Bloco(3.5f, -5, 4.6f, 8.8f);
         if (!Integrado) Bloco(Estufa.X, Estufa.Z, 4, 4.2f);
@@ -119,15 +120,25 @@ public partial class Passeio : Jardim
                 Bloco(Estufa.X + lado * 1.29f, Estufa.Z, 1.38f, 4.1f);
             Bloco(Estufa.X, Estufa.Z - 2, 4, .14f);
             Bloco(Terminal.Local.X, Terminal.Local.Y, 1.72f, .66f);
-            Bloco(HortaSolar.Motor.X - .52f, HortaSolar.Motor.Z, 2.05f, .9f);
-            circulos.Add((new(HortaSolar.Tanque.X,HortaSolar.Tanque.Z), .79f));
+            reservas.Add(LugarDaBomba);
+            reservas.Add(new Rect2(HortaSolar.Tanque.X - .79f, HortaSolar.Tanque.Z - .79f, 1.58f, 1.58f));
+            circulos.Add((new(SalaDosPets.Maquina.X, SalaDosPets.Maquina.Z), .87f));
         }
 
         if (Integrado)
+        {
             foreach (int lado in new[] { -1, 1 }) Bloco(lado * 1.47f, .45f, .32f, .32f);
-        Bloco(-13, -5, 5.2f, 4.5f);
+            // Floreiras sob as duas janelas da fachada.
+            Bloco(-3.45f, -.2f, 2.54f, .4f);
+            Bloco(5.35f, -.2f, 2.38f, .4f);
+        }
+        circulos.Add((new(-13, -5), 2.42f));
+        // Caixotes, saco, barril e carroça que acompanham o modelo do moinho.
+        foreach (var (x, z, r) in new[] { (-10.42f, -6.42f, .82f), (-10.3f, -5.2f, .56f), (-10.62f, -3.85f, .42f), (-15.7f, -4.5f, .62f), (-15, -3, .84f) })
+            circulos.Add((new(x, z), r));
         Bloco(-3.22f, 2.55f, 3.2f, 3.6f);
-        Bloco(-8, Integrado ? 1.25f : 2.45f, 5.6f, 6.1f);
+        if (Integrado) reservas.Add(new Rect2(-10.8f, -1.8f, 5.6f, 6.1f).Grow(.24f));
+        else Bloco(-8, 2.45f, 5.6f, 6.1f);
         foreach (int s in new[] { -1, 1 }) Bloco(s * 5.25f, 5.9f, 7.68f, .18f);
         circulos.Add((new(6.6f, 3), 1.24f));
         if (!Integrado)
@@ -141,12 +152,13 @@ public partial class Passeio : Jardim
         }
         Lago();
         Floresta();
-        Flores();
+        Prado();
     }
 
     void Lago()
     {
         var agua = f.Cilindro(this, new(13, -.24f, 11), 12, .04f, "39a9b7");
+        agua.Name = "Lago";
         agua.Scale *= new Vector3(1, 1, .75f);
         for (int i = 0; i < 20; i++)
         {
@@ -195,16 +207,17 @@ public partial class Passeio : Jardim
                 m.SetSurfaceOverrideMaterial(0, f.Cor(pinho ? "276557" : sorte.Next(2) == 0 ? "589744" : "81ad45"));
                 m.SetSurfaceOverrideMaterial(1, f.Cor("81452d"));
             }
-            // A mina ocupa o lugar de duas árvores. O número continua reservado para não
-            // trocar a identidade das fontes nas partidas salvas.
-            if (Integrado && NoPatio(x,z)) { numero++; arvore.QueueFree(); return; }
+            // A mina e a estrada da porteira ocupam o lugar de algumas árvores. O número continua
+            // reservado para não trocar a identidade das fontes nas partidas salvas.
+            if (Integrado && (NoPatio(x,z) || z > Campo.Sul && Abs(x) < 4)) { numero++; arvore.QueueFree(); return; }
             Registrar(numero++,arvore,Insumo.Madeira);
-            circulos.Add((new(x, z), .63f));
+            // O tronco cresce com a árvore. Nas menores, a copa já começa na altura dos olhos.
+            float escala = arvore.Scale.X;
+            circulos.Add((new(x, z), escala < (pinho ? 3.35f : 3.45f) ? .95f : Max(.63f, .24f + .098f * escala)));
         }
         for (int i = 0; i < 42; i++)
         {
-            float a = Tau * i / 42;
-            f.Bola(this, new((Integrado && Cos(a) < -.42f ? 197 : 37) * Cos(a), -3, (Sin(a) < 0 ? 47 : 37) * Sin(a)), new(21, R(12, 26), 20), "80a977");
+            sorte.NextSingle(); // Altura da antiga colina.
             for (int j = 0; j < 4; j++)
             {
                 float x = R(-26, 26), z = R(17, 27) * (j % 2 == 0 ? 1 : -1);
@@ -217,49 +230,40 @@ public partial class Passeio : Jardim
         Arvore(-10, 12); Arvore(Integrado ? -20 : -16, 3); Arvore(3, 17); Arvore(Integrado ? -9 : -7, -8);
     }
 
-    void Flores()
+    // Quem anda pelo chão da casa. O jogador contorna os Mochis, e um Mochi que chega perto não o prende.
+    public Vector2[] Companhia { get; } = new Vector2[Bebedouro.Mochis];
+    public float[] Alturas { get; } = new float[Bebedouro.Mochis];
+
+    bool Encosta(Vector2 p)
     {
-        var folhas = new List<Transform3D>();
-        var flores = new List<Transform3D>();
-        for (int i = 0; i < 4400; i++)
+        foreach (var mochi in Companhia)
         {
-            float x = R(-23, 23), z = R(-19, 19);
-            if (Integrado && (Abs(x - Estufa.X) < 2 && Abs(z - Estufa.Z) < 2 || QuintalSolar.NaGrade(x, z) || Ambientes.Ocupa(new(x, z)))) continue;
-            if (Campo.Trilha(x, z) < 1.25f || Campo.Lago(x, z) < 1.13f || !Livre(new(x, z))) continue;
-            var p = new Vector3(x, Campo.Altura(x, z), z);
-            float h = R(.09f, .32f);
-            var baseFolha = new Basis(Vector3.Up, R(0, Tau));
-            for (int j = -1; j <= 1; j++)
-                folhas.Add(new(baseFolha * new Basis(Vector3.Back, j * .6f) * Basis.FromScale(new(.06f, h, .045f)), p + Vector3.Up * h * .42f));
-            if (i % 5 == 0) flores.Add(new(Basis.FromScale(new(.15f, .12f, .15f)), p + Vector3.Up * h));
+            float d = p.DistanceSquaredTo(mochi);
+            if (d < .62f * .62f && d < pos.DistanceSquaredTo(mochi)) return true;
         }
-        Lote(folhas, "609631");
-        Lote(flores, "ffdc65");
+        return false;
     }
 
-    void Lote(List<Transform3D> itens, string cor)
-    {
-        var lote = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            Mesh = new SphereMesh { Radius = .5f, Height = 1, RadialSegments = 5, Rings = 2, Material = f.Cor(cor) },
-            InstanceCount = itens.Count
-        };
-        for (int i = 0; i < itens.Count; i++) lote.SetInstanceTransform(i, itens[i]);
-        AddChild(new MultiMeshInstance3D { Multimesh = lote });
-    }
+    static readonly Rect2 LugarDaBomba = new Rect2(HortaSolar.Motor.X - .5f, HortaSolar.Motor.Z - .45f, 1, .9f).Merge(
+        new Rect2(HortaSolar.Motor.X - 1.55f, HortaSolar.Motor.Z - .45f, 1, .9f)).Grow(.24f);
 
     bool Livre(Vector2 p) => LivreFixo(p) && LivrePonte(p) && RedeAtiva?.Industria.Maquinas.Exists(m=>m.Ocupa(p.X,p.Y,.24f)) != true;
 
+    bool Reservado(Vector2 p) => reservas.Exists(r => r.HasPoint(p));
+    bool Ocupado(Rect2 area) => blocos.Exists(b => area.Intersects(b)) || reservas.Exists(r => area.Intersects(r));
+
     bool LivreFixo(Vector2 p)
     {
-        if (Integrado && Ambientes.Ocupa(p))
-            return Ambientes.Livre(p.X - Ambientes.Origem.X, p.Y - Ambientes.Origem.Z);
+        if (Integrado && PlantaBaixa.Ocupa(p.X - PlantaBaixa.X, p.Y - PlantaBaixa.Z))
+            return PlantaBaixa.Livre(p.X - PlantaBaixa.X, p.Y - PlantaBaixa.Z);
         var local = (p - new Vector2(16,-6)).Rotated(-.13f);
         if (Integrado && local.Y is >= 4 and <= 5.2f && Abs(local.X) is >= .93f and <= 3.7f) return false;
         if (new Rect2(-3.8f, -4.25f, 7.6f, 8.5f).HasPoint((p - new Vector2(Integrado ? 16 : 13, -6)).Rotated(-.13f))) return false;
         if (p.X > 22 || p.X < (Integrado ? Gearberry.Terreno.LimiteOeste : -22) || p.Y > 18 || p.Y < -29 || Campo.Lago(p.X, p.Y) < 1.05f) return false;
-        if (RedeAtiva?.Horta.Etapa == MontagemRural.Completa && Abs(p.X-11.42f)<.9f && Abs(p.Y+11.1f)<.91f) return false;
+        var etapa = RedeAtiva?.Horta.Etapa ?? MontagemRural.Bomba;
+        if (etapa == MontagemRural.Completa && Abs(p.X-11.42f)<.9f && Abs(p.Y+11.1f)<.91f) return false;
+        if (etapa >= MontagemRural.Painel && LugarDaBomba.HasPoint(p)) return false;
+        if (etapa >= MontagemRural.Aspersores && p.DistanceSquaredTo(new(HortaSolar.Tanque.X, HortaSolar.Tanque.Z)) < .79f * .79f) return false;
         if (RedeAtiva != null && !SetorCultivo.Livre(p,RedeAtiva.Linha)) return false;
         if (RedeAtiva != null && !QuintalSolar.Livre(RedeAtiva, p)) return false;
         foreach (var b in blocos) if (b.HasPoint(p)) return false;
@@ -291,12 +295,17 @@ public partial class Passeio : Jardim
         if (RedeAtiva != null) AtualizarColeta(RedeAtiva,false);
     }
 
+    // Uma partida aberta já começa com o céu certo, sem a passagem do sol para a chuva.
+    public void ReiniciarClima() => clima.Reiniciar();
+
     void Olhar()
     {
         // A altura dos olhos independe do cômodo e da proximidade da porta.
         float altura = Integrado ? 1.55f : 1.62f;
         camera.Position = new(pos.X, Campo.Altura(pos.X, pos.Y) + AlturaPonte(pos) + (Agachado || Input.IsKeyPressed(Key.C) ? .78f : altura), pos.Y);
         camera.Rotation = new(inclinacao, giro, 0);
+        bool comodo = Dentro && Local.Z > -4;
+        camera.SetCullMaskValue(10, !comodo);
     }
 
     public override void _ExitTree()
@@ -311,6 +320,11 @@ public partial class Passeio : Jardim
         base._Process(delta);
 
         pas.RotateZ((float)delta * .56f);
+        paisagem.Girar((float)delta);
+        bool chove = RedeAtiva?.Chuva == true;
+        if (Aerea is { Ativa: true } alto) clima.Atualizar(chove, (float)delta, new(alto.Alvo.X, 0, alto.Alvo.Y), alto.Distancia);
+        else clima.Atualizar(chove, (float)delta, camera.Position);
+        Aparar();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -322,8 +336,10 @@ public partial class Passeio : Jardim
         inclinacao = Clamp(inclinacao + (Tecla(Key.Up) - Tecla(Key.Down)) * (float)delta * 1.5f, -1.38f, 1.38f);
         var direcao = new Vector2(Tecla(Key.D) - Tecla(Key.A), Tecla(Key.S) - Tecla(Key.W)).Normalized().Rotated(-giro);
         var passo = direcao * (float)delta * (Input.IsKeyPressed(Key.Shift) ? 6 : 3.25f);
-        if (Livre(pos + new Vector2(passo.X, 0))) pos.X += passo.X;
-        if (Livre(pos + new Vector2(0, passo.Y))) pos.Y += passo.Y;
+        var aoLado = pos + new Vector2(passo.X, 0);
+        if (Livre(aoLado) && !Encosta(aoLado)) pos = aoLado;
+        var adiante = pos + new Vector2(0, passo.Y);
+        if (Livre(adiante) && !Encosta(adiante)) pos = adiante;
         Olhar();
     }
 

@@ -6,52 +6,79 @@ namespace Gearberry;
 
 public enum Camada { Agua, Coleta, Mina }
 
-// O desenho usa o plano XZ da fazenda. As junções encaixam em metros inteiros.
+// O traçado aparece sobre a fazenda, na altura das peças. As junções encaixam em metros inteiros.
 public sealed partial class MapaTubos : Control
 {
+    enum Ferramenta { Tracar, Remover, Separar }
+
     Fazenda fazenda=null!;
     Font fonte=null!;
-    Label dica=null!, resumo=null!;
-    Vector2 centro, mouse;
-    float escala;
-    bool vertical, arrastando;
+    VistaAerea vista=null!;
+    ShaderMaterial linhas=null!;
+    Label resumo=null!;
+    System.Action<string> dizer=null!;
+    Vector2 mouse;
+    bool vertical, sobre;
+    Ferramenta ferramenta;
     Junta? inicio;
     readonly HashSet<Junta> terminais=new();
     readonly Stack<(List<Cano> trechos,bool apagar)> historico=new();
-    static readonly Color agua=new("65dce3"), seco=new("ff9f79"), ouro=new("ffce77"), texto=new("fff3d2"), fundo=new("163c36");
+    readonly List<Vector2> ligados=new(), soltos=new();
+    static readonly Color agua=new("4fc9ee"), seco=new("ff8a66"), ouro=new("ffce77"), texto=new("fff3d2"), fundo=new("14332f");
     public Camada Camada { get; private set; }
     bool Esteiras => Camada==Camada.Coleta;
     bool Mina => Camada==Camada.Mina;
     RedeCampo Rede => Mina ? fazenda.Industria : Esteiras ? fazenda.Esteiras : fazenda.Tubos;
     Color Ativa => Camada!=Camada.Agua ? new Color("9ee49b") : agua;
-    Vector2 Tela(Junta p) => Tela(new Vector2(p.X,p.Z));
-    Vector2 Tela(Vector2 p) => Size/2+(p-centro)*escala;
-    Vector2 Mundo(Vector2 p) => centro+(p-Size/2)/escala;
+    float Escala => vista.Escala;
 
-    public void Abrir(Fazenda f,Font letra,Label ajuda,Label estado,Camada camada,System.Func<Junta,bool> passagem)
+    // Cada rede fica na altura em que foi construída.
+    float Cota(Vector2 p) => Camada switch
+    {
+        Camada.Agua => Campo.Altura(p.X,p.Y)+TubosCampo.Altura,
+        Camada.Coleta => global::Gearberry.Esteiras.Altura,
+        _ => Campo.Altura(p.X,p.Y)+EsteirasMina.Altura
+    };
+    Vector2 Tela(Vector2 p) => vista.Tela(new(p.X,Cota(p),p.Y));
+    Vector2 Tela(Junta p) => Tela(new Vector2(p.X,p.Z));
+    Vector2 Mundo(Vector2 p) => vista.Chao(p,Cota);
+    // Os testes clicam no mesmo ponto que o jogador vê.
+    public Vector2 PontoNaTela(float x,float z) => Tela(new Vector2(x,z));
+
+    public void Montar(VistaAerea camera,ShaderMaterial grade,Font letra,Label estado,System.Action<string> aviso)
+    {
+        vista=camera;
+        linhas=grade;
+        fonte=letra;
+        resumo=estado;
+        dizer=aviso;
+    }
+
+    public void Abrir(Fazenda f,Camada camada,System.Func<Junta,bool> passagem)
     {
         fazenda=f;
         Camada=camada;
         passa=passagem;
-        fonte=letra;
-        dica=ajuda;
-        resumo=estado;
         inicio=null;
         historico.Clear();
-        arrastando=vertical=false;
+        vertical=false;
+        ferramenta=Ferramenta.Tracar;
         terminais.Clear();
         terminais.Add(Rede.Raiz);
         if(!Mina) for(int i=0;i<f.Linha.Total;i++) terminais.Add(Rede.Porta(f.Linha,i));
+        if(camada==Camada.Agua) terminais.Add(Tubulacao.Casa);
         PrepararMina();
-        Enquadrar();
+        linhas.SetShaderParameter("plano",Esteiras ? 1f : 0f);
+        linhas.SetShaderParameter("elevacao",Esteiras ? global::Gearberry.Esteiras.Altura : Mina ? EsteirasMina.Altura : TubosCampo.Altura);
+        linhas.SetShaderParameter("mostrar_ocupado",Mina);
         mouse=GetLocalMousePosition();
         Atualizar();
     }
 
-    void Enquadrar()
+    public void Enquadrar(Rect2 livre)
     {
-        var min=Mina ? new Vector2(-19,5) : new(-29,-4);
-        var max=Mina ? new Vector2(-3,18) : new(9,12);
+        var min=Mina ? new Vector2(-18,6) : Esteiras ? new(-19,-10) : new(-20,-2);
+        var max=Mina ? new Vector2(-3,18) : Esteiras ? new(17,8) : new(10,9);
         void Incluir(Junta j)
         {
             min=new(Min(min.X,j.X),Min(min.Y,j.Z));
@@ -59,24 +86,27 @@ public sealed partial class MapaTubos : Control
         }
         foreach(var j in terminais) Incluir(j);
         foreach(var c in Rede.Canos) { Incluir(c.A); Incluir(c.B); }
-        centro=(min+max)/2;
-        escala=Min(Mina ? 26 : 20,Min((Size.X-110)/(max.X-min.X),(Size.Y-100)/(max.Y-min.Y)));
+        // As placas das estufas ocupam o espaço acima delas.
+        vista.Enquadrar(new Rect2(min,max-min).GrowIndividual(2,3.5f,2,1),livre,Esteiras ? 66 : 63,Esteiras ? global::Gearberry.Esteiras.Altura : 0);
     }
 
     Junta Alvo()
     {
         var p=Mundo(mouse);
         foreach(var j in terminais)
-            if(Tela(j).DistanceTo(mouse)<Min(16,escala*.78f)) return j;
+            if(Tela(j).DistanceTo(mouse)<Min(18,Escala*.78f)) return j;
         return new(RoundToInt(p.X),RoundToInt(p.Y));
     }
 
     Cano? SobMouse()
     {
-        float melhor=Min(10,escala*.48f);
+        float melhor=Min(13,Escala*.5f);
         Cano? escolhido=null;
+        // Só os trechos próximos do cursor precisam ser projetados.
+        var perto=Mundo(mouse);
         foreach(var c in Rede.Canos)
         {
+            if(Abs(c.A.X-perto.X)>3 || Abs(c.A.Z-perto.Y)>3) continue;
             var q=Geometry2D.GetClosestPointToSegment(mouse,Tela(c.A),Tela(c.B));
             float d=mouse.DistanceTo(q);
             if(d<melhor) { melhor=d; escolhido=c; }
@@ -90,24 +120,66 @@ public sealed partial class MapaTubos : Control
         if(feitos.Count>0) historico.Push((feitos,apagar));
     }
 
+    // Um botão da barra não tem peça sob o cursor. Ele escolhe a ferramenta para o próximo clique.
+    public void Acionar(Key tecla)
+    {
+        mouse=new(-9999,-9999);
+        Comando(tecla);
+    }
+
+    // O que cada cartão da barra mostra: escolhido, complemento e liberado.
+    public (bool Escolhida,string Texto,bool Liberada) Estado(Key tecla) => tecla switch
+    {
+        Key.None => (ferramenta==Ferramenta.Tracar && !elevando,"clique",true),
+        Key.R => (false,vertical ? "norte e sul" : "leste e oeste",true),
+        Key.Delete => (ferramenta==Ferramenta.Remover,"ou direito",true),
+        Key.Z => (false,(Mina ? copias.Count : historico.Count) is > 0 and var n ? n==1 ? "1 passo" : $"{n} passos" : "nada ainda",(Mina ? copias.Count : historico.Count)>0),
+        Key.Q => (false,fazenda.Horta.EnviarRede ? "celeiro" : "venda",true),
+        Key.X => fazenda.Pesquisa.Tem(Descoberta.EsteiraElevada) ? (elevando,"cruza linhas",true) : (false,"pesquisa",false),
+        Key.C => fazenda.Pesquisa.Tem(Descoberta.Separador) ? (ferramenta==Ferramenta.Separar,"por item",true) : (false,"pesquisa",false),
+        _ => default
+    };
+
+    void Escolher(Ferramenta nova)
+    {
+        ferramenta=ferramenta==nova ? Ferramenta.Tracar : nova;
+        elevando=false;
+        inicio=null;
+    }
+
+    void Remover()
+    {
+        if(Mina) RemoverMina();
+        else if(SobMouse() is {} cano) Alterar(Rede.Trecho(cano,terminais),true);
+        inicio=null;
+    }
+
     public void Comando(Key tecla)
     {
-        if(Mina) { ComandoMina(tecla); return; }
+        aviso="";
         switch(tecla)
         {
-            case Key.Q when Esteiras: fazenda.Horta.AlternarDestino(); break;
+            case Key.None: ferramenta=Ferramenta.Tracar; elevando=false; inicio=null; break;
             case Key.R: vertical=!vertical; break;
-            case Key.F: Enquadrar(); break;
+            case Key.Q when Esteiras: fazenda.Horta.AlternarDestino(); break;
+            case Key.Delete: case Key.Backspace:
+                if(SobMouse()==null && (!Mina || PonteSobMouse()==null)) Escolher(Ferramenta.Remover); else Remover();
+                break;
+            case Key.C when Mina: Separar(); break;
+            case Key.X when Mina: AlternarPonte(); break;
             case Key.Z:
                 inicio=null;
-                if(historico.TryPop(out var ultima)) Rede.Editar(ultima.trechos,!ultima.apagar);
-                break;
-            case Key.Delete: case Key.Backspace:
-                if(SobMouse() is {} cano) Alterar(Rede.Trecho(cano,terminais),true);
-                inicio=null;
+                if(Mina) DesfazerMina();
+                else if(historico.TryPop(out var ultima)) Rede.Editar(ultima.trechos,!ultima.apagar);
                 break;
         }
         Atualizar();
+    }
+
+    public override void _Notification(int aviso)
+    {
+        if(aviso==NotificationMouseEnter) sobre=true;
+        else if(aviso==NotificationMouseExit) { sobre=false; QueueRedraw(); }
     }
 
     public override void _GuiInput(InputEvent evento)
@@ -115,30 +187,27 @@ public sealed partial class MapaTubos : Control
         if(evento is InputEventMouseMotion m)
         {
             mouse=m.Position;
-            if(arrastando && (m.ButtonMask & MouseButtonMask.Middle)!=0) centro-=m.Relative/escala;
+            linhas.SetShaderParameter("cursor",Mundo(mouse));
             QueueRedraw();
         }
-        if(evento is not InputEventMouseButton b) return;
+        if(vista.Gesto(evento)) { AcceptEvent(); return; }
+        if(evento is not InputEventMouseButton { Pressed: true } b) return;
         mouse=b.Position;
-        if(b.ButtonIndex==MouseButton.Middle) arrastando=b.Pressed;
-        if(!b.Pressed) return;
-        if(b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
+        aviso="";
+        if(b.ButtonIndex==MouseButton.Right)
         {
-            var antes=Mundo(mouse);
-            escala=Clamp(escala*(b.ButtonIndex==MouseButton.WheelUp ? 1.25f : .8f),4,50);
-            centro+=antes-Mundo(mouse);
-        }
-        else if(b.ButtonIndex==MouseButton.Right)
-        {
-            if(inicio==null && Mina) RemoverMina();
-            else if(inicio==null && SobMouse() is {} cano) Alterar(Rede.Trecho(cano,terminais),true);
-            inicio=null;
+            // Primeiro solta a ponta, depois a ferramenta, e só então remove uma peça.
+            if(inicio!=null) inicio=null;
+            else if(ferramenta!=Ferramenta.Tracar || elevando) { ferramenta=Ferramenta.Tracar; elevando=false; }
+            else Remover();
         }
         else if(b.ButtonIndex==MouseButton.Left)
         {
             var p=Alvo();
-            if(!p.Valida()) return;
-            if(Mina) CliqueMina(p);
+            if(ferramenta==Ferramenta.Remover) Remover();
+            else if(ferramenta==Ferramenta.Separar) Separar();
+            else if(!p.Valida()) return;
+            else if(Mina) CliqueMina(p);
             else if(inicio is {} de)
             {
                 Alterar(RedeCampo.Tracar(de,p,vertical),false);
@@ -152,7 +221,8 @@ public sealed partial class MapaTubos : Control
 
     public void AtualizarResumo()
     {
-        if(Mina) { ResumirMina(); QueueRedraw(); return; }
+        QueueRedraw();
+        if(Mina) { ResumirMina(); return; }
         var h=fazenda.Horta;
         string bomba=!h.BombaLigada ? "Bomba desligada" : fazenda.Chuva ? "Sem sol" : "Bomba ligada";
         if(Esteiras)
@@ -160,144 +230,182 @@ public sealed partial class MapaTubos : Control
             int paradas=0;
             foreach(var caixa in fazenda.Linha.EmTransito)
                 if(caixa.Posicao is not {} p || Rede.Distancia(p)<0) paradas++;
-            bomba=h.EnviarRede ? "Destino • Celeiro" : "Destino • Venda";
+            bomba=h.EnviarRede ? "Destino celeiro" : "Destino venda";
             if(fazenda.Linha.NaFila>0) bomba+=$"   •   Fila {fazenda.Linha.NaFila}";
             if(paradas>0) bomba+=paradas==1 ? "   •   1 retida" : $"   •   {paradas} retidas";
         }
-        resumo.Text=$"{bomba}    •    {ligadas}/{fazenda.Linha.Total} conectadas    •    {Rede.Canos.Count} m";
+        else bomba+=Bebedouro.Ligado(fazenda) ? "   •   Casa ligada" : Bebedouro.PelaGrade(fazenda) ? "   •   Casa pela grade" : "   •   Casa sem água";
+        resumo.Text=$"{ligadas}/{fazenda.Linha.Total} estufas ligadas   •   {Rede.Canos.Count} metros\n{bomba}";
     }
 
     int ligadas;
     void Atualizar()
     {
-        if(Mina) { AjudarMina(); ResumirMina(); QueueRedraw(); return; }
         ligadas=0;
-        for(int i=0;i<fazenda.Linha.Total;i++)
+        if(!Mina) for(int i=0;i<fazenda.Linha.Total;i++)
             if(Rede.Ligada(fazenda.Linha,i)) ligadas++;
         AtualizarResumo();
-        if(Esteiras)
-            dica.Text=inicio!=null ? "Marque curvas e termine na doca ou em uma saída numerada.   R   Inverter curva    •    Botão direito   Soltar ponta" :
-                "Ligue a saída numerada à doca. Cruzamentos criam distribuidores.    Q   Venda / Celeiro    •    Botão direito   Remover trecho";
-        else dica.Text=inicio!=null ? "Clique para fixar a curva ou terminar na entrada numerada.    R   Inverter curva    •    Botão direito   Soltar ponta" :
+        dizer(aviso!="" ? aviso : ferramenta==Ferramenta.Remover ? "Clique no trecho que deseja remover.   •   Botão direito volta a traçar" :
+            Mina ? AjudaMina() : inicio!=null ?
+            Esteiras ? "Marque as curvas e termine na doca ou em uma saída numerada.   •   Botão direito solta a ponta" :
+                "Marque as curvas e termine em uma entrada numerada ou na casa.   •   Botão direito solta a ponta" :
+            Esteiras ? "Ligue a saída numerada à doca. Os cruzamentos criam distribuidores." :
             Rede.Canos.Count==0 ? "Clique no poço, marque as curvas e termine na entrada 1. Os tubos são gratuitos." :
-            "Clique em um tubo para criar um ramal.    Botão direito   Remover trecho    •    Z   Desfazer";
-        QueueRedraw();
+            !Bebedouro.Ligado(fazenda) && !Bebedouro.PelaGrade(fazenda) ? "Leve um ramal até a casa para os Mochis beberem.   •   Clique em um tubo para começar" :
+            "Clique em um tubo para criar um ramal.   •   Botão direito remove o trecho");
     }
 
     void Linha(Vector2 a,Vector2 b,Color cor,float largura) => DrawLine(a,b,cor,largura,true);
-    void Rotulo(Vector2 p,string s,Color cor,int tamanho=15)
+
+    // O contorno escuro mantém a leitura sobre grama, telhado ou água.
+    void Rotulo(Vector2 p,string s,Color cor,int tamanho=15,bool contorno=true)
     {
         var tam=fonte.GetStringSize(s,fontSize:tamanho);
-        DrawString(fonte,p+new Vector2(-tam.X/2,tamanho*.35f),s,HorizontalAlignment.Left,-1,tamanho,cor);
+        var canto=p+new Vector2(-tam.X/2,tamanho*.35f);
+        if(contorno) DrawStringOutline(fonte,canto,s,HorizontalAlignment.Left,-1,tamanho,6,new Color(fundo,.86f));
+        DrawString(fonte,canto,s,HorizontalAlignment.Left,-1,tamanho,cor);
     }
 
-    void Edificio(float x,float z,float w,float h,string nome)
+    void Seta(Vector2 p,Vector2 v)
     {
-        var centroTela=Tela(new Vector2(x,z));
-        var ret=new Rect2(centroTela-new Vector2(w,h)*escala/2,new Vector2(w,h)*escala);
-        DrawRect(ret,new Color("31594b"));
-        DrawRect(ret,new Color("527c65"),false,1);
-        if(escala>=14) Rotulo(centroTela,nome,new Color("afc9b0"),13);
+        var lado=v.Orthogonal()*Min(4,Escala*.2f);
+        Linha(p-lado-v*3,p+v*2,fundo,2);
+        Linha(p+lado-v*3,p+v*2,fundo,2);
+    }
+
+    void Marco(Vector2 p,float raio,Color cor,string letra,int tamanho)
+    {
+        DrawCircle(p,raio+2,fundo,true,-1,true);
+        DrawCircle(p,raio,cor,true,-1,true);
+        if(Escala>=9) Rotulo(p,letra,fundo,tamanho,false);
+    }
+
+    bool Visivel(Vector2 p,float margem=60) => p.X>-margem && p.Y>-margem && p.X<Size.X+margem && p.Y<Size.Y+margem;
+
+    // As esteiras passam por cima dos canos. Na camada de água, só o caminho delas aparece.
+    void DesenharEsteiras()
+    {
+        ligados.Clear();
+        foreach(var c in fazenda.Esteiras.Canos)
+        {
+            ligados.Add(vista.Tela(new(c.A.X,global::Gearberry.Esteiras.Altura,c.A.Z)));
+            ligados.Add(vista.Tela(new(c.B.X,global::Gearberry.Esteiras.Altura,c.B.Z)));
+        }
+        if(ligados.Count>0) DrawMultiline(ligados.ToArray(),new Color("6d5f93",.42f),Clamp(Escala*.5f,2,16),true);
+    }
+
+    void DesenharEstufas()
+    {
+        for(int i=0;i<fazenda.Linha.Total;i++)
+        {
+            var t=i==0 ? new Terreno(-15.9f,2.65f,0) : fazenda.Linha.Local(i-1);
+            var meio=vista.Tela(new(t.X,0,t.Z));
+            if(!Visivel(meio,120)) continue;
+            var cor=Rede.Ligada(fazenda.Linha,i) ? Ativa : seco;
+            var base3=SetorCultivo.Transformar(t);
+            Vector2 Canto(float x,float z) => vista.Tela(base3*new Vector3(x,.08f,z));
+            Vector2[] borda=[Canto(-2.05f,-2.05f),Canto(2.05f,-2.05f),Canto(2.05f,2.05f),Canto(-2.05f,2.05f),Canto(-2.05f,-2.05f)];
+            DrawPolyline(borda,new Color(fundo,.5f),5,true);
+            DrawPolyline(borda,cor,2.5f,true);
+            if(Escala>=15) Rotulo(vista.Tela(new(t.X,3.2f,t.Z)),i==0 ? "Estufa principal" : $"Estufa {i+1}",texto,14);
+        }
+    }
+
+    void DesenharRede(float largura)
+    {
+        ligados.Clear();
+        soltos.Clear();
+        HashSet<Junta> pontos=new();
+        foreach(var c in Rede.Canos)
+        {
+            Vector2 a=Tela(c.A), b=Tela(c.B);
+            pontos.Add(c.A);
+            pontos.Add(c.B);
+            if(!Visivel(a) && !Visivel(b)) continue;
+            var lista=Rede.Distancia(c.A)>=0 ? ligados : soltos;
+            lista.Add(a);
+            lista.Add(b);
+        }
+        // De perto, a esteira real aparece por baixo da cor e mostra a carga.
+        float alfa=Camada==Camada.Agua ? 1 : Clamp(1.5f-Escala*.05f,.42f,1);
+        foreach(var (lista,cor) in new[]{(soltos,seco),(ligados,Ativa)})
+        {
+            if(lista.Count==0) continue;
+            var partes=lista.ToArray();
+            if(alfa>.8f) DrawMultiline(partes,new Color(fundo,.62f),largura+3.5f);
+            DrawMultiline(partes,new Color(cor,alfa),largura);
+        }
+        foreach(var j in pontos)
+        {
+            int grau=Rede.Grau(j);
+            var p=Tela(j);
+            if(!Visivel(p)) continue;
+            bool reta=grau==2 && (Rede.Canos.Contains(Cano.Entre(j,j+new Junta(1,0)))==Rede.Canos.Contains(Cano.Entre(j,j-new Junta(1,0))));
+            if(grau>=3) DrawCircle(p,largura*1.05f,ouro,true,-1,true);
+            else if(!reta) DrawCircle(p,largura*.5f,Rede.Distancia(j)>=0 ? Ativa : seco,true,-1,true);
+            if(!Esteiras) continue;
+            int d=Rede.Distancia(j);
+            if(d>0 && (grau>=3 || Escala>=10 && d%4==0)) Seta(p,(Tela(Rede.Proxima(j))-p).Normalized());
+        }
+    }
+
+    void DesenharPrevia(float largura)
+    {
+        if(!sobre || !Alvo().Valida()) return;
+        var alvo=Alvo();
+        var cor=ouro;
+        if(ferramenta==Ferramenta.Tracar && inicio is {} de)
+        {
+            if(Mina && Bloqueado(de,alvo)) cor=seco;
+            if(elevando && !new Elevada(de,alvo).Valida()) cor=seco;
+            if(elevando) Ponte(de,alvo,cor);
+            else
+            {
+                // A prévia acompanha o relevo metro a metro.
+                var p=Tela(de);
+                foreach(var (_,para) in Industria.Passos(de,alvo,vertical))
+                {
+                    var q=Tela(para);
+                    Linha(p,q,new Color(fundo,.6f),largura+3.5f);
+                    Linha(p,q,cor,largura);
+                    p=q;
+                }
+            }
+            DrawCircle(Tela(de),largura+4,ouro,false,2,true);
+        }
+        else if(Mina && PonteSobMouse() is {} ponte) Ponte(ponte.De,ponte.Para,ferramenta==Ferramenta.Remover ? seco : ouro);
+        else if(SobMouse() is {} cano)
+            foreach(var c in ferramenta==Ferramenta.Separar ? [cano] : Rede.Trecho(cano,terminais))
+                Linha(Tela(c.A),Tela(c.B),ferramenta==Ferramenta.Remover ? seco : ouro,largura+1);
+        if(ferramenta==Ferramenta.Tracar) DrawCircle(Tela(alvo),largura+5,texto,false,2,true);
     }
 
     public override void _Draw()
     {
         if(fazenda==null) return;
-        DrawRect(new(Vector2.Zero,Size),fundo);
-        var canto=Mundo(Vector2.Zero);
-        var fim=Mundo(Size);
-        for(int x=Max(-164,FloorToInt(canto.X));x<=Min(22,fim.X);x++)
-            Linha(Tela(new Junta(x,-29)),Tela(new Junta(x,18)),new Color(x%5==0?"30574d":"22483e"),1);
-        for(int z=Max(-29,FloorToInt(canto.Y));z<=Min(18,fim.Y);z++)
-            Linha(Tela(new Junta(-164,z)),Tela(new Junta(22,z)),new Color(z%5==0?"30574d":"22483e"),1);
-        Edificio(0,-5,13,7,"Casa");
-        Edificio(0,-19,20,14,"Grade");
-        Edificio(-13,-5,5,4,"Torre");
-        Edificio(16,-6,8,8,"Celeiro");
-        Edificio(-4.5f,10,4,1.7f,Mina ? "" : "Bancada");
-        Edificio(-11.55f,14.6f,9.5f,6.4f,Mina ? "" : "Mina");
-        if(Mina) DesenharTerreno(canto,fim);
-        for(int i=0;i<fazenda.Linha.Total;i++)
-        {
-            var p=i==0 ? new Terreno(-15.9f,2.65f,0) : fazenda.Linha.Local(i-1);
-            var meio=Tela(new Vector2(p.X,p.Z));
-            var cor=Mina ? new Color("527c65") : Rede.Ligada(fazenda.Linha,i) ? Ativa : seco;
-            DrawSetTransform(meio,-p.Giro*Pi/2,Vector2.One*escala);
-            var box=new Rect2(-1.9f,-2,3.8f,4);
-            DrawRect(box,new Color("376653"));
-            DrawRect(box,cor,false,.1f);
-            foreach(float lado in new[]{-1f,1f}) DrawRect(new Rect2(lado*1.18f-.42f,-1.58f,.84f,3.16f),new Color("779852"));
-            DrawRect(new Rect2(-.5f,1.88f,1,.3f),texto);
-            DrawSetTransform(Vector2.Zero,0,Vector2.One);
-            if(escala>=14) Rotulo(meio+(Esteiras && p.Giro==2 ? Vector2.Down : Vector2.Up)*(2*escala+16),i==0?"Estufa principal":$"Estufa {i+1}",texto);
-        }
-        float largura=Clamp(escala*.36f,3,10);
-        HashSet<Junta> pontos=new();
-        foreach(var c in Rede.Canos)
-        {
-            var a=Tela(c.A);
-            var b=Tela(c.B);
-            var cor=Rede.Distancia(c.A)>=0 ? Ativa : seco;
-            Linha(a,b,cor,largura);
-            pontos.Add(c.A); pontos.Add(c.B);
-        }
-        foreach(var j in pontos)
-        {
-            int grau=Rede.Grau(j);
-            if(grau>=3) DrawCircle(Tela(j),largura,ouro);
-            else DrawCircle(Tela(j),largura*.5f,Rede.Distancia(j)>=0?Ativa:seco);
-        }
+        float largura=Clamp(Escala*(Camada==Camada.Agua ? .24f : .36f),2.5f,12);
+        if(Camada==Camada.Agua) DesenharEsteiras();
+        if(!Mina) DesenharEstufas();
+        DesenharRede(largura);
         if(Mina) DesenharSentidos();
-        if(Esteiras)
-        {
-            foreach(var j in pontos)
-            {
-                int d=Rede.Distancia(j);
-                if(d<=0 || (Rede.Grau(j)<3 && (escala<10 || d%4!=0))) continue;
-                var p=Tela(j);
-                var v=(Tela(Rede.Proxima(j))-p).Normalized();
-                var lado=v.Orthogonal()*Min(4,escala*.23f);
-                Linha(p-lado-v*3,p+v*2,fundo,2);
-                Linha(p+lado-v*3,p+v*2,fundo,2);
-            }
-        }
-        if(new Rect2(Vector2.Zero,Size).HasPoint(mouse) && Alvo().Valida())
-        {
-            var alvo=Alvo();
-            var cor=ouro;
-            if(inicio is {} de)
-            {
-                if(Mina && Bloqueado(de,alvo)) cor=seco;
-                if(elevando && !new Elevada(de,alvo).Valida()) cor=seco;
-                var curva=vertical ? de with {Z=alvo.Z} : de with {X=alvo.X};
-                if(elevando) Ponte(de,alvo,cor);
-                else
-                {
-                    Linha(Tela(de),Tela(curva),cor,largura);
-                    Linha(Tela(curva),Tela(alvo),cor,largura);
-                }
-                DrawCircle(Tela(de),largura+4,ouro,false,2);
-            }
-            else if(Mina && PonteSobMouse() is {} ponte) Ponte(ponte.De,ponte.Para,ouro);
-            else if(SobMouse() is {} cano)
-                foreach(var c in Rede.Trecho(cano,terminais)) Linha(Tela(c.A),Tela(c.B),ouro,largura);
-            DrawCircle(Tela(alvo),largura+5,texto,false,2);
-        }
+        DesenharPrevia(largura);
         if(Mina) DesenharPortas();
         else for(int i=0;i<fazenda.Linha.Total;i++)
         {
             var p=Tela(Rede.Porta(fazenda.Linha,i));
-            var cor=Rede.Ligada(fazenda.Linha,i) ? Ativa : seco;
-            float r=Clamp(escala*.77f,6,16);
-            DrawCircle(p,r+2,fundo);
-            DrawCircle(p,r,cor);
-            if(escala>=12) Rotulo(p,(i+1).ToString(),fundo,i<99?14:11);
+            if(Visivel(p)) Marco(p,Clamp(Escala*.6f,5,14),Rede.Ligada(fazenda.Linha,i) ? Ativa : seco,(i+1).ToString(),i<99 ? 14 : 11);
         }
-        var poco=Tela(Rede.Raiz);
-        DrawCircle(poco,18,fundo);
-        DrawCircle(poco,15,Ativa);
-        DrawCircle(poco,8,fundo);
-        Rotulo(poco+Vector2.Up*29,Mina ? "BANCADA" : Esteiras ? "DOCA" : "POÇO",texto);
-        if(inicio is {} origem) DrawCircle(Tela(origem),20,ouro,false,2);
+        if(Camada==Camada.Agua)
+        {
+            var casa=Tela(Tubulacao.Casa);
+            Marco(casa,Clamp(Escala*.6f,6,14),Bebedouro.Ligado(fazenda) ? Ativa : seco,"C",14);
+            Rotulo(casa+Vector2.Down*28,"CASA",texto,14);
+        }
+        var raiz=Tela(Rede.Raiz);
+        DrawCircle(raiz,15,fundo,true,-1,true);
+        DrawCircle(raiz,12.5f,Ativa,true,-1,true);
+        DrawCircle(raiz,6.5f,fundo,true,-1,true);
+        Rotulo(raiz+Vector2.Down*28,Mina ? "BANCADA" : Esteiras ? "DOCA" : "POÇO",texto,14);
+        if(inicio is {} origem) DrawCircle(Tela(origem),19,ouro,false,2,true);
     }
 }

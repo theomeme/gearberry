@@ -14,7 +14,7 @@ Os modelos de terceiros listados aqui usam **CC0 1.0**. São arquivos GLB locais
 | Kay Lousberg · KayKit Medieval Hexagon | Moinho, poço e nuvens | [Conversão para GLB](../../game/Modelos/Fazenda.md) · [Licença](../../game/Modelos/KayKit-LICENSE.txt) |
 | Kenney · Furniture Kit 2.0 | 26 modelos para a casa e a sala dos Mochis | [Origem](../../game/Modelos/Kenney/README.md) · [Licença](../../game/Modelos/Kenney/License.txt) · [Mobiliario](../../game/Lar/Mobiliario.cs) |
 
-**Criações do projeto.** Os personagens usam [Mochis.glb](../../game/Modelos/Mochis.glb). O chalé, os emblemas solares, a pata, a rampa e o trenzinho são peças próprias. As quatro imagens do [menu](../../game/Capas) são capturas da V0.10. A [nova planta](renderizacao.md) reutiliza o Furniture Kit sem novos downloads. Os GLBs históricos Banco, Janela e Cozinha permanecem no diretório. A presença de um arquivo na pasta por si só não indica uso na cena atual.
+**Criações do projeto.** Os personagens usam [Mochis.glb](../../game/Modelos/Mochis.glb). O chalé, os emblemas solares, a pata, a rampa e o trenzinho são peças próprias. As cinco imagens do [menu](../../game/Capas) são capturas da V0.29. As quatro da V0.10 continuam na pasta como histórico, sem uso no jogo. A [nova planta](renderizacao.md) reutiliza o Furniture Kit sem novos downloads. Os GLBs históricos Banco, Janela e Cozinha permanecem no diretório. A presença de um arquivo na pasta por si só não indica uso na cena atual.
 
 A V0.15 reutiliza o poço do KayKit e os canteiros de Quaternius. [HortaSolar](../../game/Lar/HortaSolar.cs) usa as primitivas do projeto para bomba, painel, adutora, tanque, aspersores, coletor e plantas. A estufa de [Jardim](../../game/Lar/Jardim.cs) ganhou entrada no passeio integrado. Nenhum pacote novo.
 
@@ -50,3 +50,20 @@ As esteiras da mina reutilizam `conveyor-long-sides.glb`, do pacote Factory já 
 ## V0.28 · Portais e esteira elevada
 
 Portais do separador, escada, corrimãos e piso de vidro usam primitivas do projeto. A correia elevada reutiliza `conveyor-long-sides.glb` e o shader próprio [Correia](../../game/Lar/Correia.gdshader). Nenhum novo arquivo de modelo ou textura foi importado.
+
+## V0.29 · Paisagem, clima e ícones
+
+Nenhum novo arquivo de modelo ou textura de terceiros foi importado.
+
+| Conteúdo | Origem | Arquivos |
+| --- | --- | --- |
+| Colinas, serras, casas, estrada, cerca e porteira | Malhas criadas pelo projeto | [Paisagem.cs](../../game/Lar/Paisagem.cs) |
+| Bosques, pomares e ciprestes | `tree_oak.glb` e `tree_pine.glb`, do [Nature Kit](../../game/Modelos/NatureKit.md), com cor por instância | [Paisagem.cs](../../game/Lar/Paisagem.cs) |
+| Moinhos distantes e nuvens | `building_windmill_red.glb` e `cloud_big.glb`, do [KayKit](../../game/Modelos/Fazenda.md) | [Paisagem.cs](../../game/Lar/Paisagem.cs) |
+| Mato e flores | Malhas criadas pelo projeto | [Prado.cs](../../game/Lar/Prado.cs) |
+| Céu, nuvens, chuva e grade do terreno | Shaders do projeto | [Ceu](../../game/Lar/Ceu.gdshader), [Nuvens](../../game/Lar/Nuvens.gdshader), [Chuva](../../game/Lar/Chuva.gdshader) e [Grade](../../game/Lar/Grade.gdshader) |
+| Ícones da interface | SVG desenhado pelo projeto, no próprio código | [Icones.cs](../../game/Lar/Icones.cs) |
+| Registro, cano, medidor e jato da casa | Primitivas do projeto | [AguaDaCasa.cs](../../game/Lar/AguaDaCasa.cs) |
+| Fotos do menu | Capturas do jogo em 1920 × 1080 | [entrada](../../game/Capas/v0.29-entrada.png), [mochis](../../game/Capas/v0.29-mochis.png), [moinho](../../game/Capas/v0.29-moinho.png), [celeiro](../../game/Capas/v0.29-celeiro.png) e [lago](../../game/Capas/v0.29-lago.png) |
+
+Os GLBs permanecem intactos. As cópias com cor própria existem apenas na memória. Se o cenário mudar de forma visível, refaça as fotos do menu a partir da versão nova.

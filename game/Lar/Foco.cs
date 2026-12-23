@@ -4,10 +4,11 @@ namespace Gearberry;
 
 public partial class Passeio
 {
-    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator, Mina }
+    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator, Mina, Bebedouro, Mochi }
     public Alvo Foco { get; private set; }
     public Vector3 Ancora { get; private set; }
     public int Modulo { get; private set; } = -1;
+    public int MochiProximo { get; private set; } = -1;
     public bool NaBancada => Foco == Alvo.Bancada;
     public bool NaEstufa => Foco == Alvo.Estufa;
     public bool NoPoco => Foco == Alvo.Poco;
@@ -19,11 +20,11 @@ public partial class Passeio
     public void Mirar(Fazenda fazenda, bool grade)
     {
         Foco=Alvo.Nenhum;
-        Modulo=-1;
+        Modulo=MochiProximo=-1;
         ExtratorProximo=null;
         MaquinaProxima=0;
         AlvoColeta=null;
-        if (grade || Dentro || !Integrado) return;
+        if (grade || !Integrado) return;
         float melhor=float.PositiveInfinity;
         var frente=new Vector2(-Mathf.Sin(giro),-Mathf.Cos(giro));
         var inversa=camera.Transform.AffineInverse();
@@ -45,6 +46,13 @@ public partial class Passeio
             indice=id;
         }
 
+        if (Dentro)
+        {
+            Candidato(Alvo.Bebedouro,new(SalaDosPets.LugarDaAgua.X,SalaDosPets.LugarDaAgua.Z),2.7f,SalaDosPets.LugarDaAgua.Y);
+            for(int i=0;i<Companhia.Length;i++) Candidato(Alvo.Mochi,Companhia[i],2.3f,Alturas[i],i);
+            if (Foco==Alvo.Mochi) MochiProximo=indice;
+            return;
+        }
         Candidato(Alvo.Poco,new(HortaSolar.Motor.X,HortaSolar.Motor.Z),2.8f,1.14f);
         Candidato(Alvo.Poco,new(HortaSolar.Poco.X,HortaSolar.Poco.Z),2.8f,1.45f);
         Candidato(Alvo.Estufa,new(Estufa.X,Estufa.Z+1),3.55f,1.42f);

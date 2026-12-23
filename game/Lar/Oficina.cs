@@ -103,18 +103,20 @@ public sealed class Oficina(bool simples = false)
         var t = new TorusMesh { InnerRadius = r - d / 2, OuterRadius = r + d / 2, Rings = simples ? 18 : 56, RingSegments = simples ? 5 : 10 };
         return Peca(g, t, p, Vector3.One, cor);
     }
-    public void LuzLocal(Node3D g, Vector3 p, float alcance, float energia, bool sombras = false)
+    public OmniLight3D LuzLocal(Node3D g, Vector3 p, float alcance, float energia, bool sombras = false)
     {
-        g.AddChild(new OmniLight3D { Position = p, LightColor = new Color("ffbd72"), LightEnergy = energia * 1.24f, OmniRange = alcance, ShadowEnabled = sombras, ShadowBlur = 2f, LightSpecular = .35f });
+        var luz = new OmniLight3D { Position = p, LightColor = new Color("ffbd72"), LightEnergy = energia * 1.24f, OmniRange = alcance, ShadowEnabled = sombras, ShadowBlur = 2f, LightSpecular = .35f };
+        g.AddChild(luz);
+        return luz;
     }
-    public void Lampada(Node3D g, Vector3 p, float cabo, bool sombras = false)
+    public OmniLight3D Lampada(Node3D g, Vector3 p, float cabo, bool sombras = false)
     {
         Haste(g, p, p + Vector3.Up * cabo, .028f, Ferro);
         Cilindro(g, p, .14f, .17f, Latao);
         Elipsoide(g, p + Vector3.Down * .12f, new(.46f, .18f, .46f), Musgo);
         Cilindro(g, p + Vector3.Down * .15f, .465f, .03f, Latao);
         Elipsoide(g, p + Vector3.Down * .22f, new(.28f, .26f, .28f), Luz);
-        LuzLocal(g, p + Vector3.Down * .39f, sombras ? 5.4f : 3.7f, 1.15f, sombras);
+        return LuzLocal(g, p + Vector3.Down * .39f, sombras ? 5.4f : 3.7f, 1.15f, sombras);
     }
     public void Vaso(Node3D g, Vector3 p, float s = 1, string cor = "bb6846")
     {

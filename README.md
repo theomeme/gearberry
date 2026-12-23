@@ -10,9 +10,21 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.29 · Cenário, vista aérea e água para os Mochis
+
+Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. **F1** mostra [todos os comandos](docs/v0.29-comandos.png).
+
+1. Caminhe em linha reta da entrada à porta verde. A sala, a [varanda](docs/v0.29-varanda.png) e o quintal ficam no mesmo eixo, e a varanda agora tem saída.
+2. Pressione **B** para ver a [grade de cima](docs/v0.29-grade.png). Na mesma câmera, **N** abre as [obras](docs/v0.29-obras.png), **P** a [água](docs/v0.29-agua.png), **V** a coleta e **L** a [mina](docs/v0.29-mina.png). **WASD** move, a roda aproxima, **E** gira e **F** centraliza.
+3. Monte a bomba do poço com **9** e três toques em **E**. Em **P**, clique no poço ou em um tubo azul e termine na **casa**. A água leva oito segundos até a [tigela](docs/v0.29-tigela.png).
+4. Visite os Mochis com **6**. A cada 20 segundos um deles vai beber. Quando os cinco terminam a rodada, você ganha um ponto de inspiração. Olhe para um Mochi e use **E** para fazer carinho.
+5. Espere a [chuva](docs/v0.29-chuva.png). Ela acompanha você pela fazenda e não entra na casa.
+
+O ramal da casa é opcional. Em janelas grandes, como 2560 × 1440, o jogo desenha o cenário com menos pixels e mantém a interface nítida. Para escolher outro valor, use **Nitidez do cenário** em **Ajustes**. Partidas da V0.28 continuam valendo.
+
 ## V0.28 · Pesquisa na torre
 
-Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. As descobertas compradas na V0.27 continuam valendo.
+Execute `./Jogar.command --versao V0.28` e escolha **Explorar fazenda** ou continue uma partida. As descobertas compradas na V0.27 continuam valendo.
 
 1. Entregue rações e brinquedos aos Mochis. Cada ração rende 2 de **inspiração** e cada brinquedo rende 3. O total aparece no canto superior direito e fica dourado quando uma descoberta está ao alcance.
 2. Produza **componentes** na mina, conforme o guia da V0.27 abaixo.
@@ -524,6 +536,8 @@ Para executar o código arquivado de outro marco, consulte [Versões para compar
 A tigela aceita uma maçã por vez. Na V2 e na V3, contorne os tubos para caminhar até o outro lado. Na V1, a cobertura é apenas visual e o jogador pode andar sobre o vão. O nome Mochi e a meta de três maçãs são provisórios.
 
 ## Onde paramos
+
+**Estado atual.** A V0.29 refez o fundo, reuniu toda a construção em uma vista aérea, abriu a varanda para o quintal e levou a água do poço aos Mochis. Os testes automatizados cobrem regras, percursos e gravações antigas. Falta observar jogadores. O [roadmap](docs/roadmap.md) traz as perguntas da próxima etapa.
 
 **Fazenda contínua.** A V0.8 substitui a montagem solar por pedidos que exigem controlar a produção e expandir a rede. O teste automatizado no Godot concluiu os dez pedidos. A duração com jogadores e a execução no Windows continuam pendentes.
 

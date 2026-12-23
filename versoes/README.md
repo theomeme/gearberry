@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.29](V0.29.zip), execute `./Jogar.command --versao V0.29`. Na entrada, segure **W** até atravessar a casa e chegar ao quintal. Repita na V0.28, em que a caminhada para no guarda-corpo. Compare o [fundo](../docs/v0.29-fundo.png) nas duas e abra a rede de água com **P**. Uma partida da V0.29 abre na V0.28, mas salvar por lá descarta a água da tigela. [Guia](../README.md).
+
 Na [V0.28](V0.28.zip), execute `./Jogar.command --versao V0.28`. Use **U** para abrir a [pesquisa](../docs/v0.28-pesquisa.png) e gastar inspiração e componentes. Compare com as duas melhorias da bancada da V0.27. Salvar na versão anterior descarta a pesquisa, os separadores e as esteiras elevadas. [Guia](../README.md).
 
 Na [V0.27](V0.27.zip), execute `./Jogar.command --versao V0.27`. Use **M** duas vezes, posicione as máquinas com **N** e trace a [linha](../docs/v0.27-linha.png) com **L**. Compare com o pátio fixo da V0.26. Salvar na versão anterior descarta as máquinas e as esteiras novas. [Guia](../README.md).

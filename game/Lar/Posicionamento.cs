@@ -38,8 +38,7 @@ public partial class Passeio
         var centro=new Vector2(t.X,t.Z);
         var area=new Rect2(centro-Vector2.One*2.45f,Vector2.One*4.9f);
         if (area.HasPoint(pos)) return "Afaste a prévia do personagem.";
-        foreach (var b in blocos)
-            if (area.Intersects(b)) return "Espaço ocupado por uma estrutura.";
+        if (Ocupado(area)) return "Espaço ocupado por uma estrutura.";
         foreach (var (p,r) in circulos)
             if (area.Grow(r).HasPoint(p)) return "Há uma árvore, rocha ou equipamento.";
         if (area.Intersects(new Rect2(-7,-12,18.5f,12)) ||
@@ -143,10 +142,41 @@ public sealed partial class DemoSolar
         }
     }
 
-    void Planejar(bool serie=false) => Planejar(serie || !exterior.VistaMina ? null : ultima,serie);
+    void Planejar(bool serie=false) => Planejar(serie || vista.Ativa || !exterior.VistaMina ? null : ultima,serie);
+
+    // Vista de cima, a prévia segue o cursor e a obra continua aberta para a próxima construção.
+    void PlanejarDoAlto(Extrator? tipo,bool serie)
+    {
+        bool daGrade=Editando || voltarAGrade;
+        FecharCamadas();
+        Editando=false;
+        voltarAGrade=daGrade;
+        exterior.PainelAberto=previa.Visible=malha.Visible=true;
+        var linhas=(ShaderMaterial)malha.MaterialOverride;
+        linhas.SetShaderParameter("plano",0f);
+        linhas.SetShaderParameter("elevacao",.05f);
+        linhas.SetShaderParameter("mostrar_ocupado",false);
+        emSerie=serie;
+        rotacao=0;
+        encaixe=true;
+        Trocar(tipo);
+        duracaoAviso=0;
+        Enquadrar();
+        AtualizarInterface();
+        AtualizarObra();
+    }
+
+    // A última estufa e a mina são bons lugares para continuar.
+    Rect2 AreaDaObra()
+    {
+        if(modelo!=null) return new(-19,5,16,13);
+        var t=Fazenda.Linha.Modulos.Count>0 ? Fazenda.Linha.Local(Fazenda.Linha.Modulos.Count-1) : new Terreno(-20,2,0);
+        return new(Mathf.Max(Campo.Oeste,t.X-17),Mathf.Clamp(t.Z-10,Campo.Norte,Campo.Sul-20),30,20);
+    }
 
     void Planejar(Extrator? tipo,bool serie=false)
     {
+        if(vista.Ativa) { PlanejarDoAlto(tipo,serie); return; }
         bool bancada=mochila.Visible;
         if (bancada) AbrirBolsa(false);
         if (torre.Visible) ExibirTorre(false);
@@ -170,10 +200,15 @@ public sealed partial class DemoSolar
         if (tipo==null) exterior.IrAoCampo(); else exterior.Ir(16);
     }
 
+    // Esc fecha primeiro o que estiver aberto por cima do jogo.
     public bool CancelarObra()
     {
+        if (comandos.Visible) { AbrirComandos(false); return true; }
+        if (mochila.Visible) { AbrirBolsa(false); return true; }
+        if (torre.Visible) { ExibirTorre(false); return true; }
+        if (FecharCamada()) return true;
         if (!previa.Visible) return false;
-        previa.Visible=obra.Visible=false;
+        previa.Visible=false;
         exterior.Mirar(Fazenda,false);
         AtualizarInterface();
         return true;
@@ -181,6 +216,13 @@ public sealed partial class DemoSolar
 
     Terreno AlvoObra()
     {
+        if (vista.Ativa)
+        {
+            var q=vista.Chao(cursor,v=>Campo.Altura(v.X,v.Y));
+            ((ShaderMaterial)malha.MaterialOverride).SetShaderParameter("cursor",q);
+            float passo=modelo!=null || encaixe ? 1 : .25f;
+            return new(Round(q.X/passo)*passo,Round(q.Y/passo)*passo,rotacao);
+        }
         var cam=exterior.OlharExterior;
         Vector3 frente=-cam.Basis.Z;
         float d=frente.Y<-.01f ? -cam.Position.Y/frente.Y : 10;
@@ -194,8 +236,8 @@ public sealed partial class DemoSolar
         if ((modelo is {} tipo ? Fazenda.PodeMontar(tipo,t) : Fazenda.PodeExpandir(t)) is {} erro) return erro;
         var cam=exterior.OlharExterior;
         var centro=new Vector3(t.X,1.2f,t.Z);
-        if (exterior.Dentro || cam.IsPositionBehind(centro) ||
-            !cam.GetViewport().GetVisibleRect().HasPoint(cam.UnprojectPosition(centro)))
+        if (!vista.Ativa && (exterior.Dentro || cam.IsPositionBehind(centro) ||
+            !cam.GetViewport().GetVisibleRect().HasPoint(cam.UnprojectPosition(centro))))
             return "Olhe para o terreno ou use J para ir ao campo.";
         return modelo is {} maquina ? exterior.ObstaculoMina(maquina,t) : exterior.Obstaculo(t);
     }
@@ -208,6 +250,7 @@ public sealed partial class DemoSolar
         var cor=new Color(erro==null ? "70ef9d" : "ff705d");
         contorno.AlbedoColor=cor;
         vidroObra.AlbedoColor=new Color(cor,modelo==null ? .23f : .42f);
+        if (vista.Ativa) { MostrarObra(erro); return; }
         gradeObra.Text=modelo!=null ? "Encaixe de 1 m" : encaixe ? "X   Encaixe de 25 cm" : "X   Movimento livre";
         situacaoObra.Text=erro ?? (modelo is {} m ? $"Terreno livre   ·   Construir {m.ToString().ToLowerInvariant()}" : emSerie ? "Terreno livre   ·   Construção em série" : "Terreno livre   ·   Construir estufa");
         situacaoObra.AddThemeColorOverride("font_color",cor);
@@ -216,11 +259,43 @@ public sealed partial class DemoSolar
         {
             var custo=Inventario.Projeto(tipo).Instalacao.Entradas;
             string estoque="";
-            foreach (var item in custo) estoque+=(estoque=="" ? "" : " e ")+$"{b.Quantidade(item.Tipo)} {Nome(item.Tipo,b.Quantidade(item.Tipo))}";
+            foreach (var item in custo) estoque+=(estoque=="" ? "" : " e ")+Quantos(b.Quantidade(item.Tipo),item.Tipo);
             custoObra.Text=$"{tipo}   •   {rotacao*90}°      Custo   {Lista(custo)}       Estoque   {estoque}";
             return;
         }
         custoObra.Text=$"Estufa   •   {rotacao*90}°      Custo   4 tábuas + 3 pedras       Estoque   {b.Quantidade(Insumo.Tabua)} tábuas e {b.Quantidade(Insumo.Pedra)} pedras";
+    }
+
+    void MostrarObra(string? erro)
+    {
+        var b=Fazenda.Bolsa;
+        for(int i=0;i<obras.Length;i++)
+        {
+            int lotes=b.Lotes(i==0 ? Inventario.Estufa : Inventario.Projeto(Projeto(i)!.Value).Instalacao);
+            bool escolhida=modelo==Projeto(i);
+            obras[i].Extra.Text=lotes>0 ? $"dá para {lotes}" : "sem material";
+            obras[i].Extra.AddThemeColorOverride("font_color",new Color(lotes==0 ? escolhida ? "a33a20" : Coral : escolhida ? "153b32" : Ouro));
+            Destacar(obras[i].Botao,escolhida);
+        }
+        if (duracaoAviso>0) return;
+        string custo=modelo is {} tipo ? Lista(Inventario.Projeto(tipo).Instalacao.Entradas) : "4 tábuas e 3 pedras";
+        Dizer(erro ?? $"{(modelo is {} m ? m.ToString() : "Estufa")}: {custo}.   •   Clique para construir   •   R gira a {(modelo==null ? "porta" : "saída")}",erro!=null);
+    }
+
+    static Extrator? Projeto(int i) => i==0 ? null : (Extrator)(i-1)+(int)Extrator.Perfuratriz;
+    readonly (Button Botao,Label Extra)[] obras=new (Button,Label)[5];
+
+    void MontarBarraObras()
+    {
+        var barra=NovaBarra("BarraObras",obras.Length,obras:true);
+        for(int i=0;i<obras.Length;i++)
+        {
+            int qual=i;
+            var tipo=Projeto(i);
+            var foto=Retrato(p=>{ if(tipo is {} t) exterior.ExporMaquina(p,t); else exterior.ExporEstufa(p); },tipo==null ? 2.5f : 1.75f);
+            var botao=new Button { ToggleMode=true };
+            obras[i]=(botao,Ficha(barra,botao,i,"Obra"+(tipo?.ToString() ?? "Estufa"),$"{i+1}",tipo?.ToString() ?? "Estufa",foto,()=>TeclaObra(Key.Key1+qual)));
+        }
     }
 
     void ConfirmarObra()
@@ -231,11 +306,13 @@ public sealed partial class DemoSolar
         if(modelo!=null)
         {
             var nova=Fazenda.Industria.Maquinas[^1];
-            exterior.AtualizarColeta(Fazenda,false);
+            exterior.AtualizarColeta(Fazenda,vista.Ativa);
+            if(vista.Ativa) { AtualizarInterface(); Avisar($"{nova.Tipo} {nova.Id} no lugar.   •   L   Ligar as esteiras"); AtualizarObra(); return; }
             CancelarObra();
             Avisar($"{nova.Tipo} {nova.Id} no lugar.   L   Ligar esteiras     E   Carregar à mão     N   Construir outra",5);
             return;
         }
+        if(vista.Ativa) { AtualizarInterface(); Avisar($"Estufa {Fazenda.Linha.Total} construída.   •   P   Água     V   Coleta"); AtualizarObra(); return; }
         if(emSerie && Possiveis>0) { AtualizarObra(); return; }
         CancelarObra();
         Avisar($"Estufa {Fazenda.Linha.Total} construída.   P   Tubos     V   Esteiras     J   Visitar");
@@ -247,12 +324,15 @@ public sealed partial class DemoSolar
         {
             case Key.X: encaixe=!encaixe; break;
             case Key.R: rotacao=(rotacao+1)%4; break;
-            case Key.J: IrAoLocal(modelo); ajusteDistancia=0; rotacao=modelo==null ? 1 : DeFrente(); break;
+            case Key.J when !vista.Ativa: IrAoLocal(modelo); ajusteDistancia=0; rotacao=modelo==null ? 1 : DeFrente(); break;
             case >= Key.Key1 and <= Key.Key5:
                 bool antes=modelo==null;
                 Trocar(tecla==Key.Key1 ? null : (Extrator)(tecla-Key.Key2)+(int)Extrator.Perfuratriz);
                 emSerie=false;
-                if (antes!=(modelo==null)) rotacao=DeFrente();
+                duracaoAviso=0;
+                if (antes==(modelo==null)) break;
+                rotacao=vista.Ativa ? 0 : DeFrente();
+                if (vista.Ativa) Enquadrar();
                 break;
             case Key.E: case Key.Enter: ConfirmarObra(); return true;
             case Key.N: CancelarObra(); return true;

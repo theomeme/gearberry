@@ -2,6 +2,16 @@ extends SceneTree
 
 func _initialize():
     medir.call_deferred()
+    vigiar.call_deferred()
+
+# Uma janela coberta por outra não desenha, e a medição ficaria esperando para sempre.
+func vigiar():
+    while true:
+        await create_timer(1,true,false,true).timeout
+        if DisplayServer.get_name() != "headless" and not DisplayServer.window_can_draw():
+            push_error("A janela ficou coberta. Deixe o jogo visível e repita a medição.")
+            quit(1)
+            return
 
 func tecla(codigo):
     for estado in [true,false]:

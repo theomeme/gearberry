@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 namespace Gearberry;
 
 public partial class Casa : Node3D
@@ -8,11 +9,23 @@ public partial class Casa : Node3D
     readonly Label titulo = new(), ajuda = new();
     readonly CanvasLayer painel = new();
     public float Sensibilidade { get; set; } = 1;
-    public bool CancelarObra() => demo.FecharTubos() || demo.CancelarObra();
+    public bool CancelarObra() => demo.CancelarObra();
     public void OcultarPainel() { painel.Hide(); demo.Ocultar(); }
     DemoSolar demo = null!;
     readonly Passeio exterior = new() { Name = "Exterior", Integrado = true };
     PortaDaFazenda porta = null!;
+    readonly List<Node3D> cobertura = new();
+    readonly List<OmniLight3D> externas = new();
+    float energia;
+
+    // Vista de cima, a casa mostra os cômodos e os Mochis.
+    public void Destelhar(bool aberta)
+    {
+        foreach (var parte in cobertura) parte.Visible = !aberta;
+    }
+
+    public void Acariciar(int mochi) => pets.Acariciar(mochi, exterior.OlharExterior.GlobalPosition);
+    public string Fazendo(int mochi, bool semAgua) => pets.Fazendo(mochi, semAgua);
 
     public void IniciarDemo(bool aPe = false)
     {
@@ -22,12 +35,13 @@ public partial class Casa : Node3D
     }
     public override void _Ready()
     {
-        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.28";
+        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.29";
         AddChild(exterior);
         var casa = Oficina.Grupo(this, "Chale", Ambientes.Origem);
         var sala = Oficina.Grupo(this, "SalaDosPets", Ambientes.Origem + new Vector3(8.6f, 0, 0), -90);
         var f = new Oficina(simples: true);
-        porta = new Ambientes(f).Construir(casa, sala);
+        porta = new Ambientes(f, cobertura, externas).Construir(casa, sala);
+        energia = externas[0].LightEnergy;
         sons = new Sons(this);
         pets = new SalaDosPets(f, sala, sons);
         AddChild(painel);
@@ -80,7 +94,7 @@ public partial class Casa : Node3D
         var (local, giro, inclinacao) = tecla switch
         {
             Key.Key2 => (new Vector2(4.39f, .05f), -86f, -12f),
-            Key.Key3 => (new Vector2(1.8f, -5.7f), demo.Ativa ? -8f : 180f, -5f),
+            Key.Key3 => (new Vector2(1.8f, -5.7f), -8f, -5f),
             _ => (new Vector2(.68f, 3.22f), 18f, -5f)
         };
         exterior.Visitar(local, giro, inclinacao);
@@ -88,7 +102,7 @@ public partial class Casa : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (demo.Ativa && e is InputEventMouseButton mouse) demo.Clique(mouse);
+        if (demo.Ativa) demo.Entrada(e);
     }
 
     public override void _Input(InputEvent e)
@@ -96,7 +110,7 @@ public partial class Casa : Node3D
         if (demo.Ativa)
         {
             if (e is InputEventKey { Pressed: true, Echo: false } tecla && demo.Tecla(tecla.Keycode)) return;
-            if (demo.Editando || !exterior.OlharExterior.Current) return;
+            if (!exterior.OlharExterior.Current) return;
         }
         if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
         switch (k.Keycode)
@@ -114,9 +128,13 @@ public partial class Casa : Node3D
     {
         float dt = (float)delta;
         demo.Avancar(dt);
+        pets.Perto = exterior.Dentro && !demo.Aerea;
+        pets.Reagir(dt);
         if (demo.Ativa) pets.Atualizar(dt * demo.Velocidade, demo.Fazenda);
         else pets.Atualizar(dt);
-        if (demo.Editando) return;
+        Iluminar(dt);
+        if (demo.Aerea) return;
+        pets.Localizar(exterior.Companhia, exterior.Alturas);
         var p = exterior.Local;
         porta.Animar(p.X - 1.8f, p.Z - 4, dt);
         if (!demo.Ativa && !exterior.Dentro)
@@ -126,6 +144,19 @@ public partial class Casa : Node3D
             demo.SairParaFazenda();
         }
         AtualizarPainel();
+    }
+
+    // Lâmpadas sem sombra atravessam a parede. Dentro dos cômodos, as da porta e da varanda se apagam.
+    void Iluminar(float dt)
+    {
+        bool abrigado = !demo.Aerea && exterior.Dentro && exterior.Local.Z > -4;
+        float meta = abrigado ? 0 : energia;
+        if (externas[0].LightEnergy == meta) return;
+        foreach (var luz in externas)
+        {
+            luz.LightEnergy = Mathf.MoveToward(luz.LightEnergy, meta, dt * 4 * energia);
+            luz.Visible = luz.LightEnergy > 0;
+        }
     }
 
     void AtualizarPainel()

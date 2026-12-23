@@ -74,6 +74,14 @@ public sealed partial class DemoSolar
         AtualizarInterface();
     }
 
+    static string Regra(Divisao modo) => modo switch
+    {
+        Divisao.Proporcional => "80/20",
+        Divisao.Exclusiva => "Exclusiva",
+        Divisao.Inteligente => "Inteligente",
+        _ => "Preferencial"
+    };
+
     void AtualizarLogistica()
     {
         var f=Fazenda;
@@ -93,14 +101,14 @@ public sealed partial class DemoSolar
             if(caixa.Posicao is not {} p || f.Esteiras.Distancia(p)<0) retidas++;
         fluxo.Text=$"{esperando} à espera   ·   {l.EmTransito.Count-retidas-l.NaFila} em trânsito   ·   {l.NaFila} na fila   ·   {retidas} sem rota   ·   {b.Estoque}/12 guardados";
         fluxo.AddThemeColorOverride("font_color",new Color(esperando+retidas>0 ? "ff9987" : Ouro));
-        string regra=l.Modo switch
+        string efeito=l.Modo switch
         {
-            Divisao.Proporcional => "80/20   ·   Quatro entregas preferenciais em cinco",
-            Divisao.Exclusiva => "Exclusiva   ·   Esperar pelo destino escolhido",
-            Divisao.Inteligente => "Inteligente   ·   Menos receitas disponíveis",
-            _ => "Preferencial   ·   Usar o outro destino se lotar"
+            Divisao.Proporcional => "Quatro entregas preferenciais em cinco",
+            Divisao.Exclusiva => "Esperar pelo destino escolhido",
+            Divisao.Inteligente => "Menos receitas disponíveis",
+            _ => "Usar o outro destino se lotar"
         };
-        modo.Text=regra+"   ›";
+        modo.Text=$"{Regra(l.Modo)}   ·   {efeito}   ›";
         string estado=!b.Automatico ? "Saída pausada no celeiro" : b.Estoque==0 ? "Aguardando estoque" :
             f.ProximaEntrega() is { } alvo ? $"Destino   ·   {alvo.Tipo} #{alvo.Id}" : "Sem destino livre na grade";
         string motivo=f.Central.FaltamRacoes() ? "Meta de rações ativa" :

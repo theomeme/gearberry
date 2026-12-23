@@ -22,17 +22,25 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.26 | Entregue | Extrair minério e areia, alternar o forno entre ferro e vidro, montar componentes e escolher uma melhoria. |
 | V0.27 | Entregue | Posicionar várias máquinas da mina, ligá-las por esteiras com sentido e desmontar sem perder materiais. |
 | V0.28 | Entregue | Gastar inspiração dos Mochis e componentes em seis descobertas, separar itens e cruzar esteiras por um piso de vidro. |
+| V0.29 | Entregue | Construir tudo por uma vista aérea, sair da varanda para o quintal, levar a água do poço aos Mochis e ver um horizonte completo com sol e chuva. |
 
 ## Próximos experimentos
 
-A V0.28 deu uso aos componentes e às entregas aos Mochis. A pergunta aberta é se as pessoas escolhem ordens diferentes e sabem explicar por quê. Observar duas ou três partidas antes de definir a próxima versão. As respostas indicam se vale rever custos, acrescentar uma segunda leva de descobertas ou seguir para outra ideia da lista abaixo.
+Observar duas ou três partidas antes de definir a próxima versão. A V0.29 deixa quatro perguntas para essas sessões.
+
+1. A pessoa descobre as abas da vista aérea sem ajuda e encontra um tubo ou uma esteira sem ligação?
+2. Ela leva a água à casa por vontade própria e percebe os Mochis indo beber?
+3. Ela passa pela varanda para chegar à grade?
+4. Ela sabe explicar por que comprou a primeira descoberta? Essa pergunta vem da V0.28.
+
+As respostas indicam se vale rever custos, acrescentar uma segunda leva de descobertas ou seguir para outra ideia da lista abaixo.
 
 ## Ideias sem versão definida
 
 - Uma segunda leva de descobertas, para dar uso à inspiração depois das seis primeiras.
-- Necessidades individuais e evolução dos Mochis.
+- Som ambiente para chuva, vento, água e passos. O jogo só tem efeitos de ação.
+- Necessidades individuais e evolução dos Mochis. O rodízio de água da V0.29 é um primeiro passo, igual para todos.
 - Projetos reutilizáveis e construção automatizada.
-- Câmera aérea para planejar grandes expansões.
 - Comércio, terrenos, sementes e decoração como usos de créditos.
 
 Rever preços, receitas e vazão do celeiro após observar jogadores. A [arquitetura atual](arquitetura/system-design.md) mantém automáticas as saídas do celeiro para a grade.
