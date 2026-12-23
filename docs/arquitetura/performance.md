@@ -159,3 +159,99 @@ Referência V0.19. O [ADR 011](../adr/011-extracao.md) exige construir a segunda
 - A cópia passou com `./Jogar.command --versao V0.20 --headless --quit-after 1500 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb20zip extracao`. Regressões sem janela incluíram coleta manual, interiores, campanha, percurso a pé, torre, celeiro e linha de 200 estufas com estoque preparado. Oito diagramas renderizados e links locais verificados.
 
 O teste com passo fixo não mede FPS gráfico. O ritmo de expansão ainda precisa de observação com jogadores. Para o devlog, comparar o inventário parado na V0.19 com o primeiro lote entrando na V0.20.
+
+## V0.21 · Foco e HUD
+
+Referência V0.20, com interação por proximidade. O [ADR 012](../adr/012-foco.md) propõe selecionar pela câmera, confirmar o efeito de E no cartão e preservar o passeio durante a pausa de produção.
+
+- macOS, Apple M1, Godot 4.8 .NET, .NET 10. O [teste hud](../../testes/solar.gd) passou em janela de 1280 × 720 com Metal e Forward+ e na cópia arquivada com `./Jogar.command --versao V0.21 --headless --quit-after 1100 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb21zip hud`.
+- Entre rocha e bancada, a rotação mudou o alvo sem deslocar o personagem. E abriu a bancada. De costas para o poço, com a produção pausada, E preservou a primeira etapa. De frente, o cartão acompanhou a instalação da bomba, do painel e do tubo. O HUD desapareceu ao abrir torre, inventário e grade e respondeu a Tab. Capturas conferidas no [poço](../v0.21-poco.png), [de costas](../v0.21-costas.png) e na [estufa](../v0.21-estufa.png).
+- A suíte C# e os roteiros sem janela passaram, incluindo interiores, campanha solar, coleta, extração, caminhada até a estufa, celeiro, torre e logística com 200 estufas e estoque preparado. Nove diagramas Mermaid renderizados.
+
+O passo fixo não mede FPS. A projeção não testa obstrução por todas as malhas. Ainda falta observar a descoberta dos comandos por jogadores e medir o impacto gráfico em escala. Para o devlog, gravar a mesma volta de câmera junto ao poço nas duas versões, com o personagem parado.
+
+## V0.22 · Posicionamento e escala
+
+A V0.21 usava módulos menores em fileiras fixas. O [ADR 013](../adr/013-posicionamento.md) exige reconhecer a estrutura principal, escolher e salvar duas orientações, impedir cobrança em caso de conflito e preservar a produção.
+
+- Ambiente de validação em macOS, Apple M1, Godot 4.8 .NET, SDK .NET 10. A [suíte de domínio](../../testes/Program.cs) passou com poses fora do limite, giros inválidos, conflito, débito por unidade, migração e 200 estufas.
+- O [roteiro linha](../../testes/solar.gd) passou em janela e sem janela. Foram testados cancelamento por Esc e botão direito, alternância de encaixe, volta completa, posições a 90° e 180°, recusa de sobreposição e cobrança exata. A armação e o vidro foram comparados pelas referências de malha, material e número de peças. Após salvar e retomar foi possível caminhar pela porta girada e pausar apenas esse módulo. Capturas da [prévia](../v0.22-girada.png), [colisão](../v0.22-ocupado.png) e [interior](../v0.22-dentro-extra.png).
+- Uma gravação de teste com 199 módulos sem coordenadas exercitou a migração. A primeira execução revelou que J podia desembarcar na estufa vizinha. Após testar o trajeto desde a porta, a visita e a pausa do último módulo passaram, assim como a entrega de 12 brotos e a conservação de cargas. Também passaram os testes de coleta normal e automática, HUD, caminhada, interiores, torre, celeiro e campanha.
+
+### Medição gráfica
+
+Rodar `./Jogar.command --script "$PWD/testes/solar.gd" -- /tmp/gb22 escala` com a janela ativa. Metal, Forward+, 1280 × 720, mesma câmera voltada para oeste, grade sem consumidores, 60 quadros de aquecimento e 180 intervalos entre desenhos por caso. Uma execução sem taxa fixa.
+
+| Estufas | Média por quadro | P95 | Chamadas médias |
+| --- | --- | --- | --- |
+| 1 | 10,06 ms | 10,221 ms | 51 |
+| 200 | 12,33 ms | 13,288 ms | 127 |
+
+O cenário de escala usa uma gravação preparada e câmera parada. Não mede o custo durante a caminhada nem o tempo para construir 199 estufas manualmente. A posição e a geometria diferem da medição da V0.18. Falta observar jogadores usando os controles. Para o devlog, comparar a expansão automática da V0.21 com a escolha da porta, a confirmação e a entrada em primeira pessoa.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.22 --headless --quit-after 5000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb22zip linha`. O roteiro confirmou sete cargas salvas e 12 entregas. Os dez diagramas Mermaid foram renderizados e os links relativos foram conferidos.
+
+## V0.23 · Ramais do poço
+
+**Referência e critério** — A V0.22 ligava todas as estufas automaticamente. A V0.23 deve permitir irrigar duas pelo mesmo tronco, interromper apenas uma e conservar o traçado na retomada.
+
+**Ambiente** — macOS, Apple M1, Godot 4.8 .NET, .NET 10. Execute na raiz com o SDK do projeto.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 5000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear23 tubos
+./Jogar.command --headless --quit-after 5000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear23 linha
+```
+
+**Resultados** — A simulação passou com passos de 5, 15, 60 e 144 quadros por segundo, inclusive com circuito redundante e rede vazia salva. O Godot confirmou o ramal de uma estufa girada, irrigação simultânea, retomada, desfazer e corte isolado. A partida antiga simulada com 200 estufas preservou sete cargas e registrou 12 entregas. Também passaram interiores, menus, passeio, cozinha, banco, janela, Mochis, campanha solar, roteiro, horta, porta, caminho a pé, celeiro, torre, coleta, extração e HUD.
+
+**Inspeção visual** — Com janela a 1280 × 720, Metal Forward+, o cenário `tubos` mostrou [duas conexões](../v0.23-ramais.png), [pulsos no terreno](../v0.23-campo.png) e [uma entrada isolada](../v0.23-corte.png). O ritmo fixo controla o relógio do teste. Faltam medir FPS com o mapa denso aberto e observar se jogadores descobrem os ramais sem ajuda.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.23 --headless --quit-after 3000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb23zip tubos`. Os dez diagramas Mermaid foram renderizados e a verificação de 617 links relativos não encontrou arquivos ausentes.
+
+## V0.24 · Coleta editável e tanque de cada estufa
+
+**Referência e critério** — Partir da V0.23, manter a entrega das estufas ainda conectadas e recuperar exatamente uma caixa por reserva interrompida. O tanque da estufa girada deve acompanhar o estoque local.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. Para capturar imagens, omitir `--headless` e usar uma pasta de saída própria.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 5000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear24 esteiras
+./Jogar.command --headless --quit-after 5000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear24 linha
+```
+
+**Resultados** — Os testes de domínio passaram em 5, 15, 60 e 144 passos de entrada por segundo. O roteiro [esteiras](../../testes/solar.gd) ligou duas saídas em 64 metros com um distribuidor, pausou o cultivo após dois embarques e cortou quatro metros. Uma caixa chegou e outra acumulou sete segundos de espera. Após salvar, reabrir e religar, o saldo foi de duas caixas no celeiro e nenhuma em trânsito. A migração simulada com 200 estufas manteve sete cargas ao salvar e completou 12 entregas. Passaram os roteiros de interiores, menus, passeio, cozinha, banco, janela, Mochis, campanha solar, percurso, horta, porta, caminhada, celeiro, torre, linha, coleta, extração, HUD e tubos.
+
+**Verificação gráfica** — Em 1280 × 720, Metal Forward+, conferir [rede](../v0.24-esteiras.png), [corte](../v0.24-interrupcao.png), [transporte](../v0.24-transporte.png) e [tanque](../v0.24-tanque.png). Com a água em 3/3, o teste gráfico também verificou a altura da malha de água. O teste sem janela verifica a reserva e a contagem de instâncias. A taxa fixa dirige a simulação. Faltam medir FPS em redes densas e observar se jogadores reconhecem uma interrupção sem instruções.
+
+Em uma execução gráfica, o Godot registrou referências C# pendentes ao sair após os testes. O roteiro passou a aguardar 400 ms depois de liberar a cena também com janela. A repetição terminou sem mensagens de erro. A cópia arquivada passou com `./Jogar.command --versao V0.24 --headless --quit-after 5000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb24zip esteiras`. Os dez diagramas foram renderizados e a verificação dos links relativos encontrou todos os arquivos.
+
+## V0.25 · Fila física e esteiras animadas
+
+**Referência e critério** — Partir da V0.24, encher o celeiro, formar uma fila a partir da doca e liberar uma vaga sem perder nem duplicar brotos. O tempo de quadro com 200 estufas deve permanecer próximo ao da referência.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. Para capturar imagens, omitir `--headless` e usar uma pasta de saída própria.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 6000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear25 esteiras
+./Jogar.command --script "$PWD/testes/solar.gd" -- /tmp/gear25 escala
+```
+
+**Testes automatizados** — Em 5, 15, 60 e 144 passos por segundo, rotas curta e longa mantiveram 4 m/s. Dois ramais convergentes encheram o celeiro, com ocupação exclusiva e saldo conferidos a cada quadro. A fila voltou a andar ao ligar uma cozinha e sobreviveu à gravação. Uma partida sem posições, como na V0.24, manteve todas as caixas. O roteiro `esteiras` formou 14 caixas em posições distintas com o celeiro em 12/12 e confirmou que a faixa anda, para na pausa e reabre igual. O giro dos distribuidores só é conferido com janela.
+
+**Regressão** — Sem janela a 20 FPS passaram linha, celeiro, torre, horta, porta, caminho, coleta, extração, tubos, esteiras, HUD, passeio, cozinha, banco, janela, jardim, travessia e paleta. A campanha passou a 10 FPS. Os roteiros `interiores` e `menus` contam quadros e passaram a 10 FPS, e `mochis` a 14 e 16. Em 20 FPS os três falham, na V0.24 e na V0.25 com os mesmos erros. Convém trocar a contagem de quadros por tempo.
+
+**Medição gráfica** — Cenário `escala` a 1280 × 720, Metal Forward+, 180 quadros por amostra, duas execuções alternadas por versão. A amostra dura cerca de três segundos após a migração. Mede faixas e rotores, sem uma fila cheia.
+
+| Versão | Estufas | Média | P95 | Chamadas |
+| --- | --- | --- | --- | --- |
+| V0.24 | 1 | 10,01 e 10,01 ms | 10,47 e 10,44 ms | 51 |
+| V0.25 | 1 | 10,01 e 10,01 ms | 10,62 e 10,48 ms | 51 |
+| V0.24 | 200 | 14,37 e 14,45 ms | 14,57 e 14,77 ms | 177 |
+| V0.25 | 200 | 14,50 e 14,49 ms | 14,68 e 14,66 ms | 187 |
+
+**Inspeção visual** — Conferir [transporte](../v0.25-transporte.png), [fila](../v0.25-fila.png) e [placa na doca](../v0.25-doca.png). A primeira captura mostrou a placa coberta pela esteira, e ela passou para o lado. Faltam medir FPS com 64 caixas visíveis e observar se jogadores reconhecem o gargalo sem abrir painéis.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.25 --headless --quit-after 6000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb25zip esteiras`. Os onze diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.

@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Text.Json;
 using Gearberry;
@@ -481,6 +482,8 @@ static Fazenda Plantar()
     f.Horta.UsarEstufa();
     Verificar(f.Horta.Etapa == MontagemRural.Bomba, "Estufa instalada sem tubulação");
     for (int i = 0; i < 3; i++) f.Horta.UsarPoco();
+    f.Tubos.Editar(Tubulacao.Tracar(Tubulacao.Poco,Tubulacao.Principal,false));
+    f.Esteiras.Importar(f.Linha);
     f.Horta.UsarEstufa();
     f.Horta.UsarEstufa();
     return f;
@@ -528,7 +531,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     int cozinhaRural = Instalar(f, Tipo.Cozinha, 12);
     Aplicar(f.Ligar(cozinhaRural, 1));
     f = Reabrir(f);
-    f.Avancar(24);
+    f.Avancar(30);
     Verificar(f.Horta.Enviados >= 2 && f.Refeicoes >= 1 && f.Valida, "A cozinha não recebeu a colheita");
 }
 Console.WriteLine("V0.15 · irrigação, chuva, pausa, retomada, venda e cozinha OK");
@@ -547,7 +550,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     var f = Plantar();
     f.Horta.AlternarDestino();
     for (int i = 0; i < fps * 160; i++) f.Avancar(1.0 / fps);
-    Verificar(f.Celeiro.Estoque == 12 && f.Horta.Enviados == 12 && f.Horta.Cultivo == 10, "Celeiro cheio");
+    Verificar(f.Celeiro.Estoque == 12 && f.Horta.Enviados == 12+f.Linha.EmTransito.Count && f.Linha.NaFila>0, "Celeiro cheio");
     f.Celeiro.Alternar();
     Instalar(f, Tipo.Painel, 10);
     Aplicar(f.Ligar(Instalar(f, Tipo.Bomba, 11), 1));
@@ -558,7 +561,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     Verificar(f.Celeiro.Estoque == 12 && f.Celeiro.ParaCozinha == 0, "Pausa do celeiro");
     f.Celeiro.Alternar();
     f.Avancar(4.5);
-    Verificar(f.Celeiro.Estoque == 11 && f.Linha.EmTransito.Count == 1 && f.Horta.Enviados == 13, "Retomar colheita bloqueada");
+    Verificar(f.Celeiro.Estoque == 12 && f.Celeiro.ParaCozinha==1 && f.Horta.Enviados == 13+f.Linha.EmTransito.Count, "Retomar colheita bloqueada");
     f.Avancar(125);
     Aplicar(f.Ligar(Instalar(f, Tipo.Oficina, 13), 1));
     f = Reabrir(f);
@@ -609,10 +612,10 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
         $"Venda de excedente a {fps} FPS");
     f.Central.AlternarVenda();
     f.Avancar(20);
-    Verificar(f.Horta.Cultivo == 10, "A estufa deveria aguardar vaga");
+    Verificar(f.Linha.NaFila>0, "A esteira deveria acumular brotos");
     f.Central.AlternarVenda();
     int antes = f.Creditos;
-    f.Avancar(.25);
+    for(int i=0;i<80 && f.Creditos==antes;i++) f.Avancar(.25);
     Verificar(f.Creditos == antes + 1 && f.Horta.Cultivo == 0, "Excedente retido vendido incorretamente");
     f.Central.Priorizar(Prioridade.Oficina);
     f.Central.AlternarRacoes();
@@ -637,7 +640,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     Aplicar(f.Ligar(Instalar(f, Tipo.Bomba, 11), 1));
     f.Avancar(25);
     Aplicar(f.Ligar(Instalar(f, Tipo.Cozinha, 12), 1));
-    f.Avancar(153);
+    f.Avancar(156);
     int id = Instalar(f, Tipo.Oficina, 13);
     Aplicar(f.Ligar(id, 1));
     f.Central.Priorizar(Prioridade.Oficina);
@@ -659,7 +662,7 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
     f.Avancar(1);
     Verificar(maquina.Ativa && maquina.Progresso == inicio && f.Situacao(maquina) == "Pausa da torre" &&
         f.ProximaEntrega()?.Tipo == Tipo.Cozinha, "Oficina em pausa automática");
-    f.Avancar(12);
+    for(int i=0;i<100 && maquina.Progresso==inicio;i++) f.Avancar(.25);
     Verificar(f.Valida && !f.Central.SuspenderOficinas(f) && maquina.Progresso != inicio, "Retomada com carga");
     Aplicar(f.Alternar(id));
     f.Central.AlternarEnergia();
@@ -688,7 +691,7 @@ foreach (int fps in new[]{5,15,60,144})
     Verificar(b.Quantidade(Insumo.Tabua)==4 && b.Quantidade(Insumo.Pedra)==0 && b.Pedreira.Progresso==6,"Pausa local "+fps);
     Aplicar(b.Acionar(Extrator.Pedreira));
     for(int i=0;i<fps*6;i++) f.Avancar(1.0/fps);
-    Aplicar(f.Expandir(1));
+    Aplicar(f.Expandir(Terreno.Legado(0)));
     Verificar(f.Valida && b.Quantidade(Insumo.Tabua)==4 && b.Quantidade(Insumo.Pedra)==0,"Expansão automática "+fps);
     var legado=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
     legado["Bolsa"]!.AsObject().Remove("Serraria");
@@ -697,6 +700,26 @@ foreach (int fps in new[]{5,15,60,144})
     Verificar(anterior.Valida && !anterior.Bolsa.Serraria.Instalada && anterior.Bolsa.Quantidade(Insumo.Tabua)==4,"Migração V0.19");
 }
 Console.WriteLine("V0.20 · extração, pausa e retomada OK");
+{
+    var f=Plantar();
+    Equipar(f);
+    var p=new Terreno(-45.25f,6.5f,3);
+    Aplicar(f.Expandir(p));
+    f=Reabrir(f);
+    Verificar(f.Linha.Local(0)==p,"Pose da estufa");
+    foreach(var erro in new[]{p,p with {X=-40},p with {Giro=-1},p with {X=float.NaN},p with {Z=-40}})
+        Verificar(f.Expandir(erro)!=null && f.Bolsa.Quantidade(Insumo.Tabua)==4 &&
+            f.Bolsa.Quantidade(Insumo.Pedra)==5 && f.Linha.Total==2,"Obra inválida debitou materiais");
+    Aplicar(f.Expandir(new(-25,0,1)));
+    var antigo=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+    var lista=antigo["Linha"]!["Modulos"]!.AsArray();
+    lista[1]!["Local"]=lista[0]!["Local"]!.DeepClone();
+    Verificar(!JsonSerializer.Deserialize<Fazenda>(antigo.ToJsonString())!.Valida,"Módulos sobrepostos no save");
+    foreach(var m in lista) m!.AsObject().Remove("Local");
+    var legado=JsonSerializer.Deserialize<Fazenda>(antigo.ToJsonString())!;
+    Verificar(legado.Valida && legado.Linha.Local(1)==Terreno.Legado(1),"Migração V0.21");
+    Console.WriteLine("V0.22 · posição, rotação, colisão, custo e migração OK");
+}
 static void Equipar(Fazenda f)
 {
     var b=f.Bolsa;
@@ -712,7 +735,7 @@ static void Equipar(Fazenda f)
     var f=new Fazenda();
     Verificar(f.Bolsa.Construir()!=null && f.Bolsa.Serrar(1)!=null,"Bancada sem material");
     Equipar(f);
-    Verificar(f.Expandir(1)!=null && f.Bolsa.Quantidade(Insumo.Tabua)==8,"Kit incompleto");
+    Verificar(f.Expandir(Terreno.Legado(0))!=null && f.Bolsa.Quantidade(Insumo.Tabua)==8,"Kit incompleto");
     f=Reabrir(f);
     Verificar(f.Bolsa.Construida && f.Bolsa.Coletar(0,Insumo.Madeira,f.Tempo)!=null && f.Bolsa.Quantidade(Insumo.Madeira)==4,"Reposição após salvar");
     f.Avancar(30);
@@ -721,8 +744,8 @@ static void Equipar(Fazenda f)
     Verificar(!f.Valida,"Inventário negativo");
     f=Plantar();
     Equipar(f);
-    Verificar(f.Expandir(3)!=null && f.Bolsa.Quantidade(Insumo.Pedra)==8 && f.Bolsa.Quantidade(Insumo.Tabua)==8,"Débito parcial");
-    Aplicar(f.Expandir(1));
+    Verificar(f.Expandir(new Terreno(-25,4,4))!=null && f.Bolsa.Quantidade(Insumo.Pedra)==8 && f.Bolsa.Quantidade(Insumo.Tabua)==8,"Débito parcial");
+    Aplicar(f.Expandir(Terreno.Legado(0)));
     var antigo=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
     antigo.Remove("Bolsa");
     var restaurada=JsonSerializer.Deserialize<Fazenda>(antigo.ToJsonString())!;
@@ -731,9 +754,11 @@ static void Equipar(Fazenda f)
 }
 {
     var f = Plantar();
-    Verificar(f.Expandir(3)!=null && f.Linha.Total==1 && f.Creditos==45,"Compra sem saldo");
+    Verificar(f.Expandir(Terreno.Legado(0))!=null && f.Linha.Total==1 && f.Creditos==45,"Compra sem saldo");
     Equipar(f);
-    Aplicar(f.Expandir(2));
+    for(int n=0;n<2;n++) Aplicar(f.Expandir(Terreno.Legado(n)));
+    f.Tubos.Importar(f.Linha);
+    f.Esteiras.Importar(f.Linha);
     f.Linha.Modulos[0].AlternarModulo();
     f.Avancar(18);
     Verificar(f.Horta.Colheitas==2 && f.Creditos==47,"Pausa individual");
@@ -741,15 +766,17 @@ static void Equipar(Fazenda f)
     // Estoque de teste para isolar a capacidade da linha.
     f.Bolsa.Itens[Insumo.Pedra]=197*3;
     f.Bolsa.Itens[Insumo.Tabua]=197*4;
-    Aplicar(f.Expandir(197));
+    for(int n=2;n<199;n++) Aplicar(f.Expandir(Terreno.Legado(n)));
+    f.Tubos.Importar(f.Linha);
+    f.Esteiras.Importar(f.Linha);
     f.Avancar(54);
-    Verificar(f.Linha.Total==200 && f.Expandir(1)!=null && f.Creditos==45+f.Horta.Colheitas,"Expansão até 200");
+    Verificar(f.Linha.Total==200 && f.Expandir(Terreno.Legado(0))!=null && f.Creditos==45+f.Horta.Colheitas,"Expansão até 200");
     f.Horta.AlternarDestino();
     f.Avancar(4);
     f=Reabrir(f);
     Verificar(f.Linha.EmTransito.Count>0 && f.Celeiro.Estoque==0,"Entrega antecipada");
     f.Avancar(50);
-    Verificar(f.Celeiro.Estoque==12 && f.Horta.Enviados==12 && f.Linha.Pendentes>=198,"Bloqueio sem perda");
+    Verificar(f.Celeiro.Estoque==12 && f.Horta.Enviados==12+f.Linha.EmTransito.Count && f.Linha.NaFila>0 && f.Linha.Pendentes>=130,"Bloqueio sem perda");
     f.Central.AlternarVenda();
     var cronometro=System.Diagnostics.Stopwatch.StartNew();
     f.Avancar(600);
@@ -761,11 +788,13 @@ foreach(int fps in new[]{5,15,60,144})
 {
     var f=Plantar();
     Equipar(f);
-    Aplicar(f.Expandir(2));
+    for(int n=0;n<2;n++) Aplicar(f.Expandir(Terreno.Legado(n)));
+    f.Tubos.Importar(f.Linha);
+    f.Esteiras.Importar(f.Linha);
     f.Horta.AlternarDestino();
-    for(int i=0;i<fps*24;i++) f.Avancar(1.0/fps);
+    for(int i=0;i<fps*27;i++) f.Avancar(1.0/fps);
     Verificar(f.Valida && f.Celeiro.Estoque==1 && f.Linha.EmTransito.Count==2 && f.Horta.Enviados==3,"Vazão a "+fps);
-    f.Linha.EmTransito.Add(new(200,24));
+    f.Linha.EmTransito.Add(new(200,27));
     Verificar(!f.Valida,"Origem inválida no save");
 }
 {
@@ -786,3 +815,139 @@ foreach(int fps in new[]{5,15,60,144})
     Verificar(c.Alvo==0 && c.Espera==0 && c.Estoque==2,"Cancelamento sem perda");
 }
 Console.WriteLine("V0.18 · distribuição e viagem OK");
+foreach(int fps in new[]{5,15,60,144})
+{
+    var f=Plantar();
+    Equipar(f);
+    Aplicar(f.Expandir(new(-25,8,1)));
+    var ramal=Tubulacao.Entrada(f.Linha,1);
+    var rede=f.Tubos;
+    var t=new Junta(-4,4);
+    var trecho=Tubulacao.Tracar(t,ramal,true);
+    Verificar(rede.Ligada(f.Linha,0) && !rede.Ligada(f.Linha,1),"Estufa nova já ligada");
+    rede.Editar(trecho);
+    Verificar(rede.Grau(t)==3 && rede.Ligada(f.Linha,1) && rede.Editar(trecho).Count==0,"Junção e duplicatas");
+    for(int i=0;i<8*fps;i++) f.Avancar(1.0/fps);
+    Verificar(f.Horta.Cultivo>0 && f.Linha.Modulos[0].Cultivo>0,"Irrigação simultânea");
+    var corte=rede.Trecho(trecho[0],new(){Tubulacao.Poco,Tubulacao.Principal,ramal});
+    rede.Editar(corte,true);
+    f=Reabrir(f);
+    Verificar(f.Tubos.Ligada(f.Linha,0) && !f.Tubos.Ligada(f.Linha,1),"Corte desviou o tronco");
+    f.Avancar(15);
+    Verificar(f.Horta.Cultivo>0 && f.Linha.Modulos[0].Cultivo==0 && f.Linha.Modulos[0].Transporte==0,"Estufa isolada continuou produzindo");
+    f.Tubos.Editar(corte);
+    f.Tubos.Editar(Tubulacao.Tracar(t,ramal,false));
+    f.Tubos.Editar(corte,true);
+    Verificar(f.Tubos.Ligada(f.Linha,1),"Caminho alternativo interrompido");
+    f.Avancar(8);
+    Verificar(f.Linha.Modulos[0].Cultivo>0,"Religação");
+    f.Tubos.Editar(new(f.Tubos.Canos),true);
+    f=Reabrir(f);
+    Verificar(!f.Tubos.Ligada(f.Linha,0),"Rede vazia foi recriada");
+    var velho=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+    velho.Remove("Tubos");
+    var migrado=JsonSerializer.Deserialize<Fazenda>(velho.ToJsonString())!;
+    Verificar(migrado.Valida && migrado.Tubos.Ligada(migrado.Linha,1) && migrado.Tubos.Ligada(migrado.Linha,0),"Save anterior");
+    migrado.Tubos.Canos.Add(new(new(0,0),new(1,1)));
+    Verificar(!migrado.Valida,"Cano diagonal no save");
+}
+Console.WriteLine("V0.23 · ramais, corte, circuito, retomada e migração OK");
+
+foreach(int fps in new[]{5,15,60,144})
+{
+    var f=Plantar();
+    Equipar(f);
+    Aplicar(f.Expandir(new(-27,7,2)));
+    f.Tubos.Importar(f.Linha);
+    f.Horta.AlternarDestino();
+    f.Avancar(18.5);
+    Verificar(f.Horta.Enviados==1 && f.Linha.Pendentes==1,"Sem rota a colheita deve aguardar");
+    var ponta=f.Esteiras.Porta(f.Linha,1);
+    var t=new Junta(-8,5);
+    var curva=new Junta(-8,10);
+    var corte=f.Esteiras.Editar(RedeCampo.Tracar(t,curva,false));
+    f.Esteiras.Editar(RedeCampo.Tracar(curva,ponta,false));
+    Verificar(f.Esteiras.Grau(t)==3 && f.Esteiras.Proxima(t)==new Junta(-7,5),"Direção do distribuidor");
+    f.Avancar(1);
+    Verificar(f.Linha.EmTransito.Count==2,"Duas origens");
+    f.Esteiras.Editar(corte,true);
+    for(int i=0;i<8*fps;i++) f.Avancar(1.0/fps);
+    f=Reabrir(f);
+    Verificar(f.Celeiro.Estoque==1 && f.Linha.EmTransito.Count==1 && f.Linha.EmTransito[0].Espera==8,"Reserva interrompida");
+    f.Esteiras.Editar(corte);
+    f.Avancar(15);
+    Verificar(f.Celeiro.Estoque>=2 && f.Horta.Enviados==f.Celeiro.Estoque+f.Linha.EmTransito.Count,"Perda no reencaminhamento");
+    var antigo=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+    antigo.Remove("Esteiras");
+    var salvo=JsonSerializer.Deserialize<Fazenda>(antigo.ToJsonString())!;
+    Verificar(salvo.Valida && salvo.Esteiras.Ligada(salvo.Linha,1),"Partida anterior sem rotas");
+    f.Esteiras.Editar(new(f.Esteiras.Canos),true);
+    Verificar(!Reabrir(f).Esteiras.Ligada(f.Linha,0),"Rede removida reapareceu");
+}
+Console.WriteLine("V0.24 · distribuidor, reserva, reconexão e migração OK");
+
+foreach(int fps in new[]{5,15,60,144})
+{
+    // A mesma velocidade por metro em uma rota curta e em outra com desvio.
+    double Viagem(params Junta[] pontos)
+    {
+        var f=Plantar();
+        f.Horta.AlternarDestino();
+        f.Esteiras.Editar(new(f.Esteiras.Canos),true);
+        for(int i=1;i<pontos.Length;i++) f.Esteiras.Editar(RedeCampo.Tracar(pontos[i-1],pontos[i],false));
+        int metros=f.Esteiras.Distancia(f.Esteiras.Porta(f.Linha,0));
+        double inicio=-1;
+        for(int i=0;i<90*fps && f.Celeiro.Estoque==0;i++)
+        {
+            f.Avancar(1.0/fps);
+            if(inicio<0 && f.Linha.EmTransito.Count>0) inicio=f.Linha.EmTransito[0].Inicio;
+        }
+        Verificar(f.Celeiro.Estoque==1,"Rota sem entrega");
+        return metros/(f.Tempo-inicio);
+    }
+    Junta origem=new(-15,5), doca=new(15,-1);
+    double ritmoCurto=Viagem(origem,doca), ritmoLongo=Viagem(origem,new(-15,15),new(15,15),doca);
+    Verificar(Math.Abs(ritmoCurto-4)<.2 && Math.Abs(ritmoLongo-4)<.2,$"Velocidade {ritmoCurto} e {ritmoLongo}");
+
+    // Dois ramais convergentes e celeiro fechado, conferidos em cada quadro.
+    var f=Plantar();
+    Equipar(f);
+    Aplicar(f.Expandir(new(-27,7,2)));
+    f.Tubos.Importar(f.Linha);
+    f.Esteiras.Importar(f.Linha);
+    f.Horta.AlternarDestino();
+    void Conferir()
+    {
+        var pos=f.Linha.EmTransito.Select(c=>c.Posicao).ToList();
+        Verificar(!pos.Contains(null) && pos.Distinct().Count()==pos.Count,"Duas caixas no mesmo metro");
+        Verificar(f.Horta.Enviados==f.Celeiro.Estoque+f.Celeiro.ParaCozinha+f.Celeiro.ParaOficina+pos.Count,"Broto perdido ou duplicado");
+        foreach(var c in f.Linha.EmTransito)
+            if(c.Anterior is {} a && c.Posicao is {} p) Verificar(Math.Abs(p.X-a.X)+Math.Abs(p.Z-a.Z)<=1,"Salto na esteira");
+    }
+    for(int i=0;i<300*fps && f.Linha.NaFila<8;i++) { f.Avancar(1.0/fps); Conferir(); }
+    Verificar(f.Celeiro.Estoque==12 && f.Linha.NaFila>=8,"A fila não se formou");
+    var frente=f.Linha.EmTransito.MinBy(c=>f.Esteiras.Distancia(c.Posicao!.Value))!;
+    Verificar(f.Esteiras.Distancia(frente.Posicao!.Value)==0 && frente.Parada,"A fila deve começar na doca");
+    int fila=f.Linha.NaFila;
+    f=Reabrir(f);
+    Verificar(f.Linha.NaFila==fila,"O aviso de fila sumiu ao reabrir");
+
+    // Uma vaga anda a fila sem perder caixas.
+    Instalar(f,Tipo.Painel,10);
+    Aplicar(f.Ligar(Instalar(f,Tipo.Bomba,11),1));
+    f.Avancar(60);
+    Conferir();
+    Aplicar(f.Ligar(Instalar(f,Tipo.Cozinha,12),1));
+    for(int i=0;i<20*fps;i++) { f.Avancar(1.0/fps); Conferir(); }
+    Verificar(f.Celeiro.ParaCozinha>0,"A fila não voltou a andar");
+
+    // V0.24 gravava apenas o tempo da viagem.
+    var antigo=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+    foreach(var c in antigo["Linha"]!["EmTransito"]!.AsArray()) { c!.AsObject().Remove("Posicao"); c.AsObject().Remove("Parada"); }
+    int cargas=f.Linha.EmTransito.Count;
+    f=JsonSerializer.Deserialize<Fazenda>(antigo.ToJsonString())!;
+    Verificar(f.Valida && f.Linha.EmTransito.Count==cargas,"Migração da V0.24");
+    f.Avancar(60);
+    Verificar(f.Valida && f.Horta.Enviados==f.Celeiro.Estoque+f.Celeiro.ParaCozinha+f.Celeiro.ParaOficina+f.Linha.EmTransito.Count,"Saldo após migração");
+}
+Console.WriteLine("V0.25 · velocidade por metro, junção, fila, retomada e migração OK");

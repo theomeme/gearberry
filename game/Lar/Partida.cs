@@ -10,7 +10,7 @@ public sealed record EstadoDosPets(Rotina.Estado Ciclo, float Tempo, float Jogad
 public sealed record Caminhada(float X, float Z, float Giro, float Inclinacao, bool Interior)
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool Valida => X is >= -95 and <= 22 && Z is >= -29 and <= 18 &&
+    public bool Valida => X is >= Terreno.LimiteOeste and <= 22 && Z is >= -29 and <= 18 &&
         float.IsFinite(Giro) && Inclinacao is >= -1.38f and <= 1.38f;
 }
 

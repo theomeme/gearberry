@@ -14,17 +14,26 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.18 | Entregue | Acompanhar as esteiras e ampliar a ala oeste até 200 estufas. |
 | V0.19 | Entregue | Coletar madeira e pedra a pé, construir uma bancada, fabricar tábuas e ampliar a ala com materiais. |
 | V0.20 | Entregue | Instalar a serraria e a pedreira, controlar a produção e usar os materiais para ampliar a ala oeste. |
+| V0.21 | Entregue | Escolher o alvo com a câmera e conferir a ação de E, o estado e o progresso no HUD. |
+| V0.22 | Entregue | Posicionar estufas com o modelo da principal, girar a entrada, alternar o encaixe e confirmar cada local. |
+| V0.23 | Entregue | Traçar curvas e ramais, ver a água no terreno, cortar e desfazer ligações e identificar estufas isoladas. |
+| V0.24 | Entregue | Ligar estufas ao celeiro com esteiras e distribuidores, recuperar caixas após um corte e conferir o tanque de cada estufa. |
+| V0.25 | Entregue | Ver as caixas andarem em esteiras animadas, a fila se formar com o celeiro cheio e a retomada ao abrir uma vaga. |
 
-## Propostas para os próximos experimentos
+## Próximos experimentos
+
+Com água e coleta editáveis e a fila visível, a próxima hipótese é a mineração modular.
 
 | Versão | Foco | Pergunta para o teste |
 | --- | --- | --- |
-| V0.21 | Mineração, fundição, vidro e componentes | Novas receitas justificam combinar linhas de produção? |
-| V0.22 | Construção livre e esteiras personalizadas | O jogador consegue planejar e alterar rotas no terreno? |
-| V0.23 | Pesquisa e árvore de tecnologias | Que escolhas de desbloqueio mudam a estratégia de expansão? |
-| V0.24 | Necessidades individuais e evolução dos Mochis | O comportamento de cada Mochi orienta a produção? |
-| V0.25 | Projetos reutilizáveis e construção automatizada | O jogador consegue replicar uma linha inteira a partir dos materiais disponíveis? |
+| V0.26 | Mineração e indústria modular | Ferro, fundição, vidro e componentes criam novas escolhas de produção? |
+| V0.27 | Pesquisa e árvore tecnológica | Que escolhas de desbloqueio mudam a estratégia de expansão? |
 
 ## Ideias sem versão definida
 
-Avaliar comércio, terrenos, sementes e decoração como usos de créditos. Rever preços, receitas e vazão do celeiro após observar jogadores. A ordem acima prioriza a economia de materiais antes da construção livre.
+- Necessidades individuais e evolução dos Mochis.
+- Projetos reutilizáveis e construção automatizada.
+- Câmera aérea para planejar grandes expansões.
+- Comércio, terrenos, sementes e decoração como usos de créditos.
+
+Rever preços, receitas e vazão do celeiro após observar jogadores. A [arquitetura atual](arquitetura/system-design.md) mantém automáticas as saídas do celeiro para a grade.

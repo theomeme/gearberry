@@ -49,8 +49,32 @@ O [terminal](../../game/Lar/Terminal.cs) ocupa a frente do moinho. As três luze
 
 ## Clareira da V0.19
 
-[Coleta](../../game/Lar/Coleta.cs) alterna a visibilidade entre marcação e bancada, árvore e toco, rocha e fragmentos. Os obstáculos mantêm o espaço de reposição. No passeio, a estação rural tem prioridade. Entre bancada e fontes vale a mais próxima dentro de 2,26 m no plano XZ. O inventário libera o cursor e bloqueia a caminhada.
+[Coleta](../../game/Lar/Coleta.cs) alterna a visibilidade entre marcação e bancada, árvore e toco, rocha e fragmentos. Os obstáculos mantêm o espaço de reposição. Na V0.19, a estação rural tinha prioridade. A V0.21 mantém o raio de 2,26 m da bancada e das fontes e considera a direção da câmera. O inventário libera o cursor e bloqueia a caminhada.
 
 ## Máquinas da V0.20
 
-[Extracao](../../game/Lar/Extracao.cs) posiciona duas bases fixas ao sul da bancada. O disco gira, o pistão sobe e desce e a barra verde indica a fração de ciclo de cada máquina. A tecla M no passeio enquadra os postos e o estoque. E atua no alvo mais próximo.
+[Extracao](../../game/Lar/Extracao.cs) posiciona duas bases fixas ao sul da bancada. O disco gira, o pistão sobe e desce e a barra verde indica a fração de ciclo de cada máquina. A tecla M no passeio enquadra os postos e o estoque. Na V0.21, E atua no alvo marcado.
+
+## HUD de passeio da V0.21
+
+A mira branca indica o centro da tela. O ponto dourado segue a projeção do ponto de uso. Uma linha liga o ponto ao cartão, que muda de lado quando falta espaço. Objetivo e materiais ficam no alto, atalhos e ritmo na base. A mensagem temporária ocupa uma faixa acima dos atalhos.
+
+O HUD ignora o mouse. A grade, o inventário e a torre ocultam o conjunto. Tab alterna a camada. O foco é recalculado ao caminhar, girar ou acionar E ou Q. [Critérios de seleção e limitações](../adr/012-foco.md).
+
+## Estufa compartilhada da V0.22
+
+A prévia usa a armação e as placas de vidro de Jardim. O modelo final inclui também os canteiros, aspersores, plantas e coletor de HortaSolar. A ligação do tanque principal permanece no poço. SetorCultivo agrupa as partes por malha, material e movimento e reaplica a posição e a rotação de cada módulo. A geometria fixa muda quando o conjunto de módulos muda. As partes móveis acompanham os passos da simulação.
+
+O corredor usa coordenadas locais para girar a colisão junto com o modelo. J percorre o eixo da entrada até encontrar uma barreira ou chegar a 4,5 m do centro. Os ramais elevados conectam as posições confirmadas ao eixo de coleta em X = −20 m. A origem de cada caixa acompanha o módulo. Ver [ADR 013](../adr/013-posicionamento.md).
+
+## V0.23 · Tubulações no terreno
+
+O [mapa](../v0.23-ramais.png) projeta XZ, marca a porta e a entrada de água e mostra a curva antes do clique. O jogador continua no lugar enquanto o painel recebe o mouse. [TubosCampo](../../game/Lar/TubosCampo.cs) substitui o tubo elevado por cilindros junto ao terreno. Agrupa malhas por acabamento e atualiza a geometria ao trocar de rede, editar segmentos ou construir estufas. Os pulsos seguem a distância ao poço em quatro grupos alternados. Sinalizam bombeamento na rede inteira, inclusive nas pontas abertas ligadas ao tronco. Não medem a entrega de cada lote. Ver [ADR 014](../adr/014-tubulacoes.md).
+
+## V0.24 · Esteiras e água visível
+
+[Esteiras](../../game/Lar/Esteiras.cs) agrupa trechos, peças isoladas, distribuidores, bases e suportes em MultiMesh. A edição descarta trajetos em memória. A caixa percorre o caminho da origem à doca em seis segundos ativos, reaparecendo na origem se isolada. [SetorCultivo](../../game/Lar/SetorCultivo.cs) replica o tanque principal a 63% da largura original para caber entre estufas a 5,5 m. O pivô da água permanece na base. Só a altura e o centro da coluna mudam com a reserva. A prévia e a colisão acompanham o lado da porta. Ver [ADR 015](../adr/015-esteiras.md).
+
+## V0.25 · Movimento das esteiras
+
+As faixas ativas formam um MultiMesh com o shader [Correia](../../game/Lar/Correia.gdshader), orientado no sentido da doca. Um único deslocamento, calculado com o tempo da fazenda, move todas as setas e respeita pausa e aceleração. Cada distribuidor ativo tem duas barras giratórias em outro MultiMesh. As caixas interpolam entre a junta anterior e a atual, a no máximo um metro por passo. Caixas paradas ou sem rota mostram uma base coral. A saída do celeiro usa um segundo material, que só anda durante uma entrega. Ver [fila](../v0.25-fila.png) e [ADR 016](../adr/016-fila-fisica.md).

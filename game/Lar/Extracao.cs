@@ -69,9 +69,8 @@ public partial class Passeio
         }
     }
 
-    void AtualizarExtratores(Fazenda fazenda,bool livre,ref float alcance)
+    void AtualizarExtratores(Fazenda fazenda)
     {
-        ExtratorProximo=null;
         foreach(var posto in postos)
         {
             var m=fazenda.Bolsa.Maquina(posto.Tipo);
@@ -82,11 +81,6 @@ public partial class Passeio
             posto.Barra.Position=new(1-t,.16f,-.84f);
             if(posto.Tipo==Extrator.Serraria) posto.Movimento.Rotation=new(0,0,t*Mathf.Tau*7);
             else posto.Movimento.Position=new(0,1.23f+.15f*Mathf.Cos(t*Mathf.Tau*12),0);
-            float d=pos.DistanceTo(posto.Centro);
-            if(!livre || d>=alcance) continue;
-            alcance=d;
-            NaBancada=false;
-            ExtratorProximo=posto.Tipo;
         }
     }
 }

@@ -24,7 +24,7 @@ sequenceDiagram
             D->>F: Avancar(dt vezes ritmo)
             F->>R: Avaliar reserva da bateria
             F->>L: Passo de 0,25 s e chuva
-            L->>B: Descarregar caixas com 6 s de viagem
+            L->>B: Descarregar na doca se houver vaga
             L->>H: Avançar cada módulo em rodízio
             opt Colheita pronta
                 H->>F: Vender ou guardar broto
@@ -65,32 +65,43 @@ Para conferir a cadeia completa, use os testes de campanha e travessia do [proto
 ```mermaid
 flowchart LR
     P[Painel solar] --> B[Bomba do poço]
-    B -->|4 s de bombeamento| T[Tubo]
+    M[Mapa de tubulações] --> G[Rede editável]
+    B --> G
+    G --> Q{Entrada alcançável?}
+    Q -->|Sim| T[4 s de bombeamento]
+    Q -->|Não| S[Usar apenas reserva local]
     T -->|4 s de viagem| A[Reserva até 3 águas]
     A -->|1 água| E[Estufa de vidro]
     E -->|2 s de rega e 6 s de crescimento| C[Coletor]
     C -->|2 s| D{Destino}
     D -->|Venda| V[1 crédito]
-    D -->|Reserva| X[Esteira de coleta]
-    X -->|6 s| L[Celeiro até 12 brotos]
-    L -->|cheio e venda de excedentes ligada| V
+    D -->|Celeiro| Rota{Há caminho e saída livre?}
+    Rota -->|Sem caminho| Espera[Aguardar no coletor]
+    Rota -->|Celeiro e esteira somam 12| Excedente{Vender excedente?}
+    Excedente -->|Sim| V
+    Excedente -->|Não| X
+    Rota -->|Sim| X[Embarcar na esteira]
+    X -->|4 m/s, fila se não houver vaga| L[Celeiro até 12 brotos]
+    X -->|Corte sem alternativa| Retida[Manter a caixa]
+    Retida -->|Reconexão| Fluxo[Retomar viagem]
+    Fluxo -->|Metros restantes| L
     L -->|1 broto a cada 4 s| J{Vez e vaga}
     R[Preferência e regras da torre] --> J
     J --> K[Cozinha]
     J --> O[Oficina]
 ```
 
-A bomba para com chuva, pausa local ou tanque cheio. A estufa consome uma unidade ao iniciar um lote. Sem coletor, o cultivo maduro aguarda instalação. Com o celeiro cheio, o lote permanece no coletor até a liberação ou a mudança para venda.
+A chuva e o desligamento da bomba afetam toda a rede. Pausa local e tanque cheio suspendem a admissão daquela estufa. O [ADR 014](../adr/014-tubulacoes.md) descreve como os ramais compartilham o poço. A estufa consome uma unidade ao iniciar um lote. Sem coletor, o cultivo maduro aguarda instalação. Com o celeiro cheio, as caixas formam fila na esteira. O lote só permanece no coletor quando a saída está ocupada ou a rede atingiu 64 caixas.
 
 Por padrão, o [celeiro](../adr/007-celeiro.md) alterna cozinha e oficina. Se o tipo preferido estiver indisponível, o outro recebe. Dentro de cada tipo, vence a máquina ativa com menos brotos, abaixo do limite de seis. Em empate vale a ordem de instalação. Sem vaga, a carga aguarda no estoque. A viagem dura quatro segundos e pode ser cancelada se o destino deixar de aceitar brotos. A transferência debita uma unidade e incrementa a entrada no mesmo passo, depois dos tubos e antes de conferir o pedido. A nova entrada só afeta a demanda de energia do passo seguinte. A entrega de brotos não conta como ração, brinquedo ou água no abrigo.
 
 ## Ordem das regras a partir da V0.17
 
-A [torre](../adr/008-central-da-torre.md) avalia a reserva antes da demanda. A estufa tenta reservar uma vaga antes do despacho. Se não couber, a regra de venda pode aceitar o lote sem tocar no estoque. A grade usa os tubos antes do celeiro. A torre descarta horários de entrega com idade de 60 s ou mais e resolve a preferência conforme a meta. A pausa manual do celeiro bloqueia o despacho. Oficinas suspensas não recebem, produzem ou despacham. A mesma seleção de destino orienta a esteira e o painel.
+A [torre](../adr/008-central-da-torre.md) avalia a reserva antes da demanda. Com a venda de excedentes ligada, a estufa só embarca se a soma de estoque e caixas na esteira for menor que 12, e vende o restante. Sem essa regra, o embarque depende apenas da esteira. A grade usa os tubos antes do celeiro. A torre descarta horários de entrega com idade de 60 s ou mais e resolve a preferência conforme a meta. A pausa manual do celeiro bloqueia o despacho. Oficinas suspensas não recebem, produzem ou despacham. A mesma seleção de destino orienta a esteira e o painel.
 
 ## Coleta e distribuição da V0.18
 
-Cada embarque reserva uma vaga. Soma de estoque e cargas de entrada limitada a 12. Em partidas novas, brotos enviados = cargas de entrada + estoque + entregas à cozinha + entregas à oficina. A caixa de saída continua no saldo até chegar. As prateleiras descontam a caixa visível em viagem.
+Até a V0.24 cada embarque reservava uma vaga. Desde a V0.25 a vaga é ocupada na doca e a esteira guarda até 64 caixas. Em partidas novas, brotos enviados = cargas de entrada + estoque + entregas à cozinha + entregas à oficina. A caixa de saída continua no saldo até chegar. As prateleiras descontam a caixa visível em viagem.
 
 - Preferencial atende o tipo escolhido enquanto houver vaga e usa o outro em caso de bloqueio. Alternar reveza os dois.
 - Proporcional prefere o outro tipo a cada quinta entrega. A razão 80/20 vale com uma preferência fixa e os dois tipos livres.
@@ -135,3 +146,65 @@ flowchart LR
 ```
 
 Cada instalação exige bancada. Uma pausa local mantém a fração de ciclo já cumprida. Os lotes entram no inventário sem passar pelo celeiro. A serragem manual continua disponível.
+
+## V0.21 · Da mira ao comando
+
+```mermaid
+flowchart TD
+    C[Câmera e posição] --> P[Passeio.Mirar]
+    F[Estado da fazenda] --> P
+    P --> V{Alvo no alcance e no enquadramento?}
+    V -->|Não| N[Ocultar cartão e orientar ao apertar E]
+    V -->|Sim| A[Selecionar por direção e distância]
+    A --> H[Mostrar alvo e ação no HUD]
+    A -->|E ou Q| D[DemoSolar.Interagir]
+    D -->|Abrir interface| U[Inventário, torre ou logística]
+    D -->|Aplicar regra| F
+    F --> H
+```
+
+O [ADR 012](../adr/012-foco.md) trata do passeio na fazenda. A porta continua automática e o modo de construção mantém seus comandos.
+
+## V0.22 · Posicionamento
+
+```mermaid
+flowchart TD
+    A[Passeio, bancada ou logística] --> B[Prévia]
+    B --> C[Câmera, distância, giro e encaixe]
+    C --> D{Kit, materiais e terreno válidos?}
+    D -->|Não| E[Vermelho e motivo]
+    E --> B
+    D -->|Sim| F[Verde e entrada indicada]
+    F -->|Clique ou E| G[Revalidar posição e custo]
+    G -->|Bloqueio| E
+    G -->|Sucesso| H[Consumir materiais e registrar módulo]
+    H --> I[Modelo, colisão, foco e esteiras]
+    H -->|Em série com saldo| B
+    B -->|Esc ou botão direito| J[Cancelar sem cobrar]
+```
+
+A origem de transporte continua sendo o número do módulo. A posição física vem do campo Local. O [ADR 013](../adr/013-posicionamento.md) descreve a leitura dos módulos antigos.
+
+## V0.24 · Coleta manual
+
+O [ADR 015](../adr/015-esteiras.md) aplica o alcance da doca antes da reserva. A venda direta ignora a rede. Cada distribuidor aponta para um vizinho um metro mais próximo da doca. Uma edição invalida os caminhos visuais. A caixa mantém sua fração de viagem e segue o novo trajeto disponível. Uma origem isolada congela apenas as suas cargas. O estoque de água exibido ao lado de cada estufa vem de Irrigacao.Agua, já descontada a água consumida pelo cultivo atual.
+
+## V0.25 · Fila até a doca
+
+```mermaid
+flowchart TD
+    A[Colheita pronta] --> B{Rota, saída livre e menos de 64 caixas?}
+    B -->|Não| C[Aguardar na estufa]
+    B -->|Sim| D[Ocupar a junta da saída]
+    D --> E{Chegou à doca?}
+    E -->|Não| F{Próximo metro livre?}
+    F -->|Sim| G[Avançar 1 m em 0,25 s]
+    F -->|Não| H[Marcar como parada]
+    G --> E
+    H --> E
+    E -->|Sim| I{Vaga no celeiro?}
+    I -->|Sim| J[Depositar]
+    I -->|Não| H
+```
+
+A fila é processada da doca para as estufas. Quando uma vaga abre, todas as caixas encostadas avançam no mesmo passo. O [ADR 016](../adr/016-fila-fisica.md) substitui a reserva descrita na V0.24.

@@ -8,14 +8,22 @@ namespace Gearberry;
 public sealed class Esteiras
 {
     const float Altura = 2.24f;
-    static readonly Vector3 Entrada = new(-15,Altura,4.84f), Curva = new(15.4f,Altura,4.84f),
-        Porta = new(15.4f,Altura,-1.12f), Saida = new(11.42f,Altura,-1.12f),
+    static readonly Vector3 Porta = new(15,Altura,-1), Saida = new(11.42f,Altura,-1),
         Divisor = new(11.42f,Altura,-11.1f);
-    readonly Node3D estrutura, entrada, saida, despacho, coletora;
-    readonly MultiMesh alimentadores;
-    const float Eixo = -20, Desvio = 1.25f;
+    readonly Node3D estrutura, entrada, saida, despacho;
+    readonly MultiMesh trechos, distribuidores, bases, isolados, suportes;
+    RedeEsteiras? anterior;
+    int revisao;
+    readonly MultiMesh correias, rotores;
+    readonly List<Vector3> centros=new();
+    readonly ShaderMaterial movimento=new() { Shader=GD.Load<Shader>("res://Lar/Correia.gdshader") };
+    readonly ShaderMaterial movimentoSaida=new() { Shader=GD.Load<Shader>("res://Lar/Correia.gdshader") };
+    readonly Node3D rotorSaida;
+    readonly MeshInstance3D[] avisos=new MeshInstance3D[Logistica.LimiteCargas];
+    static readonly Vector3 Topo=new(0,.12f,0);
+    static readonly BoxMesh Faixa=new() { Size=new(1,.12f,.71f) };
     readonly Label3D placa, coleta;
-    readonly Node3D[] volumes = new Node3D[Celeiro.Capacidade];
+    readonly Node3D[] volumes = new Node3D[Logistica.LimiteCargas];
     readonly Oficina f = new(simples:true);
     readonly Dictionary<string,PackedScene> modelos = new();
     readonly Dictionary<int,(int celula, Tipo tipo)> destinos = new();
@@ -36,6 +44,10 @@ public sealed class Esteiras
     void Trecho(Node3D pai,Vector3 a,Vector3 b)
     {
         int n = CeilToInt(a.DistanceTo(b)/2.15f);
+        if(n==0) return;
+        var faixa=new MeshInstance3D { Mesh=Faixa,MaterialOverride=movimentoSaida,Position=(a+b)/2+Topo,
+            Scale=new(a.DistanceTo(b),1,1),Rotation=new(0,Atan2(a.Z-b.Z,b.X-a.X),0) };
+        pai.AddChild(faixa);
         for (int i=0;i<n;i++)
             Modelo(pai,"conveyor-long-sides",a.Lerp(b,(i+.5f)/n),
                 new(a.DistanceTo(b)/(2*n),.55f,.68f),Abs(b.Z-a.Z)>.1f ? Pi/2 : 0);
@@ -44,10 +56,10 @@ public sealed class Esteiras
     Node3D Caixa(Node3D pai)
     {
         var caixa = Grupo(pai,"Broto");
-        Modelo(caixa,"box-small",default,Vector3.One*.86f);
-        f.Elipsoide(caixa,new(0,.5f,0),new(.38f,.32f,.38f),"ff9825");
+        Modelo(caixa,"box-small",default,new(.98f,.65f,.98f));
+        f.Elipsoide(caixa,new(0,.47f,0),new(.55f,.51f,.55f),"ff9128");
         foreach (int s in new[]{-1,1})
-            f.Elipsoide(caixa,new(s*.11f,.68f,0),new(.27f,.12f,.12f),"8bce39").RotateZ(.49f*s);
+            f.Elipsoide(caixa,new(s*.13f,.76f,0),new(.38f,.16f,.22f),"80cb32").RotateZ(.49f*s);
         return caixa;
     }
 
@@ -56,47 +68,119 @@ public sealed class Esteiras
         estrutura=Grupo(pai,"Logistica");
         entrada=Grupo(estrutura,"Coleta");
         saida=Grupo(estrutura,"Distribuidor");
-        coletora=Grupo(entrada,"Fileiras");
-        Trecho(coletora,new(Eixo,Altura,Entrada.Z),Entrada);
-        Trecho(coletora,new(Eixo,Altura,10.25f),new(Eixo,Altura,-23.95f));
-        // As fileiras usam a mesma malha importada, sem uma cena Godot por módulo.
-        var trecho=Modelo(coletora,"conveyor-long-sides",default,Vector3.One);
-        var modelo=trecho as MeshInstance3D ?? (MeshInstance3D)trecho.FindChild("*",true,false);
-        alimentadores=new MultiMesh { TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,
-            Mesh=modelo.Mesh, InstanceCount=Logistica.Maximo-1, VisibleInstanceCount=0 };
-        trecho.QueueFree();
-        coletora.AddChild(new MultiMeshInstance3D { Multimesh=alimentadores });
-        for (int i=0;i<Logistica.Maximo-1;i++)
+        MultiMesh Lote(string nome,Mesh malha,string? cor=null)
         {
-            var p=SetorCultivo.Centro(i);
-            float largura=i<10 ? Eixo-p.X : 3.6f;
-            alimentadores.SetInstanceTransform(i,new(Basis.FromScale(new(largura/2,.55f,.6f)),
-                new(p.X+largura/2,Altura,p.Z+Desvio)));
+            var lote=new MultiMesh { TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,Mesh=malha };
+            var grupo=new MultiMeshInstance3D { Name=nome, Multimesh=lote };
+            if(cor!=null) grupo.MaterialOverride=f.Material(cor);
+            entrada.AddChild(grupo);
+            return lote;
         }
-        Trecho(entrada,Entrada+Vector3.Forward*1.65f,Entrada);
-        Trecho(entrada,Entrada,Curva);
-        Trecho(entrada,Curva,Porta);
+        Mesh Malha(string nome)
+        {
+            var cena=Modelo(entrada,nome,default,Vector3.One);
+            var modelo=cena as MeshInstance3D ?? (MeshInstance3D)cena.FindChildren("*","MeshInstance3D",true,false)[0];
+            cena.QueueFree();
+            return modelo.Mesh;
+        }
+        var reta=Malha("conveyor-long-sides");
+        correias=Lote("Correias",Faixa);
+        entrada.GetNode<MultiMeshInstance3D>("Correias").MaterialOverride=movimento;
+        rotores=Lote("Rotores",new BoxMesh { Size=new(.94f,.09f,.17f) },"ffb732");
+        trechos=Lote("Trechos",reta);
+        isolados=Lote("SemRota",reta,"bb6346");
+        distribuidores=Lote("Distribuidores",Malha("conveyor-stripe-junction-t"));
+        suportes=Lote("Suportes",new BoxMesh(),"276558");
+        bases=Lote("Bases",new BoxMesh(),"ec9f32");
         Trecho(saida,Porta,Saida);
         Trecho(saida,Saida,Divisor);
         Modelo(saida,"conveyor-stripe-junction-t",Divisor,new(1,.55f,1));
         Modelo(saida,"machine-window",Divisor+Vector3.Down*1.56f,new(1.05f,1.21f,.9f));
         f.Caixa(saida,Divisor+Vector3.Down*1.9f,new(1.28f,.68f,1.32f),"226458");
+        rotorSaida=Grupo(saida,"Rotor",Divisor+Vector3.Up*.19f);
+        for(int i=0;i<2;i++)
+            f.Caixa(rotorSaida,default,new(.94f,.09f,.17f),"ffb732").RotateY(i*Pi/2);
         placa=HortaSolar.Placa(saida,Divisor+Vector3.Up*1.1f);
-        coleta=HortaSolar.Placa(entrada,new(-11.5f,3.34f,4.84f));
-        foreach(float x in new[]{-13.7f,-9f,-5.25f,-1.65f,1.65f,5.25f,9f,15.4f})
+        // Ao lado da faixa. Quem olha da doca não perde o aviso atrás da esteira.
+        coleta=HortaSolar.Placa(entrada,Porta+new Vector3(-2.15f,.7f,0));
+        for(int i=0;i<volumes.Length;i++)
         {
-            f.Caixa(entrada,new(x,Altura/2,4.84f),new(.11f,Altura,.11f),"276558");
-            f.Caixa(entrada,new(x,Altura-.09f,4.84f),new(.22f,.18f,.7f),"e59938");
+            volumes[i]=Caixa(entrada);
+            avisos[i]=f.Caixa(volumes[i],new(0,.025f,0),new(.73f,.085f,.77f),"lff582a");
         }
-        for (int i=0;i<volumes.Length;i++) volumes[i]=Caixa(entrada);
         despacho=Caixa(saida);
     }
 
-    static Vector3 Ponto(Vector3 a,Vector3 b,Vector3 c,float t)
+    static Vector3 Local(Junta p) => new(p.X,Altura,p.Z);
+
+    void MontarColeta(RedeEsteiras rede)
     {
-        float ab=a.DistanceTo(b), bc=b.DistanceTo(c);
-        float d=Clamp(t,0,1)*(ab+bc);
-        return d<=ab ? a.Lerp(b,d/ab) : b.Lerp(c,(d-ab)/bc);
+        anterior=rede;
+        revisao=rede.Revisao;
+        centros.Clear();
+        List<Transform3D> faixas=[];
+        List<Transform3D> ativos=[], secos=[], juncoes=[], apoios=[], colunas=[];
+        HashSet<Junta> pontos=[];
+        foreach(var c in rede.Canos)
+        {
+            pontos.Add(c.A);
+            pontos.Add(c.B);
+            var centro=(Local(c.A)+Local(c.B))/2;
+            var giro=new Basis(Vector3.Up,c.A.X==c.B.X ? Pi/2 : 0);
+            var lote=rede.Distancia(c.A)<0 ? secos : ativos;
+            if(lote==ativos)
+            {
+                var d=rede.Distancia(c.A)>rede.Distancia(c.B) ? c.B-c.A : c.A-c.B;
+                faixas.Add(new(new Basis(Vector3.Up,Atan2(-d.Z,d.X)),centro+Topo));
+            }
+            lote.Add(new(giro*Basis.FromScale(new(.5f,.55f,.68f)),centro));
+        }
+        foreach(var p in pontos)
+        {
+            int grau=rede.Grau(p);
+            var eixo=new Junta(1,0);
+            bool reta=grau==2 && (rede.Canos.Contains(new(p,p+eixo))==rede.Canos.Contains(new(p-eixo,p)));
+            var centro=Local(p);
+            if(!reta || (p.X+p.Z)%6==0)
+            {
+                float altura=Altura-Campo.Altura(p.X,p.Z);
+                if(altura>.1f) colunas.Add(new(Basis.FromScale(new(.12f,altura,.12f)),centro-Vector3.Up*altura/2));
+            }
+            if(reta) continue;
+            apoios.Add(new(Basis.FromScale(new(.83f,.17f,.83f)),centro));
+            if(grau<3) continue;
+            var d=rede.Proxima(p)-p;
+            if(rede.Distancia(p)>=0) centros.Add(centro+Vector3.Up*.19f);
+            float angulo=d.X==0 ? Pi/2 : 0;
+            juncoes.Add(new(new Basis(Vector3.Up,angulo)*Basis.FromScale(new(.9f,.55f,.9f)),centro+Vector3.Up*.04f));
+            apoios.Add(new(Basis.FromScale(new(.92f,.18f,.92f)),centro-Vector3.Up*.12f));
+        }
+        static void Aplicar(MultiMesh m,List<Transform3D> lista)
+        {
+            m.InstanceCount=lista.Count;
+            for(int i=0;i<lista.Count;i++) m.SetInstanceTransform(i,lista[i]);
+        }
+        Aplicar(correias,faixas);
+        rotores.InstanceCount=centros.Count*2;
+        Aplicar(trechos,ativos);
+        Aplicar(isolados,secos);
+        Aplicar(distribuidores,juncoes);
+        Aplicar(bases,apoios);
+        Aplicar(suportes,colunas);
+    }
+
+    void Animar(Fazenda fazenda)
+    {
+        double t=fazenda.Tempo+fazenda.Fracao;
+        float fase=(float)(t*Logistica.MetrosPorSegundo%1);
+        movimento.SetShaderParameter("deslocamento",fase);
+        for(int j=0;j<centros.Count;j++)
+            for(int i=0;i<2;i++)
+                rotores.SetInstanceTransform(2*j+i,new(new Basis(Vector3.Up,(float)(t%2)*Pi+i*Pi/2),centros[j]));
+        var b=fazenda.Celeiro;
+        float saida=(float)(b.Espera+(b.Automatico && b.Alvo!=0 ? fazenda.Fracao : 0));
+        movimentoSaida.SetShaderParameter("deslocamento",saida);
+        rotorSaida.Rotation=new(0,saida*Pi,0);
     }
 
     static Vector3 Ramal(Maquina m)
@@ -145,29 +229,23 @@ public sealed class Esteiras
         var fila=fazenda.Linha.EmTransito;
         estrutura.Visible=!grade && h.Etapa==MontagemRural.Completa;
         if (!estrutura.Visible) return;
-        entrada.Visible=h.EnviarRede || fila.Count>0;
-
-
-        coletora.Visible=fazenda.Linha.Modulos.Count>0;
-        alimentadores.VisibleInstanceCount=fazenda.Linha.Modulos.Count;
+        var rede=fazenda.Esteiras;
+        entrada.Visible=rede.Canos.Count>0 || fila.Count>0;
+        if(anterior!=rede || revisao!=rede.Revisao) MontarColeta(rede);
         AtualizarRamos(fazenda);
-        coleta.Text=$"→  CELEIRO   ·   {fila.Count} em trânsito";
+        Animar(fazenda);
+        int paradas=fazenda.Linha.NaFila;
+        coleta.Text=paradas>0 ? $"FILA   ·   {paradas} aguardando" : $"→  CELEIRO   ·   {fila.Count} na esteira";
+        coleta.Modulate=new Color(paradas>0 ? "ff9975" : "fff3c6");
         for (int i=0;i<volumes.Length;i++)
         {
             volumes[i].Visible=i<fila.Count;
             if (i>=fila.Count) continue;
             var carga=fila[i];
-            float t=(float)((fazenda.Tempo+fazenda.Fracao-carga.Inicio)/Logistica.Viagem);
-            Vector3 pos;
-            if (carga.Origem>0 && t<.4f)
-            {
-                var inicio=SetorCultivo.Centro(carga.Origem-1)+new Vector3(0,Altura,Desvio);
-                var meio=new Vector3(Eixo,Altura,Entrada.Z);
-                pos=t<.32f ? Ponto(inicio,inicio with { X=Eixo },meio,t/.32f) : meio.Lerp(Entrada,(t-.32f)/.08f);
-            }
-            else if (t<.4f) pos=Entrada+Vector3.Forward*1.65f*(1-t/.4f);
-            else pos=Ponto(Entrada,Curva,Porta,(t-.4f)/.6f);
-            volumes[i].Position=pos+Vector3.Up*.16f;
+            var atual=carga.Posicao ?? rede.Porta(fazenda.Linha,carga.Origem);
+            var pos=Local(carga.Anterior ?? atual).Lerp(Local(atual),(float)fazenda.Fracao*Logistica.MetrosPorSegundo);
+            volumes[i].Position=pos+Vector3.Up*.21f;
+            avisos[i].Visible=carga.Parada || rede.Distancia(atual)<0;
         }
         var alvo=fazenda.PorId(b.Alvo);
         despacho.Visible=alvo!=null;
@@ -179,7 +257,11 @@ public sealed class Esteiras
         float u=(float)((b.Espera+(b.Automatico ? fazenda.Fracao : 0))/Celeiro.Intervalo);
         var fim=QuintalSolar.Pos(alvo.Celula) with { Y=Altura };
         var curva=Ramal(alvo);
-        despacho.Position=(u<.4f ? Ponto(Porta,Saida,Divisor,u/.4f) :
-            Ponto(Divisor with { X=curva.X },curva,fim,(u-.4f)/.6f))+Vector3.Up*.16f;
+        // A saída mantém a cadência da torre, com velocidade uniforme ao longo das curvas.
+        float entradaX=Porta.DistanceTo(Saida), tronco=Saida.DistanceTo(curva), final=curva.DistanceTo(fim);
+        float d=u*(entradaX+tronco+final);
+        var local=d<entradaX ? Porta.MoveToward(Saida,d) : d<entradaX+tronco ?
+            Saida.MoveToward(curva,d-entradaX) : curva.MoveToward(fim,d-entradaX-tronco);
+        despacho.Position=local+Vector3.Up*.21f;
     }
 }

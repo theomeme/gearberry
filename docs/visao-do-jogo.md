@@ -353,3 +353,23 @@ O jogador coleta madeira e pedra em primeira pessoa, monta a bancada e transform
 ## V0.20 · Produzir para expandir
 
 Depois de construir a bancada, a primeira coleta permite escolher entre uma estufa imediata e duas máquinas permanentes. Em conjunto elas repõem o custo de uma estufa a cada 12 segundos de simulação. O jogador decide quando gastar o estoque. O ritmo é provisório. Ver [ADR 011](adr/011-extracao.md).
+
+## V0.21 · Interagir antes de expandir
+
+O jogador vê qual objeto receberá E e qual ação está disponível. Ao mudar o olhar, pode escolher entre vizinhos sem sair do lugar. O [ADR 012](adr/012-foco.md) registra os critérios. A próxima prioridade é escolher o terreno da estufa, depois os caminhos da água e das cargas. O [roadmap](roadmap.md) mantém a indústria e as ideias de evolução dos Mochis.
+
+## V0.22 · Planejamento do terreno
+
+A estufa principal serve de modelo para as adicionais. Antes de gastar materiais, o jogador vê onde ficará a porta e decide como deixar espaço para circulação. Cada clique confirma uma obra, inclusive em série. Posição e orientação permanecem na partida. A irrigação manual é a próxima hipótese do [roadmap](roadmap.md). Ver [ADR 013](adr/013-posicionamento.md).
+
+## V0.23 · Um poço para várias estufas
+
+A água só entra em uma estufa se houver um caminho contínuo até o poço. O jogador pode compartilhar o tronco, cortar ramais e criar circuitos com rotas alternativas. Uma estufa isolada consome a água que já recebeu. A hipótese é que o [mapa](v0.23-ramais.png) e os pulsos no terreno ajudem a diagnosticar interrupções. Falta observar esse diagnóstico sem dicas. Ver [ADR 014](adr/014-tubulacoes.md).
+
+## V0.24 · Colheita em rede
+
+O jogador escolhe o trajeto entre cada coletor e o celeiro. Cruzamentos criam distribuidores. Uma rota interrompida conserva a carga e a vaga. O reservatório ao lado de cada estufa mostra as unidades disponíveis para o próximo cultivo. A hipótese é que o jogador consiga diferenciar falta de água de uma coleta interrompida durante o passeio. Ver [ADR 015](adr/015-esteiras.md).
+
+## V0.25 · Ler a produção nas esteiras
+
+As caixas andam a 4 m/s e ocupam um metro cada. Com o celeiro cheio, a fila cresce da doca em direção às estufas. A hipótese é que o jogador perceba o gargalo caminhando pela fazenda e decida entre abrir consumo, pausar estufas ou vender excedentes. Falta observar isso com jogadores. Ver [ADR 016](adr/016-fila-fisica.md).

@@ -1,6 +1,6 @@
 # ADR 010 · Materiais para construir estufas
 
-**Status** — Aceito na V0.19. Substitui o custo em créditos da ala oeste do [ADR 009](009-logistica-modular.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.19. Compra em lote substituída pelo [ADR 013](013-posicionamento.md) na V0.22. Substitui o custo em créditos da ala oeste do [ADR 009](009-logistica-modular.md). [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

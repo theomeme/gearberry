@@ -1,5 +1,15 @@
 # Comparar protótipos
 
+Na [V0.25](V0.25.zip), execute `./Jogar.command --versao V0.25`. Encha o celeiro sem ligar consumidores e observe a [fila](../docs/v0.25-fila.png) crescer. Repita na V0.24, em que a esteira fica vazia. [Guia](../README.md).
+
+Na [V0.24](V0.24.zip), execute `./Jogar.command --versao V0.24`. Monte a irrigação e o coletor, use **V** para [desenhar as esteiras](../docs/v0.24-esteiras.png) e **Q** para escolher o celeiro. Compare o [tanque lateral](../docs/v0.24-tanque.png) com o da principal. [Guia](../README.md).
+
+Na [V0.23](V0.23.zip), execute `./Jogar.command --versao V0.23`. Use **9**, **E** três vezes e **P**. Ligue o poço à entrada 1 e monte o cultivo com **0** e **E** duas vezes. Compare [uma bifurcação](../docs/v0.23-ramais.png) e [o corte](../docs/v0.23-corte.png). [Guia completo](../README.md).
+
+Na [V0.22](V0.22.zip), execute `./Jogar.command --versao V0.22`. Experimente **N**, **J**, **R** e **E**. Compare a [porta](../docs/v0.22-construida.png) com as estufas pequenas da V0.21. Evite salvar na versão anterior, que perde posições e rotações e tem um mapa menor.
+
+Na [V0.21](V0.21.zip), execute `./Jogar.command --versao V0.21`. Compare com a V0.20 olhando para o poço e depois de costas no mesmo ponto. Observe o efeito de E e a [ação exibida no cartão](../docs/v0.21-poco.png).
+
 Na [V0.20](V0.20.zip), execute `./Jogar.command --versao V0.20`. Siga o [percurso de extração](../README.md) e compare o inventário após 12 segundos com a V0.19. Salvar na versão antiga descarta as máquinas e seus ciclos.
 
 Na [V0.19](V0.19.zip), execute `./Jogar.command --versao V0.19`. Siga o [percurso da bancada](../README.md) e compare o saldo depois de ampliar a ala oeste. Salvar na V0.18 descarta o inventário, a bancada e os tempos de reposição.

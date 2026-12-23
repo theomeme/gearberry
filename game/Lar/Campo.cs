@@ -36,7 +36,7 @@ static class Campo
         for (int j = 0; j <= n; j++)
             for (int i = 0; i <= n; i++)
             {
-                float x = (i - n / 2) * .25f - Max(0,80-i)*.86f, z = (j - n / 2) * .25f;
+                float x = (i - n / 2) * .25f - Max(0,80-i)*1.85f, z = (j - n / 2) * .25f;
                 float ondulacao = Sin(x * 1.7f + Cos(z)) * Cos(z * 1.2f);
                 var grama = new Color("85b94b").Lerp(new Color("adc95d"), .5f + .32f * ondulacao);
                 float margem = Min(Trilha(x, z), (Lago(x, z) - 1) * 6);

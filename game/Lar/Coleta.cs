@@ -13,7 +13,6 @@ public partial class Passeio
     Node3D mesa = null!, projeto = null!;
     Label3D madeira = null!, rocha = null!, placaMesa = null!;
     public Fonte? AlvoColeta { get; private set; }
-    public bool NaBancada { get; private set; }
 
     void Registrar(int id, Node3D modelo, Insumo tipo)
     {
@@ -101,28 +100,13 @@ public partial class Passeio
         placaMesa.Text=bolsa.Construida ? "BANCADA" : "CONSTRUIR BANCADA";
         madeira.Text=bolsa.Restante(0,fazenda.Tempo)>0 ? "REBROTANDO" : "MADEIRA";
         rocha.Text=bolsa.Restante(1,fazenda.Tempo)>0 ? "REPOSIÇÃO" : "PEDRA";
-        AlvoColeta=null;
-        NaBancada=false;
-        bool livre=!grade && !Dentro && !NoPoco && !NaEstufa && !NoCeleiro && !NaTorre && !NoDistribuidor && Modulo<0;
-        float alcance=2.26f;
-        if (livre && pos.DistanceTo(LocalBancada)<alcance)
-        {
-            NaBancada=true;
-            alcance=pos.DistanceTo(LocalBancada);
-        }
-        AtualizarExtratores(fazenda,livre,ref alcance);
+        Mirar(fazenda,grade);
+        AtualizarExtratores(fazenda);
         foreach (var ponto in fontes)
         {
             bool esgotado=bolsa.Restante(ponto.Id,fazenda.Tempo)>0;
             ponto.Resto.Visible=esgotado;
             ponto.Modelo.Visible=!esgotado;
-            if (!livre) continue;
-            float d=pos.DistanceTo(ponto.Centro);
-            if (d>=alcance) continue;
-            NaBancada=false;
-            ExtratorProximo=null;
-            AlvoColeta=ponto;
-            alcance=d;
         }
     }
 }

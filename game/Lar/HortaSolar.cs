@@ -11,18 +11,14 @@ public sealed class HortaSolar
     public static readonly Vector3 Estufa = new(-15.9f, 0, 2.65f);
     public static readonly Vector3 Motor = new(5.1f, 0, 3.55f);
     public static readonly Vector3 Tanque = new(-13.32f, 0, 4.1f);
-    static readonly Vector3[] Caminho = [
-        Motor + Vector3.Up * 1.15f, new(5.1f, 2.78f, 3.55f), new(5.1f, 2.78f, 5.9f),
-        new(-13.32f, 2.78f, 5.9f), new(-13.32f, 2.78f, 4.1f), Tanque + Vector3.Up * 1.76f
-    ];
     const string Turquesa = "20746b", Mel = "f7ab35", AguaViva = "l37caff", Marfim = "fff1ba";
     readonly Oficina f = new(simples: true);
-    readonly Node3D baseRural, bomba, painel, tubo, gotas, irrigadores, coletor, carga, rotor, nivel;
+    readonly Node3D baseRural, bomba, painel, tubo, gotas, irrigadores, coletor, rotor, nivel;
     readonly Node3D[] mudas = new Node3D[8];
     readonly Node3D[] pingos = new Node3D[32];
     readonly Node3D[] frutos = new Node3D[8], recolhidos = new Node3D[8];
     readonly Label3D placaPoco, placaEstufa;
-    readonly float comprimento;
+    readonly TubosCampo rede;
 
     readonly Terminal terminal;
     readonly Esteiras esteiras;
@@ -43,7 +39,7 @@ public sealed class HortaSolar
     {
         baseRural = Grupo(exterior, "HortaSolar");
         terminal = new(baseRural);
-        setor = new(baseRural);
+
         esteiras = new(baseRural);
         expedicao = new(baseRural);
         var g = Grupo(baseRural, "Cultivo", Estufa);
@@ -52,39 +48,25 @@ public sealed class HortaSolar
         bomba = Grupo(baseRural, "Bomba", Motor);
         painel = Grupo(baseRural, "PainelSolar", Motor + new Vector3(-.92f, 0, 0));
         f.Caixa(baseRural, Motor + new Vector3(-.52f,.08f,0), new(2.12f,.16f,.92f), Madeira);
-        f.Cilindro(baseRural, Tanque + Vector3.Up*.06f, 1.22f, .12f, Pinho);
         rotor = MontarBomba();
         tubo = Grupo(baseRural, "Adutora");
-        for (int i = 1; i < Caminho.Length; i++)
-        {
-            var a = Caminho[i-1];
-            var b = Caminho[i];
-            comprimento += a.DistanceTo(b);
-            var vidro = f.Haste(tubo, a, b, .21f, "71ced8");
-            vidro.MaterialOverride = new StandardMaterial3D {
-                AlbedoColor = new("52d9f38c"), Transparency = BaseMaterial3D.TransparencyEnum.Alpha
-            };
-            f.Elipsoide(tubo, a, Vector3.One * .31f, Turquesa);
-        }
-        foreach (float x in new[] { 4.5f, 1.5f, -1.5f, -4.5f, -9, -13.32f })
-        {
-            f.Cilindro(tubo, new(x, 1.36f, 5.9f), .115f, 2.72f, Turquesa);
-            f.Cilindro(tubo, new(x, .18f, 5.9f), .26f, .36f, Madeira);
-            f.Cilindro(tubo, new(x, 2.78f, 5.9f), .32f, .15f, Mel).RotateZ(Pi/2);
-        }
-        carga = Grupo(tubo, "Agua");
-        f.Elipsoide(carga, default, Vector3.One * .34f, AguaViva);
+        rede = new(tubo,f);
         var tanque = Grupo(tubo, "Reservatorio", Tanque);
+        f.Cilindro(tanque, Vector3.Up*.06f, 1.22f, .12f, Pinho);
         foreach (float y in new[] { .16f, 1.68f })
             f.Cilindro(tanque, new(0,y,0), 1.05f, .22f, Turquesa);
         for (int i = 0; i < 6; i++)
             f.Cilindro(tanque, new(.45f * Cos(i*Tau/6), .9f, .45f * Sin(i*Tau/6)), .06f, 1.5f, Mel);
+        for(int i=1;i<Capacidade;i++)
+            f.Cilindro(tanque,Vector3.Up*(.26f+i*1.34f/Capacidade),.96f,.035f,Marfim);
         nivel = Grupo(tanque, "Nivel", new(0, .26f, 0));
         f.Cilindro(nivel, new(0,.67f,0), .87f, 1.34f, "269fd6");
         irrigadores = Grupo(g, "Aspersores");
         gotas = Grupo(irrigadores, "Gotas");
         coletor = Grupo(g, "Coletor");
         Canteiros(g);
+        setor = new(baseRural, exterior.GetNode<Node3D>("Estufa"), g, mudas, frutos, coletor, gotas, tanque, nivel);
+
         baseRural.Hide();
     }
 
@@ -111,7 +93,7 @@ public sealed class HortaSolar
 
     void Canteiros(Node3D g)
     {
-        f.Haste(irrigadores, Tanque - Estufa + Vector3.Up * 1.68f, new(1.21f,1.73f,1.45f), .1f, Cobre);
+        f.Haste(irrigadores, Tanque - Estufa + Vector3.Up * 1.68f, new(1.21f,1.73f,1.45f), .1f, Cobre).Name="LigacaoTanque";
         f.Haste(irrigadores, new(-1.21f,1.73f,1.45f), new(1.21f,1.73f,1.45f), .1f, Cobre);
         for (int lado = 0; lado < 2; lado++)
         {
@@ -145,19 +127,6 @@ public sealed class HortaSolar
             f.Cilindro(coletor, new(s*1.51f,1.78f,0), .075f,.72f, Mel);
     }
 
-    Vector3 NoTubo(float t)
-    {
-        float restante = comprimento * t;
-        for (int i = 1; i < Caminho.Length; i++)
-        {
-            var a = Caminho[i-1];
-            float trecho = a.DistanceTo(Caminho[i]);
-            if (restante <= trecho) return a.Lerp(Caminho[i], restante / trecho);
-            restante -= trecho;
-        }
-        return Caminho[^1];
-    }
-
     public void Mostrar(bool ativa) => baseRural.Visible = ativa;
 
     public void Atualizar(Fazenda fazenda, bool grade, int modulo)
@@ -172,11 +141,8 @@ public sealed class HortaSolar
         tubo.Visible = h.Etapa >= MontagemRural.Aspersores;
         irrigadores.Visible = h.Etapa >= MontagemRural.Coletor;
         coletor.Visible = h.Etapa == MontagemRural.Completa;
-        var bombeando = h.BombaLigada && !fazenda.Chuva && h.Agua < Capacidade;
-        float transporte = (float)(h.Transporte + (bombeando ? fazenda.Fracao : 0));
-        rotor.Rotation = new(0,0,-Tau * transporte);
-        carga.Visible = transporte >= Bombeamento;
-        if (carga.Visible) carga.Position = NoTubo((float)((transporte - Bombeamento) / (Percurso - Bombeamento)));
+        var bombeando = tubo.Visible && rede.Atualizar(fazenda);
+        if (bombeando) rotor.Rotation = new(0,0,-Tau * (float)((fazenda.Tempo+fazenda.Fracao)%1));
         nivel.Scale = new(1, Max(.001f, h.Agua / (float)Capacidade), 1);
 
         float t = (float)h.Cultivo;
@@ -202,7 +168,7 @@ public sealed class HortaSolar
             }
         }
         placaPoco.Text = tubo.Visible ? fazenda.Chuva ? "POÇO  ·  Sem sol" : !h.BombaLigada ? "POÇO  ·  Pausa" :
-            h.Agua == Capacidade ? "POÇO  ·  Cheio" : "POÇO  ·  Ligado" : "POÇO  ·  9";
-        placaEstufa.Text = coletor.Visible ? $"ESTUFA  ·  {h.Colheitas} colheitas" : "ESTUFA  ·  0";
+            bombeando ? "POÇO  ·  Ligado" : "POÇO  ·  Em espera" : "POÇO  ·  9";
+        placaEstufa.Text = coletor.Visible ? $"ESTUFA  ·  Água {h.Agua}/3  ·  {h.Colheitas} colheitas" : "ESTUFA  ·  0";
     }
 }

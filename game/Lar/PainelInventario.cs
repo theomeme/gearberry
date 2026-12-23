@@ -38,45 +38,10 @@ public sealed partial class DemoSolar
         AtualizarBolsa();
     }
 
-    void PainelColeta()
-    {
-        var b=Fazenda.Bolsa;
-        progresso.Text=$"Madeira  {b.Quantidade(Insumo.Madeira)}     Pedra  {b.Quantidade(Insumo.Pedra)}\nTábuas  {b.Quantidade(Insumo.Tabua)}";
-        if (exterior.ExtratorProximo is {} tipo)
-        {
-            objetivo.Text=tipo.ToString();
-            recompensa.Text=EstadoExtracao(b,tipo);
-            if (duracaoAviso<=0) dica.Text=$"E   {Comando(b.Maquina(tipo))}     I   Inventário     H   Bancada";
-        }
-        else if (exterior.VistaExtracao)
-        {
-            objetivo.Text="Serraria   /   Pedreira";
-            int n=b.Lotes(Inventario.Estufa);
-            recompensa.Text=n==0 ? "Meta por estufa   •   4 tábuas e 3 pedras" :
-                n==1 ? "Materiais para 1 estufa" : $"Materiais para {n} estufas";
-            if (duracaoAviso<=0) dica.Text="Aproxime-se e use E     I   Ver produção     H   Bancada     G   Expandir";
-        }
-        else if (exterior.AlvoColeta is {} alvo)
-        {
-            int espera=b.Restante(alvo.Id,Fazenda.Tempo);
-            objetivo.Text=alvo.Tipo==Insumo.Madeira ? "Madeira   /   Árvore" : "Pedra   /   Rocha";
-            recompensa.Text=espera>0 ? $"Reposição em {espera} s" : $"Coleta   +{Inventario.Rendimento(alvo.Tipo)}";
-            if (duracaoAviso<=0) dica.Text=espera>0 ? "Recurso em reposição     H   Bancada     I   Inventário" :
-                $"E   {(alvo.Tipo==Insumo.Madeira ? "Cortar árvore" : "Quebrar rocha")}     H   Bancada     I   Inventário";
-        }
-        else
-        {
-            objetivo.Text=b.Construida ? "Bancada de trabalho" : "Construir bancada";
-            recompensa.Text=b.Construida ? "Fabricar tábuas e estufas" : "4 madeiras   +   2 pedras";
-            if (duracaoAviso<=0) dica.Text="E   Abrir bancada     A   Madeira à esquerda     D   Pedra à direita     I   Inventário";
-        }
-    }
-
     void AbrirBolsa(bool abrir)
     {
         camada.Show();
         mochila.Visible=exterior.PainelAberto=abrir;
-        pedido.Visible=rodape.Visible=!abrir;
         Input.MouseMode=abrir ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         estadoBolsa.Text="";
         duracaoAviso=0;
@@ -86,16 +51,16 @@ public sealed partial class DemoSolar
     void Fabricar(int acao)
     {
         if (!exterior.NaBancada) return;
+        if (acao==3) { Planejar(); return; }
         var b=Fazenda.Bolsa;
         int lotes=acao==2 ? b.Lotes(Inventario.Serragem) : 1;
         string? erro=acao switch
         {
             0 => b.Construir(),
-            1 or 2 => b.Serrar(lotes),
-            _ => Fazenda.Expandir(1)
+            _ => b.Serrar(lotes)
         };
         estadoBolsa.Text=erro ?? (acao==0 ? "Bancada construída! Agora você pode serrar madeira." :
-            acao==3 ? "Estufa instalada na ala oeste. Feche e use J para visitar." : $"+{2*lotes} tábuas no inventário");
+            $"+{2*lotes} tábuas no inventário");
         estadoBolsa.AddThemeColorOverride("font_color",new Color(erro==null ? Verde : "ff9987"));
         sons.Clicar();
         AtualizarBolsa();
@@ -108,7 +73,7 @@ public sealed partial class DemoSolar
         Texto(mochila,tituloBolsa,28,14,560,42,28);
         Botao(mochila,new(),"FecharBolsa","I   Fechar",656,19,136,39,()=>AbrirBolsa(false));
         string[] nomes=["MADEIRA","PEDRA","TÁBUAS"];
-        string[] receitas=["Bancada de trabalho","2 tábuas","Estufa da ala oeste"];
+        string[] receitas=["Bancada de trabalho","2 tábuas","Estufa"];
         for(int i=0;i<3;i++)
         {
             var fundo=new Panel { Position=new(28+258*i,78), Size=new(248,93) };
@@ -122,7 +87,7 @@ public sealed partial class DemoSolar
         Botao(mochila,construir,"ConstruirBancada","Construir bancada",479,205,312,44,()=>Fabricar(0));
         Botao(mochila,serrar,"Serrar","Serrar 2",479,278,139,44,()=>Fabricar(1));
         Botao(mochila,serrarTudo,"SerrarTudo","Serrar tudo",629,278,162,44,()=>Fabricar(2));
-        Botao(mochila,ampliar,"ConstruirEstufa","Construir estufa",479,351,312,44,()=>Fabricar(3));
+        Botao(mochila,ampliar,"ConstruirEstufa","Posicionar estufa",479,351,312,44,()=>Fabricar(3));
         foreach (var tipo in new[]{Extrator.Serraria,Extrator.Pedreira})
         {
             int i=(int)tipo, y=413+i*65;
@@ -161,6 +126,6 @@ public sealed partial class DemoSolar
         ajudaBolsa.Text=!local ? "H   Bancada     M   Ver máquinas     E   Coletar na árvore e na rocha" :
             !b.Construida ? "Colete com E na clareira. A árvore fica à esquerda e a rocha à direita." :
             Fazenda.Horta.Etapa!=MontagemRural.Completa ? "Feche com I. Monte primeiro o poço (9 e E três vezes) e a estufa (0 e E duas vezes)." :
-            $"M   Extração     G   Lotes     J   Ala oeste     •     {Fazenda.Linha.Total} / 200 estufas";
+            $"M   Extração     G   Logística     J   Última estufa     •     {Fazenda.Linha.Total} / 200 estufas";
     }
 }

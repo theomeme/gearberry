@@ -30,12 +30,30 @@ public sealed class Ligacao
     [JsonInclude] public double Fluxo { get; internal set; }
 }
 
-public sealed class Fazenda
+public sealed class Fazenda : IJsonOnDeserialized
 {
+    RedeEsteiras? esteiras;
+    public RedeEsteiras Esteiras { get => esteiras ??= new(); init => esteiras=value ?? throw new System.Text.Json.JsonException(); }
+    Tubulacao? tubos;
+    public Tubulacao Tubos { get => tubos ??= new(); init => tubos=value ?? throw new System.Text.Json.JsonException(); }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        // Ausência indica uma partida anterior. Uma rede vazia explícita deve permanecer vazia.
+        if(tubos==null && Horta is { Etapa: >= MontagemRural.Aspersores } &&
+            Linha?.Modulos is { Count: < Logistica.Maximo } && Linha.Modulos.TrueForAll(m=>m!=null))
+            Tubos.Importar(Linha);
+        if(esteiras==null && Horta is { Etapa: MontagemRural.Completa } &&
+            Linha?.Modulos is { Count: < Logistica.Maximo } && Linha.Modulos.TrueForAll(m=>m!=null))
+            Esteiras.Importar(Linha);
+        if(Linha?.Modulos is { Count: < Logistica.Maximo } && Linha.Modulos.TrueForAll(m=>m!=null))
+            Linha.Migrar(this);
+    }
+
     public const int Colunas = 10, Linhas = 7;
     internal const int LimiteEntrada = 6;
     const int LimiteSaida = 3;
-    const double Passo = .25;
+    const double Passo = 1.0 / Logistica.MetrosPorSegundo;
 
     record Modelo(string Nome, string Receita, int Custo, int Etapa, Recurso? Entrada = null,
         int Quantidade = 0, Recurso? Saida = null, int Segundos = 0);
@@ -70,19 +88,26 @@ public sealed class Fazenda
 
     public Inventario Bolsa { get; init; } = new();
     public Logistica Linha { get; init; } = new();
-    public string? Expandir(int quantidade)
+    public string? PodeExpandir(Terreno local)
     {
         if (Horta.Etapa != MontagemRural.Completa) return "Monte o poço e a estufa primeiro.";
-        if (quantidade <= 0 || quantidade > Logistica.Maximo - Linha.Total) return "Sem terrenos suficientes.";
-        if (Bolsa.GastarEstufas(quantidade) is { } erro) return erro;
-        for (int i = 0; i < quantidade; i++)
-        {
-            var modulo = new Irrigacao();
-            for (int j = 0; j < 3; j++) modulo.UsarPoco();
-            modulo.UsarEstufa();
-            modulo.UsarEstufa();
-            Linha.Modulos.Add(modulo);
-        }
+        if (Linha.Total>=Logistica.Maximo) return "Limite de 200 estufas atingido.";
+        if (!local.Valido()) return "Fora dos limites da fazenda.";
+        if (!Linha.Cabe(local)) return "Muito perto de outra estufa.";
+        if (!Bolsa.Construida) return "Construa a bancada com H e E.";
+        if (Bolsa.Lotes(Inventario.Estufa)==0) return "Faltam tábuas ou pedras.";
+        return null;
+    }
+
+    public string? Expandir(Terreno local)
+    {
+        if (PodeExpandir(local) is {} motivo) return motivo;
+        if (Bolsa.GastarEstufas(1) is { } erro) return erro;
+        var modulo = new Irrigacao { Local=local };
+        for (int j = 0; j < 3; j++) modulo.UsarPoco();
+        modulo.UsarEstufa();
+        modulo.UsarEstufa();
+        Linha.Modulos.Add(modulo);
         return null;
     }
 
@@ -294,9 +319,9 @@ public sealed class Fazenda
     {
         if (enviarRede)
         {
-            if (Celeiro.Estoque + Linha.EmTransito.Count < Celeiro.Capacidade)
-                return Linha.Embarcar(Tempo, origem) ? DestinoBroto.Celeiro : DestinoBroto.Aguardar;
-            if (!Central.VenderExcedente) return DestinoBroto.Aguardar;
+            if (!Esteiras.Ligada(Linha,origem)) return DestinoBroto.Aguardar;
+            if (!Central.VenderExcedente || Celeiro.Estoque + Linha.EmTransito.Count < Celeiro.Capacidade)
+                return Linha.Embarcar(this, origem) ? DestinoBroto.Celeiro : DestinoBroto.Aguardar;
             Central.Vendidos++;
         }
         Creditos++;
@@ -356,7 +381,7 @@ public sealed class Fazenda
     }
 
     [JsonIgnore] public bool Valida =>
-        Bolsa != null && Bolsa.Valido(Tempo) && Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Celeiro != null && Linha != null && Linha.Valida(this) &&
+        Esteiras.Valida() && Tubos.Valida() && Bolsa != null && Bolsa.Valido(Tempo) && Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Celeiro != null && Linha != null && Linha.Valida(this) &&
         Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
         Tempo >= 0 && double.IsFinite(Tempo) && Fracao is >= 0 and < Passo &&
         Maquinas is { Count: > 0 and <= Colunas * Linhas } && Ligacoes != null &&

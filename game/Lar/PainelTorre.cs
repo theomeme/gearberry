@@ -17,12 +17,17 @@ public sealed partial class DemoSolar
     {
         camada.Show();
         duracaoAviso = 0;
+        exterior.Mirar(Fazenda,false);
         var h = Fazenda.Horta;
         if (tecla == Key.Q)
         {
-            if (!exterior.NaEstufa && !exterior.NoCeleiro) Avisar("Para mudar o destino, vá à estufa (0) ou ao celeiro (3).");
+            if (!exterior.NaEstufa && exterior.Modulo<0 && !exterior.NoCeleiro) Avisar("Para mudar o destino, vá à estufa (0) ou ao celeiro (3).");
             else if (h.Etapa != MontagemRural.Completa) Avisar("Termine a montagem do poço (9) e da estufa (0) antes de escolher o destino.");
-            else h.AlternarDestino();
+            else
+            {
+                h.AlternarDestino();
+                Avisar(h.EnviarRede ? "Destino geral • Celeiro     V   Conferir esteiras" : "Destino geral • Venda");
+            }
         }
         else if (exterior.ExtratorProximo is {} tipo)
         {
@@ -43,7 +48,7 @@ public sealed partial class DemoSolar
         {
             h.UsarPoco();
             if (h.Etapa == MontagemRural.Aspersores && h.BombaLigada)
-                Avisar("Poço ligado!   •   Agora vá à estufa com 0 e use E para instalar os aspersores.");
+                Avisar("Poço ligado!   •   Use P para traçar os tubos até a estufa.");
         }
         else if (exterior.NaEstufa)
         {
@@ -52,18 +57,9 @@ public sealed partial class DemoSolar
             else h.UsarEstufa();
         }
         else if (exterior.NoCeleiro) Fazenda.Celeiro.Alternar();
-        else Avisar("Aproxime-se para usar E.     9   Poço     0   Estufa     3   Celeiro     T   Torre");
+        else Avisar("Aproxime-se e olhe para o objeto que deseja usar.");
         sons.Clicar();
         AtualizarInterface();
-    }
-
-    void PainelDoMoinho()
-    {
-        var c = Fazenda.Central;
-        objetivo.Text = "Torre do moinho";
-        recompensa.Text = "Central de controle da fazenda";
-        progresso.Text = $"Celeiro    {Fazenda.Celeiro.Estoque}/{Celeiro.Capacidade} brotos\nPrioridade    {c.Efetiva()}";
-        if (duracaoAviso <= 0) dica.Text = "E   Abrir central     •     Ajuste as prioridades e regras da fazenda";
     }
 
     void ExibirTorre(bool abrir)
@@ -73,7 +69,6 @@ public sealed partial class DemoSolar
         monitor.Hide();
         alternarPainel.Text = "Máquinas";
         exterior.PainelAberto = torre.Visible = abrir;
-        pedido.Visible = rodape.Visible = !abrir;
         Input.MouseMode = abrir ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         duracaoAviso = 0;
         AtualizarInterface();
@@ -190,7 +185,7 @@ public sealed partial class DemoSolar
         var h = f.Horta;
         var b = f.Celeiro;
         situacaoTorre.Text = $"{f.Creditos} créditos    •    {(pausada ? "Pausado" : $"{ritmo}×")}    •    {(f.Chuva ? "Chuva" : "Sol")}";
-        string bomba = !h.BombaLigada ? "Parada" : f.Chuva ? "Sem sol" : h.Agua == Irrigacao.Capacidade ? "Cheio" : "Ligada";
+        string bomba = !f.Tubos.Ligada(f.Linha,0) ? "Sem tubo • P" : !h.BombaLigada ? "Parada" : f.Chuva ? "Sem sol" : h.Agua == Irrigacao.Capacidade ? "Cheio" : "Ligada";
         string cultivo = !h.CultivoLigado ? "Parada" : h.Cultivo == 0 ? "Sem água" : h.Cultivo == Irrigacao.Ciclo ? "Lotada" : "Ativa";
         leituras[0].Text = $"{bomba}  ·  {h.Agua}/3 águas\n{cultivo}  ·  {h.Colheitas} lote{(h.Colheitas == 1 ? "" : "s")}";
         leituras[1].Text = $"{b.Estoque}/{Celeiro.Capacidade} brotos\nCozinha {b.ParaCozinha}   Oficina {b.ParaOficina}";
