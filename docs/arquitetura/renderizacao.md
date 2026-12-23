@@ -86,3 +86,7 @@ Os postos usam uma fundação profunda para acompanhar a encosta e giram para o 
 ## V0.27 · Indústria no terreno
 
 [Mina](../../game/Lar/Mina.cs) monta um modelo por máquina e o remove ao desmontar. A prévia usa o mesmo modelo com um material translúcido e nomeia entrada e saída. As [esteiras](../v0.27-linha.png) ficam a 60 cm do chão e se inclinam com o terreno. Faixas, trilhos, colunas e itens usam MultiMesh. A estrutura só é refeita quando o traçado muda, e a posição dos itens é interpolada entre as juntas a cada quadro. Um item parado recebe uma base coral. O [editor](../v0.27-mapa.png) escurece os metros ocupados e mostra sentido, portas e itens. Ver [ADR 018](../adr/018-industria-modular.md).
+
+## V0.28 · Separadores e piso de vidro
+
+O portal do [separador](../v0.28-separador.png) mostra em cima o próprio item escolhido, com o mesmo MultiMesh dos itens em viagem. Na [elevada](../v0.28-cruzamento.png), a correia sobe de 60 cm para 1,40 m no primeiro metro e desce no último. O piso transparente fica a 2,20 m e a escada passa pelos lados da correia. Os apoios ficam entre dois metros inteiros, para não tocar a linha de baixo. A altura da câmera segue a escada, e os corrimãos limitam o passeio ao [vidro](../v0.28-vidro.png). Vidro, estrutura e portais somam três MultiMesh, refeitos apenas quando o traçado muda. Ver [ADR 019](../adr/019-pesquisa.md).

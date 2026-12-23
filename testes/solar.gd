@@ -77,6 +77,9 @@ func ferramenta(nome):
     clique(b.get_global_rect().get_center())
     await esperar()
 
+func comando(nome):
+    return jogo.get_node("Casa/Fazenda").find_child(nome, true, false)
+
 func ligar(origem, destino):
     await terreno(origem)
     tecla(KEY_L)
@@ -114,6 +117,9 @@ func iniciar():
         return
     if "coleta" in args or "extracao" in args:
         await testar_coleta("extracao" in args)
+        return
+    if "pesquisa" in args:
+        await testar_pesquisa()
         return
     if "mina" in args:
         await testar_mina()
@@ -1255,10 +1261,11 @@ func medir_escala():
     quit(1 if falhou else 0)
 
 # Reescreve o estoque da gravação para chegar logo às decisões da mina.
-func abastecer(itens):
+func abastecer(itens,inspiracao=-1):
     var arquivo=pasta.path_join("partida08.json")
     var dados=JSON.parse_string(FileAccess.get_file_as_string(arquivo))
     for nome in itens: dados.Solar.Fazenda.Bolsa.Itens[nome]=itens[nome]
+    if inspiracao>=0: dados.Solar.Fazenda.Pesquisa.Inspiracao=inspiracao
     var texto=JSON.stringify(dados)
     # O Godot lê todo número como real. Os campos inteiros do C# exigem o formato original.
     var padrao=RegEx.create_from_string("(-?\\d+)\\.0(?=[,}\\]])")
@@ -1424,16 +1431,18 @@ func testar_mina():
     andar_ate(Vector2(-7.2,12.4),0,-12)
     await esperar()
     await foto("chegada")
-    # Melhorias disputadas na bancada.
+    # As melhorias da bancada agora levam à pesquisa da torre.
     await salvar()
-    await abastecer({"Componente":3,"Ferro":4,"Vidro":4})
+    await abastecer({"Componente":12},45)
     tecla(KEY_H)
     await esperar()
     tecla(KEY_E)
     await esperar()
     await ferramenta("AbaMina")
-    await ferramenta("MelhorarMotores")
-    conferir(jogo.get_node("Casa/Fazenda").find_child("MelhorarSaida",true,false).disabled,"As melhorias deveriam disputar componentes")
+    await foto("bancada-pesquisa")
+    await ferramenta("IrPesquisa")
+    await ferramenta("DescobrirMotores")
+    conferir(comando("DescobrirSaidaRapida").disabled,"As descobertas deveriam disputar componentes")
     await foto("melhoria")
     tecla(KEY_M)
     await esperar(80)
@@ -1461,6 +1470,175 @@ func testar_mina():
     DirAccess.remove_absolute(pasta.path_join("partida08.json"))
     DirAccess.remove_absolute(pasta)
     quit(1 if falhou else 0)
+
+# Pesquisa na torre, separador e esteira elevada.
+func testar_pesquisa():
+    await clicar("Explorar fazenda")
+    tecla(KEY_U)
+    await esperar()
+    conferir(comando("Pesquisa").visible,"U não abriu a pesquisa")
+    for nome in ["SaidaRapida","PostoTroca","Motores","Separador","BrinquedoMecanico","EsteiraElevada"]:
+        conferir(comando("Descobrir"+nome).disabled,"Descoberta sem custo "+nome)
+    await foto("vazia")
+    tecla(KEY_U)
+    await esperar()
+    conferir(not comando("Pesquisa").visible and comando("Central").visible,"U não voltou às regras")
+    await foto("regras")
+    tecla(KEY_E)
+    # Bancada por coleta, como no percurso normal.
+    tecla(KEY_1)
+    await mover(KEY_A, func(): return root.get_camera_3d().position.x < -1.6)
+    tecla(KEY_E)
+    await mover(KEY_A, func(): return root.get_camera_3d().position.x < -6.85)
+    tecla(KEY_E)
+    tecla(KEY_H)
+    await esperar()
+    tecla(KEY_E)
+    await esperar()
+    await ferramenta("ConstruirBancada")
+    tecla(KEY_I)
+    await salvar()
+    await abastecer({"Tabua":40,"Pedra":60,"Componente":40},90)
+    tecla(KEY_M)
+    tecla(KEY_M)
+    await posicionar(2,-10,16,180)
+    tecla(KEY_E)
+    await posicionar(3,-13,16,180)
+    tecla(KEY_E)
+    await esperar()
+    # As ferramentas aparecem no editor antes da pesquisa, com a orientação de onde liberar.
+    tecla(KEY_L)
+    await esperar()
+    await esteira_mina([Vector2(-11,15),Vector2(-14,15)])
+    await esteira_mina([Vector2(-14,15),Vector2(-14,12)])
+    clique(ponto_mina(-14,12),MOUSE_BUTTON_RIGHT)
+    tecla(KEY_X)
+    await esperar()
+    await foto("editor-bloqueado")
+    tecla(KEY_L)
+    # Duas escolhas possíveis e só uma paga.
+    tecla(KEY_T)
+    await esperar()
+    await foto("torre")
+    tecla(KEY_U)
+    await esperar()
+    await foto("escolha")
+    conferir(not comando("DescobrirSaidaRapida").disabled and not comando("DescobrirMotores").disabled and comando("DescobrirEsteiraElevada").disabled,"Escolhas iniciais")
+    await ferramenta("DescobrirMotores")
+    await ferramenta("DescobrirSeparador")
+    var f=await salvar()
+    conferir(f.Pesquisa.Feitas.size()==2 and f.Pesquisa.Inspiracao==30 and f.Bolsa.Itens.Componente==0,"Débito da pesquisa "+str(f.Pesquisa))
+    await clicar("Retomar")
+    await foto("duas")
+    await salvar()
+    await abastecer({"Componente":60},500)
+    tecla(KEY_U)
+    await esperar()
+    for nome in ["SaidaRapida","PostoTroca","BrinquedoMecanico","EsteiraElevada"]: await ferramenta("Descobrir"+nome)
+    await foto("completa")
+    await ferramenta("DescobrirPostoTroca")
+    f=await salvar()
+    conferir(f.Pesquisa.Feitas.size()==6 and not f.Pesquisa.Trocar and f.Pesquisa.Mecanicos and f.Celeiro.Rapido and f.Bolsa.Motores,"Árvore completa "+str(f.Pesquisa))
+    await clicar("Retomar")
+    # A areia fica no chão e o minério passa por cima, até a mesma bancada.
+    tecla(KEY_L)
+    await esperar()
+    await esteira_mina([Vector2(-14,12),Vector2(-16,12),Vector2(-16,9),Vector2(-9,9),Vector2(-9,11),Vector2(-6,11)])
+    tecla(KEY_X)
+    await esteira_mina([Vector2(-14,12)])
+    await foto("mapa-elevada")
+    clique(ponto_mina(-14,10))
+    await esperar()
+    f=await na_gravacao()
+    conferir(f.Industria.Elevadas.is_empty(),"Elevada curta demais")
+    tecla(KEY_L)
+    await esperar()
+    tecla(KEY_X)
+    await esteira_mina([Vector2(-14,12),Vector2(-14,7),Vector2(-9,7),Vector2(-9,9)])
+    mirar_mapa(-14.5,12)
+    tecla(KEY_C)
+    tecla(KEY_C)
+    await esperar()
+    await foto("mapa")
+    tecla(KEY_L)
+    tecla(KEY_R)
+    await esperar(300)
+    tecla(KEY_R)
+    andar_ate(Vector2(-10.6,7.2),128,-14)
+    await esperar()
+    await foto("cruzamento")
+    andar_ate(Vector2(-17.6,13.6),-55,-14)
+    await esperar()
+    await foto("separador")
+    f=await salvar()
+    var rede=f.Industria
+    conferir(rede.Elevadas.size()==1 and rede.Filtros.size()==1 and rede.Filtros[0].Tipo==4,"Separador e elevada "+str(rede.Filtros)+str(rede.Elevadas))
+    conferir(f.Bolsa.Itens.get("Areia",0)>0 and f.Bolsa.Itens.get("Minerio",0)>0,"As duas linhas deveriam chegar à bancada")
+    for v in rede.Volumes:
+        if int(v.Posicao.Z)==9 and int(v.Posicao.X)<-9 and not v.Alto: conferir(v.Tipo==4,"Minério na linha da areia")
+        if v.Alto: conferir(v.Tipo==3,"Areia na esteira elevada")
+    await clicar("Retomar")
+    # Subir pela ponta, andar no vidro e não atravessar por baixo.
+    var cam=root.get_camera_3d()
+    andar_ate(Vector2(-14,12.6),0,-30)
+    await esperar()
+    var baixo=cam.position.y
+    await foto("escada")
+    await mover(KEY_W,func(): return cam.position.z<9.6)
+    conferir(cam.position.y>baixo+1.7,"O passeio não subiu "+str(cam.position.y-baixo))
+    andar_ate(Vector2(-14,9.7),0,-62)
+    await esperar()
+    for i in 5:
+        await foto("vidro-"+str(i))
+        await esperar(9)
+    segurar(KEY_D,true)
+    await esperar(30)
+    segurar(KEY_D,false)
+    conferir(cam.position.x<-13.5 and cam.position.y>baixo+1.7,"O corrimão não segurou "+str(cam.position))
+    andar_ate(Vector2(-14,9.7),0,-20)
+    await mover(KEY_W,func(): return cam.position.z<6.6)
+    conferir(cam.position.y<baixo+.4,"O passeio não desceu")
+    andar_ate(Vector2(-12.4,9.7),90,0)
+    segurar(KEY_W,true)
+    await esperar(40)
+    segurar(KEY_W,false)
+    conferir(cam.position.x>-13.5,"O passeio atravessou a estrutura "+str(cam.position))
+    # Reabrir conserva tudo com o tempo parado.
+    tecla(KEY_SPACE)
+    var fim=await salvar()
+    await clicar("Voltar ao menu")
+    await clicar("Continuar")
+    var reaberta=await salvar()
+    conferir(reaberta.Industria==fim.Industria and reaberta.Pesquisa==fim.Pesquisa,"Pesquisa após reabrir")
+    await clicar("Retomar")
+    # Retirar a ponte devolve a carga.
+    tecla(KEY_L)
+    await esperar()
+    clique(ponto_mina(-14,10),MOUSE_BUTTON_RIGHT)
+    await esperar()
+    f=await na_gravacao()
+    conferir(f.Industria.Elevadas.is_empty(),"Ponte não removida")
+    if not falhou: print("Pesquisa OK, seis descobertas, separador, esteira elevada, passeio no vidro e retomada")
+    jogo.queue_free()
+    await esperar()
+    OS.delay_msec(400)
+    await esperar()
+    DirAccess.remove_absolute(pasta.path_join("partida08.json"))
+    DirAccess.remove_absolute(pasta)
+    quit(1 if falhou else 0)
+
+# Fecha o editor, grava e volta ao passeio.
+func na_gravacao():
+    tecla(KEY_ESCAPE)
+    await esperar()
+    var f=await salvar()
+    await clicar("Retomar")
+    return f
+
+func mirar_mapa(x,z):
+    var e=InputEventMouseMotion.new()
+    e.position=ponto_mina(x,z)
+    root.push_input(e,true)
 
 func segurar(codigo,estado):
     var e=InputEventKey.new()

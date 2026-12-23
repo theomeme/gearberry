@@ -195,6 +195,7 @@ public sealed partial class DemoSolar
             if (tecla is Key.I or Key.E) AbrirBolsa(false);
             else if (tecla == Key.H) { AbrirBolsa(false); VisitarLinha(14); }
             else if (tecla == Key.G) { AbrirBolsa(false); AbrirLogistica(); }
+            else if (tecla == Key.U) { AbrirBolsa(false); AbrirPesquisa(); }
             else if (tecla == Key.J) { AbrirBolsa(false); VisitarLinha(11); }
             return true;
         }
@@ -203,10 +204,11 @@ public sealed partial class DemoSolar
             if (tecla == Key.H) { ExibirTorre(false); VisitarLinha(14); }
             else if (tecla == Key.I) { ExibirTorre(false); AbrirBolsa(true); }
             else if (tecla == Key.G) AbrirLogistica();
+            else if (tecla == Key.U) AbrirPesquisa();
             else if (tecla is Key.J or Key.K) VisitarLinha(tecla == Key.J ? 11 : 13);
             else if (tecla is Key.E or Key.T) ExibirTorre(false);
             else if (tecla == Key.B) { ExibirTorre(false); TrocarVista(true); }
-            else if (!monitor.Visible && !logistica.Visible && tecla is >= Key.Key1 and <= Key.Key6) Configurar((int)tecla - (int)Key.Key1);
+            else if (!monitor.Visible && !logistica.Visible && !pesquisa.Visible && tecla is >= Key.Key1 and <= Key.Key6) Configurar((int)tecla - (int)Key.Key1);
             if (tecla is not (Key.Space or Key.R)) return true;
         }
         switch (tecla)
@@ -226,6 +228,7 @@ public sealed partial class DemoSolar
                     else if (tecla is Key.E or Key.Q) Interagir(tecla);
                     else if (tecla is Key.Delete or Key.Backspace) Desmontar();
                     else if (tecla == Key.G) AbrirLogistica();
+                    else if (tecla == Key.U) AbrirPesquisa();
                     else if (tecla is Key.J or Key.K) VisitarLinha(tecla == Key.J ? 11 : 13);
                     else if (tecla == Key.T)
                     {
@@ -488,6 +491,7 @@ public sealed partial class DemoSolar
         MontarBolsa();
         MontarTorre();
         MontarLogistica();
+        MontarPesquisa();
         camada.GetViewport().SizeChanged += Posicionar;
         Posicionar();
     }

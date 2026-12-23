@@ -10,9 +10,21 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.28 · Pesquisa na torre
+
+Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. As descobertas compradas na V0.27 continuam valendo.
+
+1. Entregue rações e brinquedos aos Mochis. Cada ração rende 2 de **inspiração** e cada brinquedo rende 3. O total aparece no canto superior direito e fica dourado quando uma descoberta está ao alcance.
+2. Produza **componentes** na mina, conforme o guia da V0.27 abaixo.
+3. Pressione **U** para abrir a [pesquisa](docs/v0.28-pesquisa.png) na torre do moinho. São três ramos com duas descobertas cada, e a segunda exige a primeira.
+4. Com o **separador**, abra o editor da mina com **L**, aponte para uma esteira e use **C** para escolher o item. Ele só passa por ali, e os outros seguem pela [outra saída](docs/v0.28-separador.png).
+5. Com a **esteira elevada**, use **X** no editor e marque a subida e a descida, de 4 a 12 metros em linha reta. Ela passa [por cima das outras](docs/v0.28-cruzamento.png). Suba pela escada para ver a carga [sob o piso de vidro](docs/v0.28-vidro.png).
+
+O posto de troca e o brinquedo mecânico podem ser desligados no mesmo painel.
+
 ## V0.27 · Indústria modular
 
-Execute `./Jogar.command` e escolha **Explorar fazenda**. Colete madeira e pedra, monte a bancada com **H** e **E** e junte 10 tábuas e 14 pedras. A serraria e a pedreira da V0.20 ajudam.
+Execute `./Jogar.command --versao V0.27` e escolha **Explorar fazenda**. Colete madeira e pedra, monte a bancada com **H** e **E** e junte 10 tábuas e 14 pedras. A serraria e a pedreira da V0.20 ajudam.
 
 1. Pressione **M** duas vezes para ir à jazida e **N** para construir. **1–5** escolhem estufa, perfuratriz, draga, forno ou montadora. **R** gira e **E** confirma. A [prévia](docs/v0.27-previa.png) mostra entrada e saída, e o vermelho [explica o bloqueio](docs/v0.27-ocupada.png). Perfuratriz e draga precisam ficar na jazida.
 2. Sem esteiras, olhe para uma máquina e use **E** para recolher o produto e [abastecer com o inventário](docs/v0.27-forno.png). **Q** alterna o forno entre ferro e vidro. **Delete** ou **Backspace** desmonta e devolve tudo.

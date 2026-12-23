@@ -56,7 +56,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.27";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.28";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -249,7 +249,7 @@ public partial class Passeio : Jardim
         AddChild(new MultiMeshInstance3D { Multimesh = lote });
     }
 
-    bool Livre(Vector2 p) => LivreFixo(p) && RedeAtiva?.Industria.Maquinas.Exists(m=>m.Ocupa(p.X,p.Y,.24f)) != true;
+    bool Livre(Vector2 p) => LivreFixo(p) && LivrePonte(p) && RedeAtiva?.Industria.Maquinas.Exists(m=>m.Ocupa(p.X,p.Y,.24f)) != true;
 
     bool LivreFixo(Vector2 p)
     {
@@ -295,7 +295,7 @@ public partial class Passeio : Jardim
     {
         // A altura dos olhos independe do cômodo e da proximidade da porta.
         float altura = Integrado ? 1.55f : 1.62f;
-        camera.Position = new(pos.X, Campo.Altura(pos.X, pos.Y) + (Agachado || Input.IsKeyPressed(Key.C) ? .78f : altura), pos.Y);
+        camera.Position = new(pos.X, Campo.Altura(pos.X, pos.Y) + AlturaPonte(pos) + (Agachado || Input.IsKeyPressed(Key.C) ? .78f : altura), pos.Y);
         camera.Rotation = new(inclinacao, giro, 0);
     }
 

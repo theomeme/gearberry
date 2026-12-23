@@ -312,3 +312,38 @@ O último caso usou uma gravação sintética no limite de máquinas, com a maio
 **Inspeção visual** — Conferir [prévia](../v0.27-previa.png), [bloqueio](../v0.27-ocupada.png), [forno](../v0.27-forno.png), [editor](../v0.27-mapa.png) e [linha](../v0.27-linha.png). A primeira captura mostrou a faixa coberta pelos trilhos, e ela subiu cinco centímetros. Falta observar jogadores, em especial se terminam a linha na bancada.
 
 A cópia arquivada passou com `./Jogar.command --versao V0.27 --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb27zip mina`. Os treze diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.
+
+## V0.28 · Pesquisa
+
+**Referência e critério** — Partir da V0.27, pagar as seis descobertas com os dois custos, separar dois itens, cruzar uma linha por cima da outra e andar sobre ela, sem perder materiais nem bloquear o que já existia. Regressões, encerramento e tempo de quadro devem permanecer próximos aos da referência.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. Para capturar imagens, omitir `--headless` e usar uma pasta de saída própria.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear28 pesquisa
+```
+
+**Testes automatizados** — Em 5, 15, 60 e 144 passos por segundo, passaram débito único, ordem dos ramos, soma de 270 e 90, inspiração por entrega, troca de 12 brotos, brinquedo mecânico com e sem componentes, separador, cruzamento no mesmo metro, inversão, devolução, gravação, migração e recusa de seis arquivos incoerentes. O roteiro `pesquisa` compra as descobertas pelos botões, desenha a linha, anda sobre o vidro, tenta atravessar a estrutura e reabre a partida. Ele reescreve o estoque e a inspiração da gravação, portanto não mede o tempo de uma partida real.
+
+**Ritmo** — Na campanha automatizada, as entregas somaram 276 de inspiração em 646 segundos simulados. A cadeia com dois fornos fez 12 componentes nos primeiros 240 segundos. A conta inicial de 18 minutos para cada custo superestima o tempo da inspiração em uma grade bem ligada. Falta medir com jogadores.
+
+**Migração** — Gravações feitas pelas cópias da V0.26 e da V0.27 abriram com máquinas, esteiras e estoque iguais. Na da V0.27, os motores comprados viraram descoberta.
+
+**Regressão e encerramento** — Sem janela passaram os 24 roteiros, com `campanha`, `menus` e `interiores` a 10 FPS, `mochis` a 14 e os demais a 20. Em 68 repetições do encerramento, com `extracao` 24, `mina` 8, `pesquisa` 12 e `jardim` 24, não houve falha.
+
+**Medição gráfica** — 1280 × 720, Metal Forward+, sem sincronização vertical, uma execução por caso, no mesmo dia.
+
+| Cena | Versão | Média | P95 | Chamadas |
+| --- | --- | --- | --- | --- |
+| `escala`, 200 estufas | V0.27 | 15,82 ms | 16,62 ms | 187 |
+| `escala`, 200 estufas | V0.28 | 15,09 ms | 15,82 ms | 192 |
+| 40 máquinas e cerca de 150 itens | V0.27 | 7,75 ms | 8,55 ms | 555 |
+| 40 máquinas e cerca de 150 itens | V0.28 | 7,75 ms | 8,41 ms | 569 |
+| O mesmo com 10 elevadas e 21 separadores | V0.28 | 7,69 ms | 8,07 ms | 582 |
+
+As diferenças estão dentro da variação entre execuções. O último caso usou uma gravação sintética, sem itens sobre as elevadas. Uma primeira execução da V0.27 não desenhou quadros e foi repetida.
+
+**Inspeção visual** — Conferir [árvore](../v0.28-pesquisa.png), [editor](../v0.28-editor.png), [separador](../v0.28-separador.png), [cruzamento](../v0.28-cruzamento.png) e [vidro](../v0.28-vidro.png). A primeira captura mostrou o trilho por cima da correia na subida e um vidro opaco demais. Os dois foram ajustados. Falta observar jogadores, em especial a ordem que escolhem e o motivo.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.28 --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb28zip pesquisa`. Os catorze diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.

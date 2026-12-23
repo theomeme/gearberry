@@ -46,3 +46,7 @@ A equipe do projeto criou perfuratriz, draga, forno, montadora e motores em [Min
 ## V0.27 · Esteiras e entrada do inventário
 
 As esteiras da mina reutilizam `conveyor-long-sides.glb`, do pacote Factory já registrado acima, e o shader próprio [Correia](../../game/Lar/Correia.gdshader). Portas, funil da bancada, marcos da jazida e itens usam primitivas do projeto. Nenhum novo arquivo de modelo ou textura foi importado.
+
+## V0.28 · Portais e esteira elevada
+
+Portais do separador, escada, corrimãos e piso de vidro usam primitivas do projeto. A correia elevada reutiliza `conveyor-long-sides.glb` e o shader próprio [Correia](../../game/Lar/Correia.gdshader). Nenhum novo arquivo de modelo ou textura foi importado.

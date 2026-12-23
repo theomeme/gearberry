@@ -19,6 +19,8 @@ public sealed class Maquina
     [JsonInclude] internal int Entrada { get; set; }
     [JsonInclude] internal int Saida { get; set; }
     [JsonInclude] internal int UltimoDestino { get; set; }
+    // Parte da saída da oficina que levou um componente.
+    [JsonInclude] internal int Mecanicos { get; set; }
 }
 
 public sealed class Ligacao
@@ -43,6 +45,7 @@ public sealed class Fazenda : IJsonOnDeserialized
     void IJsonOnDeserialized.OnDeserialized()
     {
         if(industria==null && Bolsa!=null) Industria.Importar(Bolsa);
+        if(pesquisa==null && Bolsa!=null && Celeiro!=null) Pesquisa.Importar(Refeicoes,Brinquedos,Celeiro.Rapido,Bolsa.Motores);
         // Ausência indica uma partida anterior. Uma rede vazia explícita deve permanecer vazia.
         if(tubos==null && Horta is { Etapa: >= MontagemRural.Aspersores } &&
             Linha?.Modulos is { Count: < Logistica.Maximo } && Linha.Modulos.TrueForAll(m=>m!=null))
@@ -184,13 +187,31 @@ public sealed class Fazenda : IJsonOnDeserialized
 
     public Central Central { get; init; } = new();
     public Celeiro Celeiro { get; init; } = new();
-    public string? AcelerarCeleiro()
+    Pesquisa? pesquisa;
+    public Pesquisa Pesquisa { get => pesquisa ??= new(); init => pesquisa=value ?? throw new System.Text.Json.JsonException(); }
+
+    public string? PodePesquisar(Descoberta d)
     {
-        if (Celeiro.Rapido) return "A saída rápida já está instalada.";
-        if (Bolsa.PagarSaida() is { } erro) return erro;
-        Celeiro.Acelerar();
+        var p=Pesquisa.Projeto(d);
+        if (Pesquisa.Tem(d)) return "Descoberta concluída.";
+        if (Pesquisa.Requer(d) is {} antes && !Pesquisa.Tem(antes)) return $"Requer {Pesquisa.Projeto(antes).Nome.ToLowerInvariant()}.";
+        int ideias=p.Inspiracao-Pesquisa.Inspiracao, pecas=p.Componentes-Bolsa.Quantidade(Insumo.Componente);
+        if (ideias<=0 && pecas<=0) return null;
+        string falta=ideias>0 ? $"{ideias} de inspiração" : "";
+        if (pecas>0) falta+=(falta=="" ? "" : " e ")+$"{pecas} componente{(pecas==1 ? "" : "s")}";
+        return $"Falta {falta}.";
+    }
+
+    public string? Pesquisar(Descoberta d)
+    {
+        if (PodePesquisar(d) is {} erro) return erro;
+        Bolsa.Retirar(Insumo.Componente,Pesquisa.Projeto(d).Componentes);
+        Pesquisa.Concluir(d);
+        if (d==Descoberta.SaidaRapida) Celeiro.Acelerar();
+        if (d==Descoberta.Motores) Bolsa.Motorizar();
         return null;
     }
+
     public Irrigacao Horta { get; init; } = new();
     public List<Maquina> Maquinas { get; init; } = [new() { Id = 1, Tipo = Tipo.Abrigo, Celula = 54 }];
     public List<Ligacao> Ligacoes { get; init; } = [];
@@ -385,6 +406,12 @@ public sealed class Fazenda : IJsonOnDeserialized
                 m.Progresso = Math.Max(0, m.Progresso - 1);
                 m.Entrada -= modelo.Quantidade;
                 m.Saida++;
+                // Sem componentes a oficina continua com o brinquedo comum.
+                if (m.Tipo == Tipo.Oficina && Pesquisa.Mecanicos && Bolsa.Quantidade(Insumo.Componente) > 0)
+                {
+                    Bolsa.Retirar(Insumo.Componente, 1);
+                    m.Mecanicos++;
+                }
             }
             foreach (var m in Maquinas)
                 if (m.Ativa && m.Saida > 0 && !(suspender && m.Tipo == Tipo.Oficina)) Distribuir(m, suspender);
@@ -403,7 +430,8 @@ public sealed class Fazenda : IJsonOnDeserialized
                 return Linha.Embarcar(this, origem) ? DestinoBroto.Celeiro : DestinoBroto.Aguardar;
             Central.Vendidos++;
         }
-        Creditos++;
+        if (!Pesquisa.Trocar) Creditos++;
+        else if (Pesquisa.ReceberBroto()) Bolsa.Guardar(Insumo.Componente, 1);
         return DestinoBroto.Venda;
     }
 
@@ -434,6 +462,7 @@ public sealed class Fazenda : IJsonOnDeserialized
         else if (melhor.Recurso == Recurso.Racao)
         {
             Refeicoes++;
+            Pesquisa.Inspirar(Pesquisa.PorRacao);
             RacoesPedido++;
             RacoesRecentes.Add(Tempo);
             Central.Entregas.Add(Tempo);
@@ -441,6 +470,8 @@ public sealed class Fazenda : IJsonOnDeserialized
         else
         {
             Brinquedos++;
+            Pesquisa.Inspirar(m.Mecanicos > 0 ? Pesquisa.PorMecanico : Pesquisa.PorBrinquedo);
+            if (m.Mecanicos > 0) m.Mecanicos--;
             BrinquedosPedido++;
             BrinquedosRecentes.Add(Tempo);
         }
@@ -460,14 +491,17 @@ public sealed class Fazenda : IJsonOnDeserialized
     }
 
     [JsonIgnore] public bool Valida =>
-        Esteiras.Valida() && Tubos.Valida() && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Celeiro != null && Linha != null && Linha.Valida(this) &&
+        Esteiras.Valida() && Tubos.Valida() && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
+        (Industria.Filtros.Count == 0 || Pesquisa.Tem(Descoberta.Separador)) && (Industria.Elevadas.Count == 0 || Pesquisa.Tem(Descoberta.EsteiraElevada)) &&
+        Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Linha != null && Linha.Valida(this) &&
         Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&
         Tempo >= 0 && double.IsFinite(Tempo) && Fracao is >= 0 and < Passo &&
         Maquinas is { Count: > 0 and <= Colunas * Linhas } && Ligacoes != null &&
         Maquinas.All(m => m != null && m.Id >= 1 && m.Id < ProximoId && NoMapa(m.Celula) && Liberada(m.Tipo) &&
             (m.Id == 1 ? m.Tipo == Tipo.Abrigo && m.Ativa && m.Nivel == 1 : m.Tipo != Tipo.Abrigo) &&
             m.Nivel is >= 1 and <= 3 && (Etapa >= 3 || m.Nivel == 1) && m.Progresso is >= 0 and < 1 &&
-            m.Entrada is >= 0 and <= LimiteEntrada && m.Saida is >= 0 and <= LimiteSaida) &&
+            m.Entrada is >= 0 and <= LimiteEntrada && m.Saida is >= 0 and <= LimiteSaida &&
+            m.Mecanicos >= 0 && m.Mecanicos <= (m.Tipo == Tipo.Oficina ? m.Saida : 0)) &&
         (Celeiro.Alvo == 0 || Celeiro.Estoque > 0 && PorId(Celeiro.Alvo)?.Tipo is Tipo.Cozinha or Tipo.Oficina) &&
         PorId(1) != null && Maquinas.DistinctBy(m => m.Id).Count() == Maquinas.Count &&
         Maquinas.DistinctBy(m => m.Celula).Count() == Maquinas.Count && Energia >= 0 && Energia <= Capacidade &&

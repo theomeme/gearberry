@@ -7,7 +7,7 @@ public sealed partial class DemoSolar
 {
     readonly Control hud=new() { Name="HudPasseio" };
     readonly Label metaHud=new(), passoHud=new(), avisoHud=new(), tempoHud=new(), guiaHud=new();
-    readonly Label[] recursosHud=[new(),new(),new(),new()], nomesHud=[new(),new(),new(),new()];
+    readonly Label[] recursosHud=[new(),new(),new(),new(),new()], nomesHud=[new(),new(),new(),new(),new()];
     static readonly Insumo[] NaMina=[Insumo.Minerio,Insumo.Areia,Insumo.Ferro,Insumo.Vidro], NaFazenda=[Insumo.Madeira,Insumo.Pedra,Insumo.Tabua];
     readonly Label tituloAlvo=new() { Name="Nome" }, estadoAlvo=new(), acaoAlvo=new() { Name="Acao" }, extraAlvo=new();
     readonly ProgressBar barraAlvo=new(), barraMeta=new();
@@ -33,22 +33,22 @@ public sealed partial class DemoSolar
         Texto(painelMeta,passoHud,17,36,294,24,15,Ouro);
         Barra(painelMeta,barraMeta,66,Verde);
         barraMeta.Size=new(296,6);
-        recursos=BlocoHud(hud,"Bolsa",376,68);
-        string[] cores={"f5c088","c6d9e8",Verde,Ouro};
-        for(int i=0;i<4;i++)
+        recursos=BlocoHud(hud,"Bolsa",470,68);
+        string[] cores={"f5c088","c6d9e8",Verde,Ouro,"f3b6d3"};
+        for(int i=0;i<5;i++)
         {
             Texto(recursos,nomesHud[i],94*i,6,94,23,13,cores[i],HorizontalAlignment.Center);
             Texto(recursos,recursosHud[i],94*i,25,94,36,22,Creme,HorizontalAlignment.Center);
         }
-        atalhos=BlocoHud(hud,"Ferramentas",560,52);
-        string[] teclas={"I","H","M","G","B"};
-        string[] nomes={"Inventário","Bancada","Extração","Logística","Grade"};
-        for(int i=0;i<5;i++)
+        atalhos=BlocoHud(hud,"Ferramentas",660,52);
+        string[] teclas={"I","H","M","G","U","B"};
+        string[] nomes={"Inventário","Bancada","Extração","Logística","Pesquisa","Grade"};
+        for(int i=0;i<6;i++)
         {
             var tecla=BlocoHud(atalhos,"Tecla"+i,27,28,"315b50","789f87",7);
-            tecla.Position=new(13+111*i,12);
+            tecla.Position=new(13+108*i,12);
             Texto(tecla,new(),0,0,27,28,15,Ouro,HorizontalAlignment.Center,teclas[i]);
-            Texto(atalhos,new(),46+111*i,8,80,36,14,Creme,texto:nomes[i]);
+            Texto(atalhos,new(),46+108*i,8,78,36,14,Creme,texto:nomes[i]);
         }
         ajudaHud=BlocoHud(hud,"Guia",288,52);
         Texto(ajudaHud,guiaHud,6,0,276,52,14,Claro,HorizontalAlignment.Center);
@@ -83,8 +83,8 @@ public sealed partial class DemoSolar
     {
         hud.Size=area;
         painelMeta.Position=new(18,18);
-        recursos.Position=new(area.X-394,18);
-        atalhos.Position=new((area.X-560)/2,area.Y-69);
+        recursos.Position=new(area.X-488,18);
+        atalhos.Position=new((area.X-660)/2,area.Y-69);
         relogio.Position=new(area.X-288,area.Y-69);
         ajudaHud.Position=new(18,area.Y-69);
         alerta.Position=new((area.X-710)/2,area.Y-124);
@@ -147,6 +147,11 @@ public sealed partial class DemoSolar
             nomesHud[i].Text=i<lista.Length ? Rotulo(lista[i]) : "Créditos";
             recursosHud[i].Text=(i<lista.Length ? b.Quantidade(lista[i]) : f.Creditos).ToString();
         }
+        // O brilho avisa que os dois custos de alguma descoberta já estão pagos.
+        nomesHud[4].Text="Inspiração";
+        recursosHud[4].Text=f.Pesquisa.Inspiracao.ToString();
+        int prontas=Disponiveis;
+        recursosHud[4].AddThemeColorOverride("font_color",new Color(prontas>0 ? Ouro : Creme));
         tempoHud.Text=$"Espaço  {(pausada ? "Retomar" : "Pausa")}    R  {ritmo}×    Esc  Menu";
         PosicionarFoco();
         void Mostrar(string nome,string estado,string usar,string extra,double valor=-1)
@@ -188,7 +193,7 @@ public sealed partial class DemoSolar
                     c.Automatico ? "Pausar distribuição" : "Retomar distribuição",pronto ? rota : "9   Montar o poço",(double)c.Estoque/Celeiro.Capacidade);
                 break;
             case Alvo.Torre:
-                Mostrar("Torre do moinho",$"Prioridade   •   {f.Central.Efetiva()}","Abrir central","G   Logística");
+                Mostrar("Torre do moinho",$"Prioridade   •   {f.Central.Efetiva()}","Abrir central",prontas>0 ? $"U   Pesquisa   •   {prontas} ao alcance" : "U   Pesquisa     G   Logística");
                 break;
             case Alvo.Distribuidor:
                 Mostrar("Distribuidor",$"{f.Linha.Modo}   •   {f.Linha.EmTransito.Count} em trânsito","Abrir logística","J   Visitar estufas");

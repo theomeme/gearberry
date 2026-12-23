@@ -74,8 +74,6 @@ public sealed class Inventario
     static readonly ProjetoExtrator Bancadao = new(new([new(Insumo.Tabua,4),new(Insumo.Ferro,4)], []),
         new([new(Insumo.Ferro,2),new(Insumo.Vidro,1)], [new(Insumo.Componente,1)]));
     static readonly Receita Vidraria = new([new(Insumo.Areia,2)], [new(Insumo.Vidro,2)]);
-    public static readonly Receita MelhoriaMotores = new([new(Insumo.Componente,3),new(Insumo.Vidro,4)], []);
-    public static readonly Receita MelhoriaSaida = new([new(Insumo.Componente,3),new(Insumo.Ferro,4)], []);
 
     public static ProjetoExtrator Projeto(Extrator tipo) => tipo switch
     {
@@ -97,15 +95,7 @@ public sealed class Inventario
     internal void Retirar(Insumo tipo,int n) => Itens[tipo] = Quantidade(tipo)-n;
     internal string? PagarMaquina(Extrator tipo) => Construida ? Aplicar(Projeto(tipo).Instalacao,1) : "Construa a bancada com H e E.";
 
-    internal string? Motorizar()
-    {
-        if (Motores) return "Os motores já estão instalados.";
-        var erro = Construida ? Aplicar(MelhoriaMotores,1) : "Construa a bancada primeiro.";
-        if (erro == null) Motores = true;
-        return erro;
-    }
-
-    internal string? PagarSaida() => Construida ? Aplicar(MelhoriaSaida,1) : "Construa a bancada primeiro.";
+    internal void Motorizar() => Motores = true;
 
     public bool PodeInstalar(Extrator tipo) => Construida && !Maquina(tipo).Instalada && Lotes(Projeto(tipo).Instalacao)>0;
 

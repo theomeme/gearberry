@@ -1,6 +1,6 @@
 # ADR 017 · Mina, forno compartilhado e melhorias
 
-**Status** — Aceito na V0.26. Estende os postos fixos do [ADR 011](011-extracao.md). Os lugares fixos e a entrega direta das quatro máquinas da mina foram substituídos na V0.27 pelo [ADR 018](018-industria-modular.md). Custos, receitas e melhorias continuam valendo. [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.26. Estende os postos fixos do [ADR 011](011-extracao.md). Os lugares fixos e a entrega direta das quatro máquinas da mina foram substituídos na V0.27 pelo [ADR 018](018-industria-modular.md). Os custos e o lugar das melhorias foram substituídos na V0.28 pelo [ADR 019](019-pesquisa.md). Custos das máquinas e receitas continuam valendo. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

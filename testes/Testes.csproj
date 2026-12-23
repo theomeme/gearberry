@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Include="../game/Lar/Inventario.cs" Link="Inventario.cs" />
     <Compile Include="../game/Lar/Tubulacao.cs" Link="Tubulacao.cs" />
+    <Compile Include="../game/Lar/Pesquisa.cs" Link="Pesquisa.cs" />
     <Compile Include="../game/Lar/Industria.cs" Link="Industria.cs" />
     <Compile Include="../game/Lar/Logistica.cs" Link="Logistica.cs" />
     <Compile Include="../game/Lar/Central.cs" Link="Central.cs" />

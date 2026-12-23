@@ -88,3 +88,7 @@ Descreve a versão arquivada. Os postos fixos da mina deram lugar à indústria 
 ## Indústria da V0.27
 
 [Industria](../../game/Lar/Industria.cs) contém máquinas, rede com sentido e itens em C# puro. Ela herda o traçado de `RedeCampo`, em [Tubulacao](../../game/Lar/Tubulacao.cs). [Inventario](../../game/Lar/Inventario.cs) mantém receitas, custos, serraria e pedreira. [Mina](../../game/Lar/Mina.cs) cria e remove os modelos conforme a lista de máquinas e verifica os obstáculos. [EsteirasMina](../../game/Lar/EsteirasMina.cs) desenha as faixas e cada item. [Posicionamento](../../game/Lar/Posicionamento.cs) atende estufas e máquinas, e [MapaMina](../../game/Lar/MapaMina.cs) acrescenta a camada **L** ao editor de tubos e esteiras. Sem novas dependências. Ver [ADR 018](../adr/018-industria-modular.md).
+
+## Pesquisa da V0.28
+
+[Pesquisa](../../game/Lar/Pesquisa.cs) contém custos, ordem e efeitos ligáveis em C# puro. `Fazenda` soma a inspiração nas entregas e debita os dois custos. [Industria](../../game/Lar/Industria.cs) ganha separadores e esteiras elevadas como um segundo nível da mesma rede. [PainelPesquisa](../../game/Lar/PainelPesquisa.cs) acrescenta a página **U** à central da torre. [PonteMina](../../game/Lar/PonteMina.cs) define as medidas da elevada, a subida e os limites do passeio, e [EsteirasMina](../../game/Lar/EsteirasMina.cs) a desenha. Sem novas dependências. Ver [ADR 019](../adr/019-pesquisa.md).

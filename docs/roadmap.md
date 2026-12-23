@@ -21,17 +21,15 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.25 | Entregue | Ver as caixas andarem em esteiras animadas, a fila se formar com o celeiro cheio e a retomada ao abrir uma vaga. |
 | V0.26 | Entregue | Extrair minério e areia, alternar o forno entre ferro e vidro, montar componentes e escolher uma melhoria. |
 | V0.27 | Entregue | Posicionar várias máquinas da mina, ligá-las por esteiras com sentido e desmontar sem perder materiais. |
+| V0.28 | Entregue | Gastar inspiração dos Mochis e componentes em seis descobertas, separar itens e cruzar esteiras por um piso de vidro. |
 
 ## Próximos experimentos
 
-A V0.27 permite produzir componentes em quantidade, mas eles perdem o uso depois das duas melhorias. A próxima hipótese é gastá-los em pesquisas que abram caminhos diferentes. A pergunta da V0.27, se traçar a linha é mais interessante que ampliar postos fixos, segue aberta até observar jogadores.
-
-| Versão | Foco | Pergunta para o teste |
-| --- | --- | --- |
-| V0.28 | Pesquisa e árvore tecnológica | Que escolhas de desbloqueio mudam a estratégia de expansão? |
+A V0.28 deu uso aos componentes e às entregas aos Mochis. A pergunta aberta é se as pessoas escolhem ordens diferentes e sabem explicar por quê. Observar duas ou três partidas antes de definir a próxima versão. As respostas indicam se vale rever custos, acrescentar uma segunda leva de descobertas ou seguir para outra ideia da lista abaixo.
 
 ## Ideias sem versão definida
 
+- Uma segunda leva de descobertas, para dar uso à inspiração depois das seis primeiras.
 - Necessidades individuais e evolução dos Mochis.
 - Projetos reutilizáveis e construção automatizada.
 - Câmera aérea para planejar grandes expansões.

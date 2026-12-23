@@ -90,10 +90,7 @@ public sealed partial class DemoSolar
 
     void ExibirTorre(bool abrir)
     {
-        logistica.Hide();
-        aba.Text="G   Logística";
-        monitor.Hide();
-        alternarPainel.Text = "Máquinas";
+        FecharPaginas();
         exterior.PainelAberto = torre.Visible = abrir;
         Input.MouseMode = abrir ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         duracaoAviso = 0;
@@ -121,17 +118,17 @@ public sealed partial class DemoSolar
     {
         Painel(torre,"Central",950,588);
         torre.Hide();
-        Texto(torre,new(),30,15,232,45,23,texto:"Central da fazenda");
-        Texto(torre,situacaoTorre,265,23,235,32,14,Verde,HorizontalAlignment.Right);
-        Botao(torre,alternarPainel,"MaquinasTorre","Máquinas",646,20,132,38,() =>
+        Texto(torre,new(),30,9,350,34,23,texto:"Central da fazenda");
+        Texto(torre,situacaoTorre,30,43,350,24,14,Verde);
+        Botao(torre,alternarPainel,"MaquinasTorre","Máquinas",668,20,120,38,() =>
         {
-            logistica.Hide();
-            aba.Text="G   Logística";
-            monitor.Visible = !monitor.Visible;
+            bool mostrar = !monitor.Visible;
+            FecharPaginas();
+            monitor.Visible = mostrar;
             alternarPainel.Text = monitor.Visible ? "Regras" : "Máquinas";
             AtualizarTorre();
         });
-        Botao(torre,new(),"FecharTorre","E   Fechar",792,20,128,38,()=>ExibirTorre(false));
+        Botao(torre,new(),"FecharTorre","E   Fechar",798,20,122,38,()=>ExibirTorre(false));
         string[] titulos = ["POÇO  /  ESTUFA","CELEIRO","ENERGIA DA GRADE","ABRIGO"];
         for (int i = 0; i < 4; i++)
         {
@@ -217,6 +214,7 @@ public sealed partial class DemoSolar
         leituras[1].Text = $"{b.Estoque}/{Celeiro.Capacidade} brotos\nCozinha {b.ParaCozinha}   Oficina {b.ParaOficina}";
         leituras[2].Text = $"+{f.Geracao:0}/s   −{f.Consumo:0}/s\n" + (f.Capacidade == 0 ? "Sem bateria" : $"Carga   {100*f.Energia/f.Capacidade:0.#}%");
         leituras[3].Text = $"{f.Refeicoes} rações\n{f.Brinquedos} brinquedos";
+        if (pesquisa.Visible) { AtualizarPesquisa(); return; }
         if (logistica.Visible) { AtualizarLogistica(); return; }
         if (monitor.Visible) { AtualizarMonitor(); return; }
         rota.Disabled = h.Etapa != MontagemRural.Completa;
@@ -233,7 +231,7 @@ public sealed partial class DemoSolar
         string envio = !b.Automatico ? "Saída pausada no celeiro" : b.Estoque == 0 ? "Aguardando brotos" :
             f.ProximaEntrega() is { } m ? $"Próxima entrega → {m.Tipo} #{m.Id}" : "Sem máquina livre na grade";
         destino.Text = $"Prioridade atual   ·   {c.Efetiva()}\n{envio}";
-        motivos[0].Text = $"{c.Vendidos} excedentes vendidos   ·   " + (!h.EnviarRede ? "Requer envio da estufa ao celeiro" :
+        motivos[0].Text = $"{c.Vendidos} excedentes vendidos   ·   " + (f.Pesquisa.Trocar ? $"Posto de troca {f.Pesquisa.Brotos}/{Pesquisa.BrotosPorComponente}   ·   " : "") + (!h.EnviarRede ? "Requer envio da estufa ao celeiro" :
             b.Estoque == Celeiro.Capacidade ? "Celeiro cheio" : "Ainda há espaço no celeiro");
         motivos[1].Text = $"{c.Entregas.Count} entregues nos últimos 60 s   ·   " + (c.FaltamRacoes() ? "Cozinha tem preferência" : "Vale a prioridade escolhida");
         motivos[2].Text = f.Capacidade == 0 ? "Instale uma bateria na grade para usar esta regra" :

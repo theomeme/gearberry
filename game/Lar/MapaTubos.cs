@@ -268,11 +268,17 @@ public sealed partial class MapaTubos : Control
             if(inicio is {} de)
             {
                 if(Mina && Bloqueado(de,alvo)) cor=seco;
+                if(elevando && !new Elevada(de,alvo).Valida()) cor=seco;
                 var curva=vertical ? de with {Z=alvo.Z} : de with {X=alvo.X};
-                Linha(Tela(de),Tela(curva),cor,largura);
-                Linha(Tela(curva),Tela(alvo),cor,largura);
+                if(elevando) Ponte(de,alvo,cor);
+                else
+                {
+                    Linha(Tela(de),Tela(curva),cor,largura);
+                    Linha(Tela(curva),Tela(alvo),cor,largura);
+                }
                 DrawCircle(Tela(de),largura+4,ouro,false,2);
             }
+            else if(Mina && PonteSobMouse() is {} ponte) Ponte(ponte.De,ponte.Para,ouro);
             else if(SobMouse() is {} cano)
                 foreach(var c in Rede.Trecho(cano,terminais)) Linha(Tela(c.A),Tela(c.B),ouro,largura);
             DrawCircle(Tela(alvo),largura+5,texto,false,2);

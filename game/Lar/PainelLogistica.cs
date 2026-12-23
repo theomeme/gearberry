@@ -17,9 +17,9 @@ public sealed partial class DemoSolar
             camada.Show();
             ExibirTorre(true);
         }
-        monitor.Hide();
-        alternarPainel.Text = "Máquinas";
-        logistica.Visible = !logistica.Visible;
+        bool abrir = !logistica.Visible;
+        FecharPaginas();
+        logistica.Visible = abrir;
         aba.Text = logistica.Visible ? "Regras" : "G   Logística";
         resultadoCompra.Text = "";
         AtualizarTorre();
@@ -29,7 +29,7 @@ public sealed partial class DemoSolar
 
     void MontarLogistica()
     {
-        Botao(torre,aba,"LogisticaTorre","G   Logística",510,20,125,38,AbrirLogistica);
+        Botao(torre,aba,"LogisticaTorre","G   Logística",534,20,124,38,AbrirLogistica);
         logistica.Position = new(20,180);
         logistica.Size = new(910,397);
         logistica.AddThemeStyleboxOverride("panel",Caixa("102e2b","102e2b"));

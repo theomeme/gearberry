@@ -470,6 +470,7 @@ Ligar(fonteA, hortaD);
 Ligar(hortaD, cozinha);
 Entregar(9);
 Verificar(fazenda.Concluida && fazenda.Tempo is >= 1200 and <= 1800, "Duração fora de 20 a 30 minutos.");
+string emProducao = JsonSerializer.Serialize(fazenda);
 int saldo = fazenda.Creditos;
 fazenda.Avancar(100);
 Verificar(fazenda.Creditos == saldo && fazenda.Melhorar(cozinha) != null, "Recompensa repetida ou nível acima de três.");
@@ -1063,6 +1064,7 @@ foreach(int fps in new[]{5,15,60,144})
     }
     int uma=Produzir(false), entupida=Produzir(true);
     Verificar(uma>=10 && entupida>0 && entupida<=uma,$"Uma perfuratriz {uma}, duas {entupida}");
+    if(fps==60) Console.WriteLine($"V0.27 · cadeia com dois fornos, {uma} componentes em 240 s desde o início");
 
     // Duplicar o par perfuratriz e forno em uma linha que termina na bancada dobra o ferro.
     int Fundir(int pares)
@@ -1102,14 +1104,11 @@ foreach(int fps in new[]{5,15,60,144})
         Verificar(!g.Industria.Livre(new(-12,12,0)) && g.Industria.Livre(new(-30,-10,0)),"Estufa sobre a esteira");
     }
 
-    // As duas melhorias disputam os mesmos componentes.
-    Dar(f,(Insumo.Componente,3),(Insumo.Ferro,4),(Insumo.Vidro,4),(Insumo.Tabua,40),(Insumo.Pedra,40));
-    var alternativa=Reabrir(f);
-    Aplicar(alternativa.AcelerarCeleiro());
-    Verificar(alternativa.Celeiro.Intervalo==2 && alternativa.Bolsa.Motorizar()!=null && alternativa.Bolsa.Quantidade(Insumo.Vidro)==4,"Débito parcial na melhoria");
-    Verificar(alternativa.AcelerarCeleiro()!=null && Reabrir(alternativa).Celeiro.Rapido,"Melhoria perdida ou repetida");
-    Aplicar(f.Bolsa.Motorizar());
-    Verificar(f.AcelerarCeleiro()!=null && !f.Celeiro.Rapido,"Saída rápida sem componentes");
+    // Os motores agora vêm da pesquisa.
+    Dar(f,(Insumo.Componente,10),(Insumo.Tabua,40),(Insumo.Pedra,40));
+    f.Pesquisa.Inspirar(15);
+    Aplicar(f.Pesquisar(Descoberta.Motores));
+    Saldo(f,Insumo.Componente,0);
     f=Reabrir(f);
     var rapida=Posicionar(f,Extrator.Draga,-13,16,0);
     Passar(f,7);
@@ -1157,7 +1156,9 @@ Console.WriteLine("V0.27 · máquinas, esteiras com sentido, preferência, devol
         double espera=f.Celeiro.Espera;
         if(rapido)
         {
-            f.Celeiro.Acelerar();
+            f.Bolsa.Itens[Insumo.Componente]=5;
+            f.Pesquisa.Inspirar(30);
+            Aplicar(f.Pesquisar(Descoberta.SaidaRapida));
             Verificar(espera>0 && f.Celeiro.Espera==espera/2 && f.Valida,"Caixa em viagem na melhoria");
         }
         f.Avancar(20);
@@ -1167,3 +1168,189 @@ Console.WriteLine("V0.27 · máquinas, esteiras com sentido, preferência, devol
     Verificar(vazaoAntes==5 && vazaoDepois>=10,$"Vazão {vazaoAntes} e {vazaoDepois}");
 }
 Console.WriteLine("V0.26 · vazão do celeiro OK");
+
+foreach(int fps in new[]{5,15,60,144})
+{
+    void Dar(Fazenda f,params (Insumo tipo,int n)[] itens) { foreach(var (tipo,n) in itens) f.Bolsa.Itens[tipo]=n; }
+    int Pecas(Fazenda f) => f.Bolsa.Quantidade(Insumo.Componente);
+    Fazenda Rica()
+    {
+        var g=Plantar();
+        Equipar(g);
+        Dar(g,(Insumo.Tabua,80),(Insumo.Pedra,90),(Insumo.Componente,90));
+        g.Pesquisa.Inspirar(270);
+        return g;
+    }
+
+    // Dois custos, pré-requisito e débito único.
+    var f=Plantar();
+    Equipar(f);
+    int antes=f.Pesquisa.Inspiracao;
+    f.Pesquisa.Inspirar(30-antes);
+    Verificar(f.Pesquisar(Descoberta.SaidaRapida)=="Falta 5 componentes." && f.Pesquisa.Inspiracao==30 && !f.Celeiro.Rapido,"Pesquisa sem componentes");
+    Dar(f,(Insumo.Componente,60));
+    Verificar(f.Pesquisar(Descoberta.PostoTroca)=="Requer saída rápida." && f.Pesquisar(Descoberta.EsteiraElevada)!=null,"Pré-requisito");
+    Aplicar(f.Pesquisar(Descoberta.SaidaRapida));
+    Verificar(f.Celeiro.Intervalo==2 && f.Pesquisa.Inspiracao==0 && Pecas(f)==55,"Débito da saída rápida");
+    Verificar(f.Pesquisar(Descoberta.SaidaRapida)!=null && Pecas(f)==55,"Descoberta repetida");
+    Verificar(f.Pesquisar(Descoberta.Motores)=="Falta 15 de inspiração." && Pecas(f)==55,"Pesquisa sem inspiração");
+    f=Reabrir(f);
+    Verificar(f.Pesquisa.Tem(Descoberta.SaidaRapida) && f.Pesquisa.Total==1,"Descoberta não gravada");
+
+    // Tudo cabe em uma partida e os totais batem com a tabela.
+    var tudo=Rica();
+    int sobra=tudo.Pesquisa.Inspiracao-270;
+    foreach(var d in Pesquisa.Todas) Aplicar(tudo.Pesquisar(d));
+    Verificar(tudo.Pesquisa.Inspiracao==sobra && Pecas(tudo)==0 && Reabrir(tudo).Pesquisa.Total==6,"Soma da árvore");
+
+    // Entregas geram inspiração e o brinquedo mecânico rende o triplo.
+    foreach(bool mecanico in new[]{false,true})
+    {
+        // A campanha concluída tem cozinhas e oficinas em produção.
+        var g=JsonSerializer.Deserialize<Fazenda>(emProducao)!;
+        g.Pesquisa.Inspirar(-g.Pesquisa.Inspiracao+30);
+        if(mecanico) { Dar(g,(Insumo.Componente,13)); Aplicar(g.Pesquisar(Descoberta.BrinquedoMecanico)); }
+        else g.Pesquisa.Inspirar(-30);
+        int jaBrinquedos=g.Brinquedos, jaRacoes=g.Refeicoes;
+        for(int i=0;i<180*fps;i++) { g.Avancar(1.0/fps); if(i==40*fps) g=Reabrir(g); }
+        int feitos=g.Brinquedos-jaBrinquedos, racoes=g.Refeicoes-jaRacoes;
+        Verificar(feitos>=4 && racoes>=4,"A campanha parou");
+        // Três peças viram três mecânicos. Sem peças a oficina segue com o comum.
+        int espera=racoes*2+feitos*3+(mecanico ? 3*6 : 0);
+        Verificar(g.Pesquisa.Inspiracao==espera && g.Valida,$"Inspiração {g.Pesquisa.Inspiracao}, esperada {espera}");
+        Verificar(!mecanico || Pecas(g)==0,"Componente do brinquedo");
+    }
+
+    // Posto de troca: só os vendidos contam e o crédito some na mesma proporção.
+    var posto=Rica();
+    Aplicar(posto.Pesquisar(Descoberta.SaidaRapida));
+    Aplicar(posto.Pesquisar(Descoberta.PostoTroca));
+    int pecas=Pecas(posto), creditos=posto.Creditos, brotos=0;
+    if(posto.Horta.EnviarRede) posto.Horta.AlternarDestino();
+    while(brotos<30 && posto.Tempo<4000)
+    {
+        int c=posto.Horta.Colheitas;
+        posto.Avancar(.25);
+        brotos+=posto.Horta.Colheitas-c;
+        if(posto.Tempo%50==0) posto=Reabrir(posto);
+    }
+    int recebidos=(Pecas(posto)-pecas)*12+posto.Pesquisa.Brotos;
+    Verificar(brotos>=30 && recebidos==brotos && posto.Creditos==creditos,$"Troca de {brotos}, contados {recebidos}");
+    posto.Pesquisa.AlternarTroca();
+    Verificar(!posto.Pesquisa.Trocar && Reabrir(posto).Valida,"Troca desligada");
+
+    // Separador: o portão reserva a saída para um tipo e recusa os outros.
+    {
+        var g=Rica();
+        Aplicar(g.Pesquisar(Descoberta.Motores));
+        Verificar(Reabrir(g).Valida,"Partida sem separador");
+        Aplicar(g.Pesquisar(Descoberta.Separador));
+        g.Industria.Tracar(new(-20,12),new(-16,12),new(-16,11),Industria.Doca);
+        g.Industria.Tracar(new(-16,12),new(-16,13),new(-6,13),Industria.Doca);
+        var norte=Cano.Entre(new(-16,12),new(-16,13));
+        g.Industria.Filtrar(norte,Insumo.Vidro);
+        Verificar(g.Industria.Filtrado(norte)==Insumo.Vidro,"Filtro");
+        void Soltar(Insumo t) => g.Industria.Volumes.Add(new(t) { Posicao=new(-20,12), Anterior=new(-20,12) });
+        for(int i=0;i<6;i++)
+        {
+            Soltar(i%2==0 ? Insumo.Vidro : Insumo.Ferro);
+            for(int k=0;k<4;k++)
+            {
+                g.Avancar(1);
+                foreach(var v in g.Industria.Volumes)
+                {
+                    if(v.Posicao.Z==13) Verificar(v.Tipo==Insumo.Vidro,"Ferro passou pelo portão de vidro");
+                    if(v.Posicao.Z==11 && v.Posicao.X<-6) Verificar(v.Tipo==Insumo.Ferro,"Vidro desviou do portão");
+                }
+            }
+        }
+        g=Reabrir(g);
+        Verificar(g.Industria.Filtrado(norte)==Insumo.Vidro,"Filtro não gravado");
+        int vidro=g.Bolsa.Quantidade(Insumo.Vidro)+g.Industria.Volumes.Count(v=>v.Tipo==Insumo.Vidro);
+        Verificar(vidro==3,$"Vidro perdido {vidro}");
+        g.Industria.Editar([norte],true);
+        Verificar(g.Industria.Filtros.Count==0,"Filtro sem esteira");
+    }
+
+    // Esteira elevada: duas linhas no mesmo metro, sem trocar carga.
+    {
+        var g=Rica();
+        Aplicar(g.Pesquisar(Descoberta.BrinquedoMecanico));
+        Aplicar(g.Pesquisar(Descoberta.EsteiraElevada));
+        // A linha do chão termina longe da bancada. A de cima cruza e segue até a doca.
+        g.Industria.Tracar(new(-14,7),new(-14,16));
+        g.Industria.Tracar(new(-20,11),new(-16,11));
+        g.Industria.Tracar(new(-12,11),Industria.Doca);
+        Verificar(g.Industria.Elevar(new(-16,11),new(-15,11))!=null && g.Industria.Elevar(new(-16,11),new(-12,12))!=null &&
+            g.Industria.Elevar(new(-20,11),new(-6,11))!=null && g.Industria.Elevar(new(-16,11),new(-13,11))!=null,"Medidas da elevada");
+        Aplicar(g.Industria.Elevar(new(-16,11),new(-12,11)));
+        Verificar(g.Industria.Elevar(new(-14,9),new(-14,13))!=null,"Elevadas cruzadas");
+        Aplicar(g.Industria.Elevar(new(-12,11),new(-16,11)));
+        Verificar(g.Industria.Elevadas.Count==1 && !g.Industria.TemRota(new(-20,11),Insumo.Ferro),"Redesenhar inverte a elevada");
+        Aplicar(g.Industria.Elevar(new(-16,11),new(-12,11)));
+        Verificar(g.Industria.TemRota(new(-20,11),Insumo.Ferro) && !g.Industria.TemRota(new(-14,7),Insumo.Ferro),"Rota pela elevada");
+        // Um item parado no chão, no metro do cruzamento, não atrapalha quem passa por cima.
+        g.Industria.Volumes.Add(new(Insumo.Vidro) { Posicao=new(-14,11), Anterior=new(-14,11) });
+        for(int i=0;i<3;i++)
+            g.Industria.Volumes.Add(new(Insumo.Ferro) { Posicao=new(-20+i,11), Anterior=new(-20+i,11) });
+        bool cruzou=false;
+        for(int i=0;i<20*fps;i++)
+        {
+            g.Avancar(1.0/fps);
+            cruzou|=g.Industria.Volumes.Count(v=>v.Posicao==new Junta(-14,11))==2;
+            if(i==7*fps) { Verificar(g.Industria.Volumes.Any(v=>v.Alto),"Ninguém subiu"); g=Reabrir(g); }
+        }
+        Verificar(cruzou && g.Bolsa.Quantidade(Insumo.Ferro)==3,$"Ferro entregue {g.Bolsa.Quantidade(Insumo.Ferro)}");
+        Verificar(g.Industria.Volumes.Count==1 && !g.Industria.Volumes[0].Alto,"O vidro do chão se moveu");
+        // Remover a elevada devolve o que estava em cima.
+        g.Industria.Volumes.Add(new(Insumo.Ferro) { Posicao=new(-14,11), Anterior=new(-14,11), Alto=true });
+        g.Industria.Baixar(g.Industria.Elevadas[0]);
+        g.RecolherVolumes();
+        Verificar(g.Bolsa.Quantidade(Insumo.Ferro)==4 && g.Industria.Volumes.Count==1 && g.Valida,"Carga da elevada");
+        var guardada=g.Industria.Copiar();
+        Aplicar(g.Industria.Elevar(new(-16,11),new(-12,11)));
+        g.Industria.Repor(guardada);
+        Verificar(g.Industria.Elevadas.Count==0,"Desfazer elevada");
+    }
+
+    // Uma partida da V0.27 guarda as melhorias compradas e recebe até 60 pelas entregas antigas.
+    foreach(bool melhorada in new[]{false,true})
+    {
+        var velha=Plantar();
+        Equipar(velha);
+        if(melhorada)
+        {
+            Dar(velha,(Insumo.Componente,15));
+            velha.Pesquisa.Inspirar(60);
+            Aplicar(velha.Pesquisar(Descoberta.SaidaRapida));
+            Aplicar(velha.Pesquisar(Descoberta.Motores));
+        }
+        int entregas=velha.Refeicoes*2+velha.Brinquedos*3;
+        var no=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(velha))!.AsObject();
+        Verificar(no.Remove("Pesquisa") && no["Industria"]!.AsObject().Remove("Filtros") && no["Industria"]!.AsObject().Remove("Elevadas"),"Campos da V0.28");
+        foreach(var m in no["Maquinas"]!.AsArray()) m!.AsObject().Remove("Mecanicos");
+        var nova=JsonSerializer.Deserialize<Fazenda>(no.ToJsonString())!;
+        Verificar(nova.Valida && nova.Pesquisa.Total==(melhorada ? 2 : 0) && nova.Pesquisa.Inspiracao==Math.Min(60,entregas),"Migração da V0.27");
+        no["Refeicoes"]=9999;
+        nova=JsonSerializer.Deserialize<Fazenda>(no.ToJsonString())!;
+        Verificar(nova.Pesquisa.Inspiracao==60 && Reabrir(nova).Pesquisa.Inspiracao==60,"Teto das entregas antigas");
+    }
+
+    // Arquivos incoerentes são recusados.
+    void Recusar(string motivo,Action<System.Text.Json.Nodes.JsonObject> estragar)
+    {
+        var no=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(Plantar()))!.AsObject();
+        estragar(no);
+        bool aceita;
+        try { aceita=JsonSerializer.Deserialize<Fazenda>(no.ToJsonString())!.Valida; }
+        catch(JsonException) { aceita=false; }
+        Verificar(!aceita,"Gravação aceita: "+motivo);
+    }
+    Recusar("inspiração negativa",n=>n["Pesquisa"]!["Inspiracao"]=-1);
+    Recusar("segunda descoberta sem a primeira",n=>n["Pesquisa"]!["Feitas"]=System.Text.Json.Nodes.JsonNode.Parse("[3]"));
+    Recusar("motores sem efeito",n=>n["Pesquisa"]!["Feitas"]=System.Text.Json.Nodes.JsonNode.Parse("[2]"));
+    Recusar("troca sem o posto",n=>n["Pesquisa"]!["Trocar"]=true);
+    Recusar("pesquisa nula",n=>n["Pesquisa"]=null);
+    Recusar("elevada sem pesquisa",n=>n["Industria"]!["Elevadas"]=System.Text.Json.Nodes.JsonNode.Parse("[{\"De\":{\"X\":-16,\"Z\":11},\"Para\":{\"X\":-12,\"Z\":11}}]"));
+}
+Console.WriteLine("V0.28 · dois custos, pré-requisitos, troca, brinquedo mecânico, separador, elevada e migração OK");

@@ -12,7 +12,7 @@ public sealed class EsteirasMina
     readonly Node3D raiz;
     readonly ShaderMaterial movimento = new() { Shader=GD.Load<Shader>("res://Lar/Correia.gdshader") };
     readonly List<Resource> recursos = new();
-    readonly MultiMesh correias, trilhos, semRota, cantos, juncoes, colunas, parados;
+    readonly MultiMesh correias, trilhos, semRota, cantos, juncoes, colunas, parados, vidros, barras, portais;
     readonly Dictionary<Insumo,Parte[]> itens = new();
     readonly Oficina oficina;
     Industria? anterior;
@@ -40,6 +40,16 @@ public sealed class EsteirasMina
         juncoes=Lote("Juncoes",Bloco(.8f,.2f,.8f),f.Material("ffd05c"));
         colunas=Lote("Colunas",Bloco(.12f,1,.12f),f.Material("276558"));
         parados=Lote("Parados",Bloco(.6f,.05f,.6f),f.Material("lff582a"));
+
+        var transparente=new StandardMaterial3D
+        {
+            AlbedoColor=new Color("c9f3f540"), Transparency=BaseMaterial3D.TransparencyEnum.Alpha,
+            Roughness=.08f, MetallicSpecular=.7f, CullMode=BaseMaterial3D.CullModeEnum.Disabled
+        };
+        recursos.Add(transparente);
+        vidros=Lote("PisoVidro",Bloco(1,1,1),transparente);
+        barras=Lote("Estrutura",Bloco(1,1,1),f.Material("276558"));
+        portais=Lote("Portais",Bloco(1,1,1),f.Material("ffbd41"));
 
         var bola=new SphereMesh { Radius=.5f,Height=1,RadialSegments=8,Rings=4 };
         var disco=new CylinderMesh { TopRadius=.5f,BottomRadius=.5f,Height=1,RadialSegments=12 };
@@ -74,7 +84,8 @@ public sealed class EsteirasMina
         recursos.Clear();
     }
 
-    static Vector3 Local(Junta p) => new(p.X,Campo.Altura(p.X,p.Z)+Altura,p.Z);
+    const float Subida = .8f;
+    static Vector3 Local(Junta p,bool alto=false) => new(p.X,Campo.Altura(p.X,p.Z)+Altura+(alto ? Subida : 0),p.Z);
 
     static void Aplicar(MultiMesh m,List<Transform3D> lista)
     {
@@ -88,21 +99,36 @@ public sealed class EsteirasMina
         revisao=rede.Revisao;
         List<Transform3D> faixas=[], ativos=[], secos=[], curvas=[], nos=[], apoios=[];
         HashSet<Junta> pontos=[];
-        foreach (var c in rede.Canos)
+        void Trecho(Vector3 a,Vector3 b,bool ligada)
         {
-            pontos.Add(c.A);
-            pontos.Add(c.B);
-            var fim=rede.Destino(c);
-            Vector3 a=Local(fim==c.A ? c.B : c.A), b=Local(fim);
             // O eixo X acompanha o sentido e a inclinação do trecho.
             var x=b-a;
             var z=x.Cross(Vector3.Up).Normalized();
             var giro=new Basis(x,z.Cross(x).Normalized(),z);
             var centro=(a+b)/2;
-            bool ligada=rede.Distancia(fim)>=0;
             (ligada ? ativos : secos).Add(new(giro*Basis.FromScale(new(.5f,.5f,.6f)),centro));
-            if (ligada) faixas.Add(new(giro,centro+new Vector3(0,.15f,0)));
+            if (ligada) faixas.Add(new(giro,centro+giro.Y*.15f));
         }
+        foreach (var c in rede.Canos)
+        {
+            pontos.Add(c.A);
+            pontos.Add(c.B);
+            var fim=rede.Destino(c);
+            Trecho(Local(fim==c.A ? c.B : c.A),Local(fim),rede.Distancia(fim)>=0);
+        }
+        foreach (var e in rede.Elevadas)
+        {
+            bool ligada=rede.Distancia(e.Para)>=0;
+            var antes=e.De;
+            foreach (var j in e.Meio())
+            {
+                Trecho(Local(antes,antes!=e.De),Local(j,true),ligada);
+                antes=j;
+            }
+            Trecho(Local(antes,true),Local(e.Para),ligada);
+        }
+        MontarPontes(rede);
+        MontarPortais(rede);
         foreach (var p in pontos)
         {
             int grau=rede.Grau(p);
@@ -121,6 +147,81 @@ public sealed class EsteirasMina
         Aplicar(colunas,apoios);
     }
 
+    static Transform3D Barra(Vector3 a,Vector3 b,float grossura)
+    {
+        var x=b-a;
+        var lado=Mathf.Abs(x.Normalized().Y)>.95f ? Vector3.Right : Vector3.Up;
+        var z=x.Cross(lado).Normalized()*grossura;
+        return new(new Basis(x,z.Cross(x).Normalized()*grossura,z),(a+b)/2);
+    }
+
+    // Escadas pelos lados da correia, vidro no trecho alto e corrimãos até as pontas.
+    void MontarPontes(Industria rede)
+    {
+        List<Transform3D> placas=[], pecas=[];
+        foreach (var e in rede.Elevadas)
+        {
+            var de=new Vector3(e.De.X,0,e.De.Z);
+            var x=new Vector3(e.Passo().X,0,e.Passo().Z);
+            var z=x.Cross(Vector3.Up);
+            float l=e.Extensao();
+            Vector3 Em(float s,float lado,float y)
+            {
+                var p=de+x*s+z*lado;
+                return p+Vector3.Up*(Campo.Altura(p.X,p.Z)+y);
+            }
+            float Piso(float s) => PonteMina.Altura(s,l);
+            var giro=new Basis(x,Vector3.Up,x.Cross(Vector3.Up));
+            const int degraus=7;
+            foreach (float lado in new[]{-1f,1f})
+            {
+                for (int ponta=0;ponta<2;ponta++)
+                for (int i=1;i<=degraus;i++)
+                {
+                    float t=PonteMina.Escada*(i-.5f)/degraus, s=ponta==0 ? t : l-t;
+                    pecas.Add(new(giro*Basis.FromScale(new(.25f,.06f,.2f)),Em(s,lado*.44f,PonteMina.Piso*i/degraus-.03f)));
+                }
+                // Longarina e corrimão acompanham a escada e o piso.
+                float[] cortes=[0,PonteMina.Escada,l-PonteMina.Escada,l];
+                for (int i=0;i<3;i++)
+                {
+                    float a=cortes[i], b=cortes[i+1];
+                    pecas.Add(Barra(Em(a,lado*.56f,Piso(a)-.03f),Em(b,lado*.56f,Piso(b)-.03f),.08f));
+                    pecas.Add(Barra(Em(a,lado*.56f,Piso(a)+.92f),Em(b,lado*.56f,Piso(b)+.92f),.055f));
+                }
+                foreach (float s in cortes) pecas.Add(Barra(Em(s,lado*.56f,0),Em(s,lado*.56f,Piso(s)+.95f),.07f));
+                // Os apoios ficam entre dois metros inteiros e deixam passar a linha de baixo.
+                for (float s=3.5f;s<l-2;s+=2) pecas.Add(Barra(Em(s,lado*.56f,0),Em(s,lado*.56f,PonteMina.Piso+.92f),.07f));
+            }
+            for (float s=PonteMina.Escada;s<l-PonteMina.Escada-.01f;)
+            {
+                float fim=Mathf.Min(s+1,l-PonteMina.Escada);
+                placas.Add(new(giro*Basis.FromScale(new(fim-s-.03f,.045f,1.06f)),Em((s+fim)/2,0,PonteMina.Piso-.03f)));
+                s=fim;
+            }
+        }
+        Aplicar(vidros,placas);
+        Aplicar(barras,pecas);
+    }
+
+    // Um portal por separador, com o item escolhido em cima.
+    readonly List<(Insumo tipo,Transform3D lugar)> icones = new();
+    void MontarPortais(Industria rede)
+    {
+        List<Transform3D> pecas=[];
+        icones.Clear();
+        foreach (var (c,tipo) in rede.Filtros)
+        {
+            var p=(Local(c.A)+Local(c.B))/2;
+            var x=(Local(c.B)-Local(c.A)) with { Y=0 };
+            var giro=new Basis(x.Normalized(),Vector3.Up,x.Normalized().Cross(Vector3.Up));
+            foreach (float s in new[]{-1f,1f}) pecas.Add(new(giro*Basis.FromScale(new(.14f,1.35f,.1f)),p+giro*new Vector3(0,.12f,s*.43f)));
+            pecas.Add(new(giro*Basis.FromScale(new(.44f,.1f,.98f)),p+Vector3.Up*.83f));
+            icones.Add((tipo,new(giro.Scaled(Vector3.One*1.15f),p+Vector3.Up*.9f)));
+        }
+        Aplicar(portais,pecas);
+    }
+
     readonly Dictionary<Insumo,int> contagem = new();
 
     public void Atualizar(Fazenda fazenda)
@@ -132,6 +233,7 @@ public sealed class EsteirasMina
         movimento.SetShaderParameter("deslocamento",u%1);
         contagem.Clear();
         int presos=0;
+        foreach (var (tipo,_) in icones) contagem[tipo]=contagem.GetValueOrDefault(tipo)+1;
         foreach (var v in rede.Volumes)
         {
             contagem[v.Tipo]=contagem.GetValueOrDefault(v.Tipo)+1;
@@ -142,10 +244,16 @@ public sealed class EsteirasMina
         Reservar(parados,presos);
         contagem.Clear();
         presos=0;
+        foreach (var (tipo,lugar) in icones)
+        {
+            int i=contagem.GetValueOrDefault(tipo);
+            contagem[tipo]=i+1;
+            foreach (var parte in itens[tipo]) parte.Lote.SetInstanceTransform(i,lugar*parte.Encaixe);
+        }
         foreach (var v in rede.Volumes)
         {
             var de=v.Anterior==default ? v.Posicao : v.Anterior;
-            var p=Local(de).Lerp(Local(v.Posicao),Mathf.Min(1,u))+Vector3.Up*.21f;
+            var p=Local(de,v.Anterior==default ? v.Alto : v.AnteriorAlto).Lerp(Local(v.Posicao,v.Alto),Mathf.Min(1,u))+Vector3.Up*.21f;
             var frente=v.Posicao-de;
             var giro=new Basis(Vector3.Up,frente.X==0 && frente.Z!=0 ? Mathf.Pi/2 : 0);
             int i=contagem.GetValueOrDefault(v.Tipo);

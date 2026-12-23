@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.28](V0.28.zip), execute `./Jogar.command --versao V0.28`. Use **U** para abrir a [pesquisa](../docs/v0.28-pesquisa.png) e gastar inspiração e componentes. Compare com as duas melhorias da bancada da V0.27. Salvar na versão anterior descarta a pesquisa, os separadores e as esteiras elevadas. [Guia](../README.md).
+
 Na [V0.27](V0.27.zip), execute `./Jogar.command --versao V0.27`. Use **M** duas vezes, posicione as máquinas com **N** e trace a [linha](../docs/v0.27-linha.png) com **L**. Compare com o pátio fixo da V0.26. Salvar na versão anterior descarta as máquinas e as esteiras novas. [Guia](../README.md).
 
 Na [V0.26](V0.26.zip), execute `./Jogar.command --versao V0.26`. Use **M** duas vezes para visitar a [mina](../docs/v0.26-mina.png), alterne o forno com **Q** e escolha uma melhoria na bancada. [Guia](../README.md).

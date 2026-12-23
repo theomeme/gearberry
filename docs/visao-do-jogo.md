@@ -381,3 +381,24 @@ A mina transforma minério e areia em componentes. Um único forno alterna entre
 ## V0.27 · Desenhar a própria linha
 
 O jogador escolhe o lugar das máquinas da mina, repete as que precisar e traça as esteiras entre elas. A hipótese é que decidir o traçado e achar o gargalo interessa mais que melhorar postos fixos. Os testes confirmam que dobrar a perfuratriz e o forno quase dobra o ferro e que dobrar só a perfuratriz não ajuda. Falta observar se jogadores percebem isso olhando a linha e se terminam o traçado na bancada sem ajuda. Ver [ADR 018](adr/018-industria-modular.md).
+
+## V0.28 · Pesquisar com a ajuda dos Mochis
+
+**Decisão.** Cada descoberta tem dois custos, pagos na torre do moinho. A inspiração vem das entregas aos Mochis e os componentes vêm da mina. Todas podem ser obtidas em uma partida e a segunda de cada ramo exige a primeira. Nada disponível até a V0.27 volta a ficar bloqueado. Ver [ADR 019](adr/019-pesquisa.md).
+
+| Ramo | Descoberta | Inspiração | Componentes | O que muda |
+| --- | --- | --- | --- | --- |
+| Fazenda | Saída rápida, já existente | 30 | 5 | O celeiro envia um broto a cada dois segundos |
+| Fazenda | Posto de troca | 90 | 15 | 12 brotos vendidos viram 1 componente, em vez de créditos |
+| Indústria | Motores reforçados, já existentes | 15 | 10 | As máquinas trabalham em dobro |
+| Indústria | Separador | 45 | 30 | O jogador escolhe que item segue para cada lado |
+| Mochis | Brinquedo mecânico | 30 | 10 | 3 brotos e 1 componente rendem 9 de inspiração |
+| Mochis | Esteira elevada com piso de vidro | 60 | 20 | Linhas se cruzam e a carga passa sob os pés |
+
+**Inspiração.** Uma ração rende 2 e um brinquedo rende 3, o mesmo que os brotos gastos em cada um. Partidas anteriores recebem até 60 pelas entregas já feitas.
+
+**Hipótese aberta.** Equilibrar as duas fontes faz jogadores escolherem ordens diferentes e saberem explicar a escolha. Os testes confirmam as regras e os efeitos, sem responder a essa pergunta. Pergunte a cada pessoa por que comprou a primeira descoberta e o que pretende comprar depois.
+
+**Ideia descartada.** Ampliar o celeiro de 12 para 36 vagas mudaria pouco. A chuva dura 20 segundos e o estoque atual já cobre 24 com a saída rápida.
+
+**Limite conhecido.** Depois das seis descobertas, a inspiração fica sem uso até uma próxima leva.

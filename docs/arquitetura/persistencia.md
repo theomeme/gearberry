@@ -86,3 +86,9 @@ Sem Local, a função Terreno.Legado calcula posições pelo índice com oito m�
 `Fazenda.Industria` guarda `Maquinas`, `Canos`, `Invertidos`, `Volumes` e `ProximoId`. Cada máquina leva número, tipo, posição, giro, receita, progresso, insumos e produto. `Canos` usa o formato de segmentos de Tubos, e `Invertidos` lista os que correm no sentido contrário. Cada item registra tipo, junta atual e junta anterior. A validação recusa máquinas sobrepostas, extração fora da jazida, números repetidos, dois itens na mesma junta e reservas acima do limite.
 
 Uma partida da V0.26 converte cada máquina instalada para o mesmo lugar, com receita e progresso, e recebe uma linha que passa pelas entradas e termina na bancada. Os campos `Perfuratriz`, `Draga`, `Forno`, `Montadora` e `FundirVidro` são lidos uma vez e deixam de ser gravados. Salvar na V0.26 descarta as máquinas novas. Ver [ADR 018](../adr/018-industria-modular.md).
+
+## V0.28 · Descobertas
+
+`Fazenda.Pesquisa` guarda `Inspiracao`, `Feitas`, `Trocar`, `Mecanicos` e `Brotos`, a contagem do posto de troca. Cada oficina registra em `Mecanicos` quantos brinquedos prontos levaram componente. `Industria` ganha `Filtros`, com trecho e item, e `Elevadas`, com início e fim no sentido da carga. O item suspenso leva `Alto`. A validação recusa uma segunda descoberta sem a primeira, melhorias sem a descoberta correspondente, separador ou elevada sem pesquisa e dois itens no mesmo metro do mesmo nível.
+
+Uma partida sem `Pesquisa` recebe as descobertas das melhorias já compradas e inspiração pelas entregas antigas, até 60. Salvar na V0.27 descarta pesquisa, separadores e elevadas. Ver [ADR 019](../adr/019-pesquisa.md).

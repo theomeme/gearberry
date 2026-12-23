@@ -9,7 +9,8 @@ public sealed partial class DemoSolar
         ClipContents=true, MouseDefaultCursorShape=Control.CursorShape.Cross };
     readonly Button fecharRede=new();
     readonly Label tituloRede=new(), legendaRede=new();
-    readonly Label ajudaTubos=new(), estadoTubos=new();
+    readonly Label ajudaTubos=new(), estadoTubos=new(), teclasRede=new();
+    const string TeclasRede="R   Inverter curva      Z   Desfazer      Roda   Zoom      Arraste com o botão do meio   Mover mapa      F   Enquadrar      Esc   Fechar";
 
     void MontarEditorTubos()
     {
@@ -21,7 +22,7 @@ public sealed partial class DemoSolar
         editorTubos.AddChild(mapaTubos);
         Texto(editorTubos,ajudaTubos,24,532,1116,32,17,Ouro);
         Texto(editorTubos,legendaRede,24,568,1100,28,15,Claro);
-        Texto(editorTubos,new(),24,601,1100,30,15,Creme,texto:"R   Inverter curva      Z   Desfazer      Roda   Zoom      Arraste com o botão do meio   Mover mapa      F   Enquadrar      Esc   Fechar");
+        Texto(editorTubos,teclasRede,24,601,1112,30,15,Creme);
     }
 
     void AbrirTubos(Camada camadaRede)
@@ -64,6 +65,9 @@ public sealed partial class DemoSolar
         duracaoAviso=0;
         exterior.PainelAberto=editorTubos.Visible=true;
         Input.MouseMode=Input.MouseModeEnum.Visible;
+        string Nova(string tecla,string nome,Descoberta d) => $"{tecla}   {nome}{(Fazenda.Pesquisa.Tem(d) ? "" : " (pesquisa)")}      ";
+        teclasRede.Text=camadaRede==Camada.Mina ? Nova("C","Separador",Descoberta.Separador)+Nova("X","Esteira elevada",Descoberta.EsteiraElevada)+
+            "R   Inverter curva      Z   Desfazer      Roda   Zoom      F   Enquadrar      Esc   Fechar" : TeclasRede;
         mapaTubos.Abrir(Fazenda,fonte,ajudaTubos,estadoTubos,camadaRede,exterior.Passa);
         AtualizarInterface();
     }

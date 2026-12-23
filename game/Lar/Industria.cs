@@ -99,7 +99,32 @@ public sealed record Volume(Insumo Tipo)
 {
     [JsonInclude] public Junta Posicao { get; internal set; }
     [JsonIgnore] public Junta Anterior { get; internal set; }
+    [JsonInclude] public bool Alto { get; internal set; }
+    [JsonIgnore] public bool AnteriorAlto { get; internal set; }
     [JsonInclude] public bool Parada { get; internal set; }
+}
+
+// O trecho filtrado só deixa passar um tipo, e esse tipo só sai da junta por ele.
+public readonly record struct Filtro(Cano Trecho,Insumo Tipo);
+
+// Uma esteira reta que sai do chão, passa por cima das outras e desce na outra ponta.
+public readonly record struct Elevada(Junta De,Junta Para)
+{
+    public const int Minimo = 4, Maximo = 12;
+    internal int Extensao() => Math.Abs(Para.X-De.X)+Math.Abs(Para.Z-De.Z);
+    internal Junta Passo() => new(Math.Sign(Para.X-De.X),Math.Sign(Para.Z-De.Z));
+    internal int Indice(Junta j)
+    {
+        int n=(j.X-De.X)*Math.Sign(Para.X-De.X)+(j.Z-De.Z)*Math.Sign(Para.Z-De.Z);
+        return n>0 && n<Extensao() && De+new Junta(Passo().X*n,Passo().Z*n)==j ? n : 0;
+    }
+    // Pontos suspensos, sem as duas pontas que tocam o chão.
+    internal IEnumerable<Junta> Meio()
+    {
+        var d=Passo();
+        for (var j=De+d; j!=Para; j+=d) yield return j;
+    }
+    internal bool Valida() => De.Valida() && Para.Valida() && (De.X==Para.X || De.Z==Para.Z) && Extensao() is >= Minimo and <= Maximo;
 }
 
 // Esteiras baixas com sentido. Cada tipo de item segue até uma entrada que o aceite.
@@ -115,6 +140,8 @@ public sealed class Industria : RedeCampo
     public List<Volume> Volumes { get; init; } = [];
     [JsonInclude] internal HashSet<Cano> Invertidos { get; private set; } = [];
     [JsonInclude] internal int ProximoId { get; private set; } = 1;
+    [JsonInclude] internal List<Filtro> Filtros { get; private set; } = [];
+    [JsonInclude] internal List<Elevada> Elevadas { get; private set; } = [];
     [JsonIgnore] public int Parados => Volumes.Count(static v=>v.Parada);
 
     public MaquinaMina? PorId(int id) => Maquinas.Find(m=>m.Id==id);
@@ -130,7 +157,12 @@ public sealed class Industria : RedeCampo
         for (int i=0;i<Maquinas.Count;i++)
             for (int j=0;j<i;j++)
                 if (Maquinas[i].Id==Maquinas[j].Id || Maquinas[i].Conflito(Maquinas[j])) return false;
-        return Volumes.DistinctBy(v=>v.Posicao).Count()==Volumes.Count;
+        if (Filtros==null || Filtros.Exists(f=>!Canos.Contains(f.Trecho) || f.Tipo is < Insumo.Minerio or > Insumo.Componente) ||
+            Filtros.DistinctBy(f=>f.Trecho).Count()!=Filtros.Count) return false;
+        if (Elevadas==null || Elevadas.Exists(e=>!e.Valida())) return false;
+        var suspensas=Elevadas.SelectMany(e=>e.Meio()).ToList();
+        if (suspensas.Distinct().Count()!=suspensas.Count || Volumes.Exists(v=>v.Alto && !suspensas.Contains(v.Posicao))) return false;
+        return Volumes.DistinctBy(v=>(v.Posicao,v.Alto)).Count()==Volumes.Count;
     }
 
     public string? PodeMontar(Extrator tipo,Terreno local)
@@ -143,6 +175,8 @@ public sealed class Industria : RedeCampo
         if (nova.Ocupa(Doca.X,Doca.Z,.6f)) return "Deixe livre a entrada da bancada.";
         foreach (var c in Canos)
             if (nova.Ocupa(c.A.X,c.A.Z) || nova.Ocupa(c.B.X,c.B.Z)) return "Há uma esteira neste lugar.";
+        foreach (var e in Elevadas)
+            if (nova.Ocupa(e.De.X,e.De.Z) || nova.Ocupa(e.Para.X,e.Para.Z) || e.Meio().Any(j=>nova.Ocupa(j.X,j.Z))) return "Há uma esteira elevada neste lugar.";
         return null;
     }
 
@@ -165,7 +199,8 @@ public sealed class Industria : RedeCampo
     // Uma estufa ocupa 4,9 m. As esteiras baixas também precisam de passagem.
     public bool Livre(Terreno estufa) =>
         !Maquinas.Exists(m=>m.Ocupa(estufa.X,estufa.Z,2.45f)) &&
-        !Canos.Any(c=>Perto(c.A,estufa) || Perto(c.B,estufa));
+        !Canos.Any(c=>Perto(c.A,estufa) || Perto(c.B,estufa)) &&
+        !Elevadas.Exists(e=>Perto(e.De,estufa) || Perto(e.Para,estufa) || e.Meio().Any(j=>Perto(j,estufa)));
     static bool Perto(Junta j,Terreno t) => Math.Abs(j.X-t.X)<2.45f && Math.Abs(j.Z-t.Z)<2.45f;
 
     // --- Traçado ---
@@ -173,7 +208,11 @@ public sealed class Industria : RedeCampo
     public override List<Cano> Editar(List<Cano> segmentos,bool remover=false)
     {
         var alterados=base.Editar(segmentos,remover);
-        if (remover) Invertidos.ExceptWith(alterados);
+        if (remover)
+        {
+            Invertidos.ExceptWith(alterados);
+            Filtros.RemoveAll(f=>alterados.Contains(f.Trecho));
+        }
         return alterados;
     }
 
@@ -210,51 +249,132 @@ public sealed class Industria : RedeCampo
         return lista;
     }
 
-    public (HashSet<Cano>,HashSet<Cano>) Copiar() => (new(Canos),new(Invertidos));
-    public void Repor((HashSet<Cano> canos,HashSet<Cano> invertidos) copia)
+    public Insumo? Filtrado(Cano c)
+    {
+        foreach (var f in Filtros) if (f.Trecho==c) return f.Tipo;
+        return null;
+    }
+
+    public void Filtrar(Cano c,Insumo? tipo)
+    {
+        if (!Canos.Contains(c)) return;
+        Filtros.RemoveAll(f=>f.Trecho==c);
+        if (tipo is {} t) Filtros.Add(new(c,t));
+        Revisao++;
+    }
+
+    public string? Elevar(Junta de,Junta para)
+    {
+        var nova=new Elevada(de,para);
+        if (de.X!=para.X && de.Z!=para.Z) return "A esteira elevada segue em linha reta.";
+        if (!nova.Valida()) return $"A esteira elevada tem de {Elevada.Minimo} a {Elevada.Maximo} metros.";
+        // Redesenhar as mesmas pontas no sentido oposto inverte a esteira.
+        bool Mesma(Elevada e) => e==nova || e.De==para && e.Para==de;
+        if (Elevadas.Exists(e=>!Mesma(e) && e.Meio().Any(j=>nova.Indice(j)>0))) return "Duas esteiras elevadas não se cruzam.";
+        Elevadas.RemoveAll(Mesma);
+        Elevadas.Add(nova);
+        Revisao++;
+        return null;
+    }
+
+    public void Baixar(Elevada e)
+    {
+        if (Elevadas.Remove(e)) Revisao++;
+    }
+
+    public sealed record Copia(HashSet<Cano> Canos,HashSet<Cano> Invertidos,List<Filtro> Filtros,List<Elevada> Elevadas);
+    public Copia Copiar() => new(new(Canos),new(Invertidos),new(Filtros),new(Elevadas));
+    public void Repor(Copia copia)
     {
         Canos.Clear();
-        Canos.UnionWith(copia.canos);
+        Canos.UnionWith(copia.Canos);
         Invertidos.Clear();
-        Invertidos.UnionWith(copia.invertidos);
+        Invertidos.UnionWith(copia.Invertidos);
+        Filtros.Clear();
+        Filtros.AddRange(copia.Filtros);
+        Elevadas.Clear();
+        Elevadas.AddRange(copia.Elevadas);
         Revisao++;
     }
 
     public Junta Destino(Cano c) => Invertidos.Contains(c) ? c.A : c.B;
-    bool Segue(Junta de,Junta para)
-    {
-        var c=Cano.Entre(de,para);
-        return Canos.Contains(c) && Destino(c)==para;
-    }
 
     // --- Rotas ---
 
-    readonly Dictionary<(Insumo?,bool),Dictionary<Junta,int>> rotas=new();
+    // A rede tem dois níveis. O mesmo metro pode ter um item no chão e outro suspenso.
+    readonly record struct No(Junta P,bool Alto);
+    readonly Dictionary<(Insumo?,bool),Dictionary<No,int>> rotas=new();
+    readonly Dictionary<Cano,Insumo> portoes=new();
+    readonly Dictionary<Junta,Elevada> suspensas=new();
     int calculadas=-1;
 
-    // Distância até a entrada mais próxima que aceita o item, seguindo o sentido das esteiras.
-    Dictionary<Junta,int> Rota(Insumo? tipo,bool bancada)
+    void Preparar()
     {
-        if (calculadas!=Revisao) { rotas.Clear(); calculadas=Revisao; }
+        if (calculadas==Revisao) return;
+        calculadas=Revisao;
+        rotas.Clear();
+        portoes.Clear();
+        suspensas.Clear();
+        foreach (var f in Filtros) portoes[f.Trecho]=f.Tipo;
+        foreach (var e in Elevadas) foreach (var j in e.Meio()) suspensas[j]=e;
+    }
+
+    // Um portão do mesmo tipo na saída da junta obriga o item a passar por ele.
+    bool TemPortao(Junta de,Insumo? tipo)
+    {
+        if (tipo is not {} t || portoes.Count==0) return false;
+        foreach (var d in passos)
+        {
+            var c=Cano.Entre(de,de+d);
+            if (portoes.TryGetValue(c,out var f) && f==t && Destino(c)==de+d) return true;
+        }
+        return false;
+    }
+
+    bool Segue(Junta de,Junta para,Insumo? tipo)
+    {
+        var c=Cano.Entre(de,para);
+        if (!Canos.Contains(c) || Destino(c)!=para) return false;
+        if (tipo==null) return true;
+        return portoes.TryGetValue(c,out var f) ? f==tipo : !TemPortao(de,tipo);
+    }
+
+    // Distância até uma entrada que aceita o item, seguindo o sentido das esteiras.
+    Dictionary<No,int> Rota(Insumo? tipo,bool bancada)
+    {
+        Preparar();
         if (rotas.TryGetValue((tipo,bancada),out var rota)) return rota;
         rota=new();
-        Queue<Junta> fila=new();
-        void Destino(Junta p) { if (rota.TryAdd(p,0)) fila.Enqueue(p); }
-        if (bancada) Destino(Doca);
+        Queue<No> fila=new();
+        void Marcar(No n,int d) { if (rota.TryAdd(n,d)) fila.Enqueue(n); }
+        if (bancada) Marcar(new(Doca,false),0);
         else foreach (var m in Maquinas)
-            if (tipo is not {} t || m.Limite(t)>0) foreach (var p in m.Entradas) Destino(p);
-        while (fila.TryDequeue(out var p))
-            foreach (var d in passos)
-                if (Segue(p+d,p) && rota.TryAdd(p+d,rota[p]+1)) fila.Enqueue(p+d);
+            if (tipo is not {} t || m.Limite(t)>0) foreach (var p in m.Entradas) Marcar(new(p,false),0);
+        while (fila.TryDequeue(out var n))
+        {
+            int d=rota[n]+1;
+            if (n.Alto)
+            {
+                var e=suspensas[n.P];
+                var antes=n.P-e.Passo();
+                if (antes!=e.De) Marcar(new(antes,true),d);
+                else if (!TemPortao(e.De,tipo)) Marcar(new(e.De,false),d);
+                continue;
+            }
+            foreach (var passo in passos)
+                if (Segue(n.P+passo,n.P,tipo)) Marcar(new(n.P+passo,false),d);
+            foreach (var e in Elevadas)
+                if (e.Para==n.P) Marcar(new(e.Para-e.Passo(),true),d);
+        }
         return rotas[(tipo,bancada)]=rota;
     }
 
-    public override int Distancia(Junta p) => Rota(null,true).TryGetValue(p,out int d) || Rota(null,false).TryGetValue(p,out d) ? d : -1;
-    public bool TemRota(Junta p,Insumo tipo) => Rota(tipo,false).ContainsKey(p) || Rota(tipo,true).ContainsKey(p);
+    public override int Distancia(Junta p) => Rota(null,true).TryGetValue(new(p,false),out int d) || Rota(null,false).TryGetValue(new(p,false),out d) ? d : -1;
+    public bool TemRota(Junta p,Insumo tipo) => Rota(tipo,false).ContainsKey(new(p,false)) || Rota(tipo,true).ContainsKey(new(p,false));
 
     // --- Transporte ---
 
-    readonly HashSet<Junta> ocupadas=new();
+    readonly HashSet<No> ocupadas=new();
     readonly Dictionary<Junta,int> vez=new();
     readonly List<Volume> pendentes=new();
 
@@ -268,8 +388,9 @@ public sealed class Industria : RedeCampo
         foreach (var v in Volumes)
         {
             v.Anterior=v.Posicao;
+            v.AnteriorAlto=v.Alto;
             v.Parada=false;
-            ocupadas.Add(v.Posicao);
+            ocupadas.Add(new(v.Posicao,v.Alto));
             pendentes.Add(v);
         }
         // Repetir enquanto alguém andar faz a fila inteira avançar junta, em qualquer traçado.
@@ -279,7 +400,7 @@ public sealed class Industria : RedeCampo
         {
             if (m.Saida==0 || Volumes.Count>=LimiteVolumes) continue;
             var porta=m.PortaSaida;
-            if (!TemRota(porta,m.Produto.Tipo) || !ocupadas.Add(porta)) continue;
+            if (!TemRota(porta,m.Produto.Tipo) || !ocupadas.Add(new(porta,false))) continue;
             m.Saida--;
             Volumes.Add(new(m.Produto.Tipo) { Posicao=porta,Anterior=porta });
         }
@@ -288,9 +409,9 @@ public sealed class Industria : RedeCampo
     bool Mover(Volume v,Inventario bolsa)
     {
         var p=v.Posicao;
-        if (p==Doca ? bolsa.Guardar(v.Tipo,1) : Entregar(p,v.Tipo))
+        if (!v.Alto && (p==Doca ? bolsa.Guardar(v.Tipo,1) : Entregar(p,v.Tipo)))
         {
-            ocupadas.Remove(p);
+            ocupadas.Remove(new(p,false));
             Volumes.Remove(v);
             return true;
         }
@@ -306,26 +427,56 @@ public sealed class Industria : RedeCampo
         return false;
     }
 
-    bool Seguir(Volume v,Dictionary<Junta,int> rota)
+    bool Seguir(Volume v,Dictionary<No,int> rota)
     {
         var p=v.Posicao;
-        int inicio=vez.GetValueOrDefault(p);
-        for (int i=0;i<4;i++)
+        if (v.Alto)
         {
-            int k=(inicio+i)%4;
-            var q=p+passos[k];
-            if (!Segue(p,q) || !rota.ContainsKey(q) || !ocupadas.Add(q)) continue;
-            ocupadas.Remove(p);
-            v.Posicao=q;
-            vez[p]=(k+1)%4;
+            if (!suspensas.TryGetValue(p,out var e)) return false;
+            var q=p+e.Passo();
+            return Ir(v,new(q,q!=e.Para),rota);
+        }
+        // Quatro direções no chão e depois as subidas que partem daqui.
+        int inicio=vez.GetValueOrDefault(p), total=4+Elevadas.Count;
+        for (int i=0;i<total;i++)
+        {
+            int k=(inicio+i)%total;
+            No q;
+            if (k<4)
+            {
+                q=new(p+passos[k],false);
+                if (!Segue(p,q.P,v.Tipo)) continue;
+            }
+            else
+            {
+                var e=Elevadas[k-4];
+                if (e.De!=p || TemPortao(p,v.Tipo)) continue;
+                q=new(p+e.Passo(),true);
+            }
+            if (!Ir(v,q,rota)) continue;
+            vez[p]=(k+1)%total;
             return true;
         }
         return false;
     }
 
+    bool Ir(Volume v,No q,Dictionary<No,int> rota)
+    {
+        if (!rota.ContainsKey(q) || !ocupadas.Add(q)) return false;
+        ocupadas.Remove(new(v.Posicao,v.Alto));
+        v.Posicao=q.P;
+        v.Alto=q.Alto;
+        return true;
+    }
+
     // Itens de um trecho removido voltam ao inventário.
-    internal int Recolher(Inventario bolsa) => Volumes.RemoveAll(v=>
-        Grau(v.Posicao)==0 && !Maquinas.Exists(m=>m.PortaSaida==v.Posicao) && bolsa.Guardar(v.Tipo,1));
+    internal int Recolher(Inventario bolsa)
+    {
+        Preparar();
+        return Volumes.RemoveAll(v=>(v.Alto ? !suspensas.ContainsKey(v.Posicao) :
+            Grau(v.Posicao)==0 && !Elevadas.Exists(e=>e.De==v.Posicao || e.Para==v.Posicao) &&
+            !Maquinas.Exists(m=>m.PortaSaida==v.Posicao)) && bolsa.Guardar(v.Tipo,1));
+    }
 
     // A mina fixa da V0.26 vira quatro máquinas no mesmo lugar, ligadas por uma linha
     // que passa pelas entradas e termina na bancada.

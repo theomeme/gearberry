@@ -1,6 +1,6 @@
 # ADR 018 · Máquinas livres e esteiras com sentido
 
-**Status** — Aceito na V0.27. Substitui os postos fixos da mina no [ADR 017](017-mineracao.md) e reutiliza a rede do [ADR 014](014-tubulacoes.md) e a fila do [ADR 016](016-fila-fisica.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.27. Substitui os postos fixos da mina no [ADR 017](017-mineracao.md) e reutiliza a rede do [ADR 014](014-tubulacoes.md) e a fila do [ADR 016](016-fila-fisica.md). Estendido na V0.28 pelo [ADR 019](019-pesquisa.md), com separador e esteira elevada. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

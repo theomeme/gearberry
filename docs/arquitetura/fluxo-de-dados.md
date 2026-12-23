@@ -255,3 +255,27 @@ flowchart TD
 ```
 
 A decisão se repete a cada metro. Diante de uma entrada cheia, o item segue para outra máquina ou para a bancada, se a linha continuar. Se o trecho até a máquina estiver ocupado, ele também tenta o da bancada. Nas bifurcações os itens alternam os lados. Uma fila com espaço à frente avança inteira no mesmo passo. O limite é de 160 itens em viagem. O [ADR 018](../adr/018-industria-modular.md) registra custos e alternativas.
+
+## V0.28 · De onde vêm os dois custos
+
+```mermaid
+flowchart LR
+    B[Brotos] --> K[Cozinha]
+    B --> O[Oficina]
+    K -->|ração, +2| A[Abrigo dos Mochis]
+    O -->|brinquedo, +3| A
+    O -->|mecânico, +9| A
+    A --> I[Inspiração]
+    M[Montadora] --> C[Componentes]
+    B -->|12 vendidos no posto de troca| C
+    C -->|1 por brinquedo mecânico| O
+    I --> P{Descoberta na torre}
+    C --> P
+    P --> F[Fazenda: saída rápida e posto de troca]
+    P --> D[Indústria: motores e separador]
+    P --> H[Mochis: brinquedo mecânico e esteira elevada]
+```
+
+A inspiração é somada quando a entrega chega ao abrigo. O brinquedo mecânico debita o componente ao ficar pronto. Com o posto de troca ligado, a venda de brotos deixa de render créditos.
+
+Na mina, a busca de caminho considera o chão e as elevadas. Um trecho com separador só entra na rota do item marcado, e as outras saídas da mesma junta deixam de servir a esse item. Na subida, o item disputa a vez com as saídas do chão. O [ADR 019](../adr/019-pesquisa.md) registra custos e alternativas.
