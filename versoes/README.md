@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.20](V0.20.zip), execute `./Jogar.command --versao V0.20`. Siga o [percurso de extração](../README.md) e compare o inventário após 12 segundos com a V0.19. Salvar na versão antiga descarta as máquinas e seus ciclos.
+
 Na [V0.19](V0.19.zip), execute `./Jogar.command --versao V0.19`. Siga o [percurso da bancada](../README.md) e compare o saldo depois de ampliar a ala oeste. Salvar na V0.18 descarta o inventário, a bancada e os tempos de reposição.
 
 Na [V0.18](V0.18.zip), execute `./Jogar.command --versao V0.18`. Monte o kit e use **G** para expandir, **J** para ver as fileiras e **K** para ver o distribuidor. Compare a [viagem dos brotos](../README.md) com a saída da V0.17. Evite salvar na versão anterior, que não entende os módulos nem as cargas em trânsito.

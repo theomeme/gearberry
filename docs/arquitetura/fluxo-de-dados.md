@@ -118,3 +118,20 @@ flowchart LR
 ```
 
 Cada ponto fica indisponível por 30 segundos de simulação após a coleta. O jogador pode buscar outro ponto durante a espera. A expansão em lote também exige a bancada construída.
+
+## V0.20 · Extração automática
+
+[ADR 011](../adr/011-extracao.md) · [Estado salvo](persistencia.md)
+
+```mermaid
+flowchart LR
+    I[Inventário] -->|2 tábuas e 1 pedra uma vez| S[Serraria]
+    I -->|2 tábuas e 2 pedras uma vez| P[Pedreira]
+    F[Relógio da fazenda] -->|se ligada| S
+    F -->|se ligada| P
+    S -->|4 tábuas a cada 12 s| I
+    P -->|3 pedras a cada 12 s| I
+    I -->|comando do jogador| A[Expandir ala oeste]
+```
+
+Cada instalação exige bancada. Uma pausa local mantém a fração de ciclo já cumprida. Os lotes entram no inventário sem passar pelo celeiro. A serragem manual continua disponível.

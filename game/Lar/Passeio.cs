@@ -63,7 +63,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.19";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.20";
         camera.Name = "Olhar";
         camera.Far = 125;
         camera.Fov = 67;
@@ -98,6 +98,8 @@ public partial class Passeio : Jardim
         return item;
     }
 
+    void Bloco(float x, float z, float l, float p) => blocos.Add(new Rect2(x - l / 2, z - p / 2, l, p).Grow(.24f));
+
     protected override void Bosque()
     {
         var moinho = Modelo("building_windmill_red", -13, -5, 6, .25f);
@@ -116,7 +118,6 @@ public partial class Passeio : Jardim
                 m.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
         // Limites no plano XZ, com folga para o corpo do jogador.
-        void Bloco(float x, float z, float l, float p) => blocos.Add(new Rect2(x - l / 2, z - p / 2, l, p).Grow(.24f));
         if (!Integrado) Bloco(3.5f, -5, 4.6f, 8.8f);
         if (!Integrado) Bloco(Estufa.X, Estufa.Z, 4, 4.2f);
         else
@@ -144,6 +145,7 @@ public partial class Passeio : Jardim
         {
             Bloco(LocalBancada.X,LocalBancada.Y,2.14f,1);
             MontarClareira();
+            MontarExtratores();
         }
         Lago();
         Floresta();
@@ -272,6 +274,7 @@ public partial class Passeio : Jardim
     {
         (pos, giro, inclinacao) = vista switch
         {
+            15 => (new Vector2(-4.5f,12.5f),Pi,-.075f),
             14 => (new Vector2(-4.5f,12.25f),0f,RedeAtiva?.Bolsa.Construida==true ? -.26f : -.49f),
             11 => (new Vector2(-19.8f,7.1f), RedeAtiva?.Linha.Total==2 ? 2.1f : 1.37f, -.11f),
             12 => (new Vector2(7,8.3f), .67f, .23f),

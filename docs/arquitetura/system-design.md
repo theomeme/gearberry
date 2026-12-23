@@ -1,6 +1,6 @@
 # System Design do Gearberry
 
-**Referência jogável · V0.19** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
+**Referência jogável · V0.20** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
 
 A pergunta central é se o jogador consegue construir uma rede, caminhar até o abrigo e reconhecer o efeito da produção nos Mochis. A arquitetura mantém uma única fazenda por partida ativa. Uma câmera acompanha o passeio da entrada aos Mochis enquanto a produção continua. O jogo é local e para um jogador.
 
@@ -12,6 +12,8 @@ flowchart LR
     D -->|comandos e tempo| F[Fazenda]
     P -->|fonte próxima| D
     F -->|coleta e receitas| N[Inventário]
+    N -->|ciclos independentes| EX[Serraria e pedreira]
+    EX -->|lotes| N
     N -->|materiais disponíveis| D
     F -->|passos de tempo| L[Logistica]
     L -->|até 200 ciclos| I[Irrigacao]
@@ -40,6 +42,7 @@ As setas indicam responsabilidade e circulação dos dados. Por exemplo, quem pa
 | Pergunta | Guia | Decisão |
 | --- | --- | --- |
 | Onde termina a cena e começa a regra de jogo? | [Componentes e bibliotecas](componentes.md) | [001 · Godot e C#](../adr/001-godot-csharp.md) |
+| Como automatizar os materiais? | [Fluxo de dados](fluxo-de-dados.md) | [011 · Extração](../adr/011-extracao.md) |
 | Como coletar materiais e construir? | [Fluxo de dados](fluxo-de-dados.md) | [010 · Materiais](../adr/010-materiais.md) |
 | Como expandir e acompanhar as caixas? | [Fluxo de dados](fluxo-de-dados.md) | [009 · Logística modular](../adr/009-logistica-modular.md) |
 | O que controla as prioridades? | [Fluxo de dados](fluxo-de-dados.md) | [008 · Central](../adr/008-central-da-torre.md) |

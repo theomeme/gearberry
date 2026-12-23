@@ -110,6 +110,7 @@ public partial class Passeio
             NaBancada=true;
             alcance=pos.DistanceTo(LocalBancada);
         }
+        AtualizarExtratores(fazenda,livre,ref alcance);
         foreach (var ponto in fontes)
         {
             bool esgotado=bolsa.Restante(ponto.Id,fazenda.Tempo)>0;
@@ -119,6 +120,7 @@ public partial class Passeio
             float d=pos.DistanceTo(ponto.Centro);
             if (d>=alcance) continue;
             NaBancada=false;
+            ExtratorProximo=null;
             AlvoColeta=ponto;
             alcance=d;
         }

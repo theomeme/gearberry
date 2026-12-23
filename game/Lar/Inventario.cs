@@ -8,8 +8,75 @@ public enum Insumo { Madeira, Pedra, Tabua }
 public readonly record struct Parcela(Insumo Tipo, int Quantidade);
 public sealed record Receita(Parcela[] Entradas, Parcela[] Saidas);
 
+public sealed record ProjetoExtrator(Receita Instalacao, Parcela Lote);
+public enum Extrator { Serraria, Pedreira }
+
+public sealed class Producao
+{
+    public const int Ciclo = 12;
+    [JsonInclude] public bool Instalada { get; private set; }
+    [JsonInclude] public bool Ligada { get; private set; }
+    [JsonInclude] public double Progresso { get; private set; }
+
+    internal bool Valida(bool bancada) => Instalada
+        ? bancada && Progresso >= 0 && Progresso < Ciclo
+        : !Ligada && Progresso == 0;
+
+    internal void Alternar()
+    {
+        Instalada = true;
+        Ligada = !Ligada;
+    }
+
+    internal bool ConcluirCiclo(double passo)
+    {
+        if (!Ligada) return false;
+        Progresso += passo;
+        if (Progresso < Ciclo) return false;
+        Progresso -= Ciclo;
+        return true;
+    }
+}
+
 public sealed class Inventario
 {
+    [JsonInclude] public Producao Serraria { get; private set; } = new();
+    [JsonInclude] public Producao Pedreira { get; private set; } = new();
+    public Producao Maquina(Extrator tipo) => tipo == Extrator.Serraria ? Serraria : Pedreira;
+    static readonly ProjetoExtrator Serra = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,1)], []), new(Insumo.Tabua,4));
+    static readonly ProjetoExtrator Mina = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,2)], []), new(Insumo.Pedra,3));
+    public static ProjetoExtrator Projeto(Extrator tipo) => tipo == Extrator.Serraria ? Serra : Mina;
+
+    public bool PodeInstalar(Extrator tipo) => Construida && !Maquina(tipo).Instalada && Lotes(Projeto(tipo).Instalacao)>0;
+
+    internal string? Acionar(Extrator tipo)
+    {
+        if (!Construida) return "Construa a bancada com H e E primeiro.";
+        var maquina = Maquina(tipo);
+        if (!maquina.Instalada)
+        {
+            var custo = Projeto(tipo).Instalacao;
+            if (Aplicar(custo,1) is {} erro) return erro;
+        }
+        maquina.Alternar();
+        return null;
+    }
+
+    // Um passo fixo da fazenda. Reserva cheia conserva o progresso do ciclo.
+    internal void Avancar(double passo)
+    {
+        Produzir(Serraria,Serra.Lote,passo);
+        Produzir(Pedreira,Mina.Lote,passo);
+    }
+
+    void Produzir(Producao maquina, Parcela lote, double passo)
+    {
+        if (!maquina.Ligada) return;
+        int atual = Quantidade(lote.Tipo);
+        if (atual > int.MaxValue-lote.Quantidade) return;
+        if (maquina.ConcluirCiclo(passo)) Itens[lote.Tipo] = atual+lote.Quantidade;
+    }
+
     public const int Reposicao = 30;
     public static readonly Receita Bancada = new([new(Insumo.Madeira,4),new(Insumo.Pedra,2)], []);
     public static readonly Receita Serragem = new([new(Insumo.Madeira,2)], [new(Insumo.Tabua,2)]);
@@ -24,6 +91,7 @@ public sealed class Inventario
 
     internal bool Valido(double tempo)
     {
+        if (Serraria?.Valida(Construida) != true || Pedreira?.Valida(Construida) != true) return false;
         if (Itens == null || Retorno == null) return false;
         foreach (var (tipo,n) in Itens)
             if (!Enum.IsDefined(tipo) || n < 0) return false;

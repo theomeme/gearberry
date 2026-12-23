@@ -149,3 +149,13 @@ Referência V0.18, com expansão de 20 créditos. Critério da [decisão de mate
 - A cópia arquivada passou com `./Jogar.command --versao V0.19 --headless --max-fps 30 --quit-after 1600 --script "$PWD/testes/solar.gd" -- /tmp/gb19zip coleta`. Com `--fixed-fps 20` no lugar do limite em tempo real, o percurso passou com aviso ao sair sobre um AudioStreamWAV e oito reproduções WAV. O aviso não apareceu na execução em tempo real nem na captura em janela.
 
 O passo fixo não mede desempenho gráfico. Faltam medir FPS, observar jogadores encontrando a clareira e avaliar o esforço de coleta manual em escala. Para o devlog, gravar a compra em G da V0.18 e depois o saldo antes e depois de usar a bancada da V0.19.
+
+## V0.20 · Extração automática
+
+Referência V0.19. O [ADR 011](../adr/011-extracao.md) exige construir a segunda estufa sem repetir a coleta depois de instalar os postos.
+
+- macOS em Apple M1, Godot 4.8 .NET e .NET 10. [Testes de regras](../../testes/Program.cs) a 5, 15, 60 e 144 quadros simulados por segundo passaram. Após 6 s, pausar a pedreira, salvar e avançar 12 s deu 4 tábuas, nenhuma pedra e 6 s acumulados na pedreira. Retomar por 6 s e ampliar deixou 4 tábuas e nenhuma pedra. A leitura de uma gravação sem os campos dos postos preservou os materiais.
+- [Percurso automatizado](../../testes/solar.gd) em janela com Metal e Forward+. Coletar uma vez em cada fonte, construir a bancada, serrar, instalar ambos os postos e confirmar saldos zerados. Pausar a pedreira pelo inventário, salvar e retomar. Montar o kit, caminhar até a pedreira e religar com E. O estoque alcançou 4 tábuas e 3 pedras. A bancada instalou a segunda estufa e consumiu o lote. [Máquinas](../v0.20-extracao.png) e [controle](../v0.20-controle.png).
+- A cópia passou com `./Jogar.command --versao V0.20 --headless --quit-after 1500 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gb20zip extracao`. Regressões sem janela incluíram coleta manual, interiores, campanha, percurso a pé, torre, celeiro e linha de 200 estufas com estoque preparado. Oito diagramas renderizados e links locais verificados.
+
+O teste com passo fixo não mede FPS gráfico. O ritmo de expansão ainda precisa de observação com jogadores. Para o devlog, comparar o inventário parado na V0.19 com o primeiro lote entrando na V0.20.

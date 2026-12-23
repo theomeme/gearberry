@@ -13,12 +13,12 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.17 | Entregue | Ajustar prioridades e regras na torre do moinho. |
 | V0.18 | Entregue | Acompanhar as esteiras e ampliar a ala oeste até 200 estufas. |
 | V0.19 | Entregue | Coletar madeira e pedra a pé, construir uma bancada, fabricar tábuas e ampliar a ala com materiais. |
+| V0.20 | Entregue | Instalar a serraria e a pedreira, controlar a produção e usar os materiais para ampliar a ala oeste. |
 
 ## Propostas para os próximos experimentos
 
 | Versão | Foco | Pergunta para o teste |
 | --- | --- | --- |
-| V0.20 | Extração automática, serraria e pedreira | A fazenda consegue produzir os materiais da próxima estufa sem coleta manual? |
 | V0.21 | Mineração, fundição, vidro e componentes | Novas receitas justificam combinar linhas de produção? |
 | V0.22 | Construção livre e esteiras personalizadas | O jogador consegue planejar e alterar rotas no terreno? |
 | V0.23 | Pesquisa e árvore de tecnologias | Que escolhas de desbloqueio mudam a estratégia de expansão? |

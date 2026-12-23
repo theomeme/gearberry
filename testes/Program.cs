@@ -667,6 +667,36 @@ foreach (int fps in new[] { 5, 15, 60, 144 })
 }
 Console.WriteLine("V0.17 · prioridades, meta móvel, reserva, excedentes e gravação OK");
 
+foreach (int fps in new[]{5,15,60,144})
+{
+    var f=Plantar();
+    var b=f.Bolsa;
+    Verificar(b.Acionar(Extrator.Serraria)!=null,"Instalação sem bancada");
+    Aplicar(b.Coletar(0,Insumo.Madeira,0));
+    Aplicar(b.Coletar(1,Insumo.Pedra,0));
+    Aplicar(b.Construir());
+    Verificar(b.Acionar(Extrator.Pedreira)!=null && b.Quantidade(Insumo.Pedra)==3,"Débito sem tábuas");
+    Aplicar(b.Serrar(2));
+    Aplicar(b.Acionar(Extrator.Serraria));
+    Aplicar(b.Acionar(Extrator.Pedreira));
+    Verificar(b.Lotes(Inventario.Estufa)==0,"Sobras da obra");
+    for(int i=0;i<fps*6;i++) f.Avancar(1.0/fps);
+    Aplicar(b.Acionar(Extrator.Pedreira));
+    f=Reabrir(f);
+    b=f.Bolsa;
+    for(int i=0;i<fps*12;i++) f.Avancar(1.0/fps);
+    Verificar(b.Quantidade(Insumo.Tabua)==4 && b.Quantidade(Insumo.Pedra)==0 && b.Pedreira.Progresso==6,"Pausa local "+fps);
+    Aplicar(b.Acionar(Extrator.Pedreira));
+    for(int i=0;i<fps*6;i++) f.Avancar(1.0/fps);
+    Aplicar(f.Expandir(1));
+    Verificar(f.Valida && b.Quantidade(Insumo.Tabua)==4 && b.Quantidade(Insumo.Pedra)==0,"Expansão automática "+fps);
+    var legado=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+    legado["Bolsa"]!.AsObject().Remove("Serraria");
+    legado["Bolsa"]!.AsObject().Remove("Pedreira");
+    var anterior=JsonSerializer.Deserialize<Fazenda>(legado.ToJsonString())!;
+    Verificar(anterior.Valida && !anterior.Bolsa.Serraria.Instalada && anterior.Bolsa.Quantidade(Insumo.Tabua)==4,"Migração V0.19");
+}
+Console.WriteLine("V0.20 · extração, pausa e retomada OK");
 static void Equipar(Fazenda f)
 {
     var b=f.Bolsa;

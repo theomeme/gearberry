@@ -269,6 +269,7 @@ public sealed class Fazenda
             Energia = Math.Min(Capacidade, disponivel - usado);
             bool chuva = Chuva;
             Tempo += Passo;
+            Bolsa.Avancar(Passo);
             Linha.Avancar(this, Passo, chuva);
             foreach (var l in Ligacoes) l.Fluxo = Math.Max(0, l.Fluxo - Passo);
             foreach (var m in Maquinas)

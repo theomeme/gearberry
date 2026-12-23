@@ -349,3 +349,7 @@ A expansão ocupa fileiras no oeste da fazenda, com compra por créditos e pausa
 ## V0.19 · Construção com materiais
 
 O jogador coleta madeira e pedra em primeira pessoa, monta a bancada e transforma madeira em tábuas. Cada estufa adicional na ala oeste consome quatro tábuas e três pedras. Esses valores são provisórios. O kit inicial continua gratuito. O crédito das vendas continua disponível para a grade. A extração automática é uma hipótese do [roadmap](roadmap.md).
+
+## V0.20 · Produzir para expandir
+
+Depois de construir a bancada, a primeira coleta permite escolher entre uma estufa imediata e duas máquinas permanentes. Em conjunto elas repõem o custo de uma estufa a cada 12 segundos de simulação. O jogador decide quando gastar o estoque. O ritmo é provisório. Ver [ADR 011](adr/011-extracao.md).

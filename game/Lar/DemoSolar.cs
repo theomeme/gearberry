@@ -153,6 +153,13 @@ public sealed partial class DemoSolar
 
     public bool Tecla(Key tecla)
     {
+        if (!Editando && tecla == Key.M)
+        {
+            if (mochila.Visible) AbrirBolsa(false);
+            if (torre.Visible) ExibirTorre(false);
+            VisitarLinha(15);
+            return true;
+        }
         if (mochila.Visible && tecla != Key.Escape)
         {
             if (tecla is Key.I or Key.E) AbrirBolsa(false);
@@ -273,7 +280,7 @@ public sealed partial class DemoSolar
         horta.Atualizar(Fazenda, Editando, exterior.Modulo);
         mundo.Atualizar(Fazenda, Editando, hover, id, acao == Acao.Ligar ? id : -1,
             acao == Acao.Mover ? selecionada?.Tipo : compra);
-        int zona = exterior.NaBancada ? 7 : exterior.AlvoColeta is {} fonteLocal ? 1000+fonteLocal.Id : exterior.Modulo >= 0 ? 10+exterior.Modulo : exterior.NoDistribuidor ? 6 : exterior.NaTorre ? 5 : exterior.NoCeleiro ? 4 : exterior.NoPoco ? 1 : exterior.NaEstufa ? 2 : exterior.Dentro ? 3 : 0;
+        int zona = exterior.ExtratorProximo is {} maquinaLocal ? 8+(int)maquinaLocal : exterior.VistaExtracao ? 210 : exterior.NaBancada ? 7 : exterior.AlvoColeta is {} fonteLocal ? 1000+fonteLocal.Id : exterior.Modulo >= 0 ? 10+exterior.Modulo : exterior.NoDistribuidor ? 6 : exterior.NaTorre ? 5 : exterior.NoCeleiro ? 4 : exterior.NoPoco ? 1 : exterior.NaEstufa ? 2 : exterior.Dentro ? 3 : 0;
         if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0 || zona != zonaAnterior)
             AtualizarInterface();
         zonaAnterior = zona;
@@ -545,14 +552,14 @@ public sealed partial class DemoSolar
         else if (noPoco && !pronta)
             dica.Text = $"E   {(h.BombaLigada ? "Desligar" : "Ligar")} bomba     0   Montar estufa     T   Torre";
         else if (!pronta)
-            dica.Text = montarPoco ? "9   Poço     H   Coleta e bancada     I   Inventário     WASD   Andar     Tab   Ocultar" :
+            dica.Text = montarPoco ? "9   Poço     H   Coleta e bancada     I   Inventário     M   Extração" :
                 "Siga o tubo até a estufa perto do moinho ou use 0.   •   Tab   Ocultar";
         else if (noPoco)
             dica.Text = $"E   {(h.BombaLigada ? "Desligar" : "Ligar")} bomba     0   Estufa     Tab   Ocultar";
         else if (naEstufa)
             dica.Text = $"E   {(h.CultivoLigado ? "Pausar" : "Retomar")} cultivo      Q   {(h.EnviarRede ? "Vender brotos" : "Enviar ao celeiro")}      G   Expandir      3   Celeiro";
         else
-            dica.Text = "H   Bancada    I   Inventário    G   Logística    J   Estufas    K   Distribuidor    T   Torre";
+            dica.Text = "H   Bancada    I   Inventário    G   Logística    J   Estufas    M   Extração    T   Torre";
     }
 
     void AtualizarInterface()
@@ -576,7 +583,7 @@ public sealed partial class DemoSolar
                 f.Dica;
         if (!Editando)
         {
-            if (exterior.NaBancada || exterior.AlvoColeta != null) PainelColeta();
+            if (exterior.VistaExtracao || exterior.ExtratorProximo != null || exterior.NaBancada || exterior.AlvoColeta != null) PainelColeta();
             else if (exterior.Modulo >= 0)
             {
                 var modulo=f.Linha.Modulos[exterior.Modulo];

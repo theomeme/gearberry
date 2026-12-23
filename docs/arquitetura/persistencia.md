@@ -12,6 +12,7 @@ flowchart TD
     P -. opcional .-> S[EstadoSolar]
     S --> F[Fazenda]
     F -. opcional .-> I[Bolsa - materiais, bancada e reposições]
+    I -. opcional .-> EX[Serraria e Pedreira - instalação, atividade e progresso]
     F --> H[Horta - Irrigacao]
     F -. opcional .-> T[Central - regras, limites, excedentes e histórico]
     F -. opcional .-> L[Linha - módulos, modo, fila e vez]
@@ -49,3 +50,7 @@ Sem Linha, a partida recebe uma linha sem módulos adicionais nem cargas. A espe
 ## V0.19 · Inventário
 
 Na ausência de `Fazenda.Bolsa`, o jogo mantém os módulos existentes e inicia com inventário vazio e bancada por construir. A bolsa registra `Itens`, `Construida` e `Retorno` por ponto, em segundos de simulação. Rejeitam-se quantidades negativas, tipos desconhecidos e prazos além de 30 segundos no futuro. Os pontos 0 e 1 ficam na clareira, 100 a 139 no lago e 200 em diante no bosque. O painel aberto é transitório.
+
+## V0.20 · Produção
+
+Cada posto em `Fazenda.Bolsa` guarda `Instalada`, `Ligada` e `Progresso` em segundos no intervalo [0, 12). Um posto instalado exige bancada. Um posto ausente na gravação começa desligado, sem instalação nem progresso. Os itens da V0.19 continuam disponíveis. O tempo fora do jogo não gera lotes.

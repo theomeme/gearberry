@@ -10,9 +10,18 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
-## V0.19 · Da coleta à segunda estufa
+## V0.20 · Serraria e pedreira
 
 Execute `./Jogar.command` e escolha **Explorar fazenda**.
+
+1. Use **H** para ir à clareira. Colete com **E** na árvore à esquerda e na rocha à direita. Volte com **H**, abra a bancada com **E**, construa a bancada e escolha **Serrar tudo**.
+2. Na [bancada](docs/v0.20-bancada.png), invista as 4 tábuas e 3 pedras nas duas máquinas. A serraria custa 2 tábuas e 1 pedra. A pedreira custa 2 tábuas e 2 pedras. Também é possível construir com **E** junto a cada posto.
+3. Use **M** a pé para ver a [extração](docs/v0.20-extracao.png). A cada 12 segundos de simulação a serraria entrega 4 tábuas e a pedreira entrega 3 pedras. Pause ou retome uma delas com **E** de perto ou pelo [inventário](docs/v0.20-controle.png) com **I**.
+4. Monte o kit gratuito com **9** e três toques em **E**, depois **0** e dois toques em **E**. Use **G** para aplicar os materiais em novas estufas e **J** para visitar a ala oeste. Na grade, **M** continua movendo peças.
+
+## V0.19 · Da coleta à segunda estufa
+
+Execute `./Jogar.command --versao V0.19` e escolha **Explorar fazenda**.
 
 1. Ande à esquerda do ponto de partida ou use **H** para chegar à clareira. Aproxime-se da árvore à esquerda e da rocha à direita. Use **E** em cada uma para obter 8 madeiras e 5 pedras. **I** mostra o inventário. Cada fonte se recupera em 30 segundos de simulação.
 2. Volte ao centro da clareira. Use **E**, escolha **Construir bancada** (4 madeiras e 2 pedras) e **Serrar tudo**. Sobram 4 tábuas e 3 pedras. Feche com **I**. [Ver a bancada](docs/v0.19-clareira.png).

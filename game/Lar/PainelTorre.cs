@@ -24,6 +24,11 @@ public sealed partial class DemoSolar
             else if (h.Etapa != MontagemRural.Completa) Avisar("Termine a montagem do poço (9) e da estufa (0) antes de escolher o destino.");
             else h.AlternarDestino();
         }
+        else if (exterior.ExtratorProximo is {} tipo)
+        {
+            if (Fazenda.Bolsa.Acionar(tipo) is {} erro) Avisar(erro);
+            exterior.AtualizarColeta(Fazenda,false);
+        }
         else if (exterior.NaBancada) AbrirBolsa(true);
         else if (exterior.AlvoColeta is {} ponto)
         {

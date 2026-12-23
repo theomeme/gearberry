@@ -105,8 +105,8 @@ func iniciar():
     if "escala" in args:
         await medir_escala()
         return
-    if "coleta" in args:
-        await testar_coleta()
+    if "coleta" in args or "extracao" in args:
+        await testar_coleta("extracao" in args)
         return
     if "linha" in args:
         await testar_linha()
@@ -663,7 +663,7 @@ func testar_torre():
     DirAccess.remove_absolute(pasta)
     quit(1 if falhou else 0)
 
-func testar_coleta():
+func testar_coleta(automatica):
     await clicar("Explorar fazenda")
     tecla(KEY_I)
     await esperar()
@@ -682,15 +682,37 @@ func testar_coleta():
     await ferramenta("ConstruirBancada")
     await ferramenta("SerrarTudo")
     await foto("bancada")
+    if automatica:
+        await ferramenta("Serraria")
+        await ferramenta("Pedreira")
+        tecla(KEY_M)
+        await esperar(42)
+        await foto("extracao")
+        tecla(KEY_I)
+        await esperar()
+        await ferramenta("Pedreira")
+        await foto("controle")
     tecla(KEY_I)
     var f = await salvar()
-    conferir(f.Bolsa.Construida and f.Bolsa.Itens.Tabua==4 and f.Bolsa.Itens.Pedra==3,"Coleta ou bancada")
+    if automatica:
+        conferir(f.Bolsa.Itens.Tabua==0 and f.Bolsa.Itens.Pedra==0 and f.Bolsa.Serraria.Ligada and not f.Bolsa.Pedreira.Ligada and f.Bolsa.Pedreira.Progresso>0,"Instalação e pausa")
+    else:
+        conferir(f.Bolsa.Construida and f.Bolsa.Itens.Tabua==4 and f.Bolsa.Itens.Pedra==3,"Coleta ou bancada")
     await clicar("Voltar ao menu")
     await clicar("Continuar")
     tecla(KEY_9)
     for i in 3: tecla(KEY_E)
     tecla(KEY_0)
     for i in 2: tecla(KEY_E)
+    if automatica:
+        tecla(KEY_M)
+        await mover(KEY_D, func(): return root.get_camera_3d().position.x < -5.85)
+        await mover(KEY_W, func(): return root.get_camera_3d().position.z > 14.15)
+        tecla(KEY_E)
+        await esperar(245)
+        var gerado=await salvar()
+        conferir(gerado.Bolsa.Itens.Tabua==4 and gerado.Bolsa.Itens.Pedra==3,"Produção automática")
+        await clicar("Retomar")
     tecla(KEY_H)
     await esperar()
     await foto("clareira")
@@ -703,10 +725,14 @@ func testar_coleta():
     await esperar()
     await foto("segunda")
     var fim=await salvar()
-    conferir(fim.Linha.Modulos.size()==1 and fim.Creditos==45 and fim.Bolsa.Itens.Tabua==0 and fim.Bolsa.Itens.Pedra==0,"Expansão por materiais")
+    conferir(fim.Linha.Modulos.size()==1 and (fim.Creditos>=45 if automatica else fim.Creditos==45) and fim.Bolsa.Itens.Tabua==0 and fim.Bolsa.Itens.Pedra==0,"Expansão por materiais")
+    if automatica and not falhou: print("Extração OK, partida retomada, duas máquinas e estufa com materiais produzidos")
     if not falhou: print("Coleta OK, bancada, retomada e segunda estufa sem gastar créditos")
     jogo.queue_free()
     await esperar()
+    if DisplayServer.get_name()=="headless":
+        OS.delay_msec(400)
+        await esperar()
     DirAccess.remove_absolute(pasta.path_join("partida08.json"))
     DirAccess.remove_absolute(pasta)
     quit(1 if falhou else 0)
