@@ -1,6 +1,6 @@
 # ADR 023 · Água do poço na casa e rodízio dos Mochis
 
-**Status** — Aceito na V0.29. Acrescenta um destino à rede do [ADR 014](014-tubulacoes.md) e uma fonte de inspiração ao [ADR 019](019-pesquisa.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.29. Acrescenta um destino à rede do [ADR 014](014-tubulacoes.md) e uma fonte de inspiração ao [ADR 019](019-pesquisa.md). Desde a V0.30, a sede espera o lanche do [ADR 028](028-mesa-dos-mochis.md) terminar. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

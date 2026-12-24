@@ -1,9 +1,10 @@
 extends SceneTree
 # Percurso e contorno do cenário. Uso com janela, a partir de game/:
-#   --script ../testes/cenario.gd --fixed-fps 30 -- <pasta> [sacada] [colisao]
+#   --script ../testes/cenario.gd --fixed-fps 30 -- <pasta> [sacada] [colisao] [construcoes]
 # Sem nomes, executa tudo. O mapa de colisão precisa da janela para desenhar as formas.
 const CASA = Vector2(-1.8,-4.65)
 var pasta: String
+var gravacao: String
 var jogo: Node
 var exterior: Node
 var camera: Camera3D
@@ -68,7 +69,10 @@ func iniciar():
     DirAccess.make_dir_recursive_absolute(pasta)
     root.size = Vector2i(1280,720)
     jogo = load("res://Lar/Jogo.tscn").instantiate()
-    jogo.get_node("Menu").Pasta = pasta
+    # A partida do teste fica longe das fotos e das partidas de quem joga.
+    gravacao = OS.get_temp_dir().path_join("gearberry-cenario-"+str(Time.get_ticks_usec()))
+    DirAccess.make_dir_recursive_absolute(gravacao)
+    jogo.get_node("Menu").Pasta = gravacao
     root.add_child(jogo)
     root.add_child(SemMouse.new())
     await esperar(8)
@@ -78,12 +82,14 @@ func iniciar():
     exterior = jogo.get_node("Casa/Exterior")
     camera = exterior.get_node("Olhar")
     var partes = args.slice(1)
-    if partes.is_empty(): partes = ["sacada","colisao"]
+    if partes.is_empty(): partes = ["sacada","colisao","construcoes"]
     for parte in partes: await call(parte)
     jogo.queue_free()
     await esperar()
     OS.delay_msec(400)
     await esperar()
+    DirAccess.remove_absolute(gravacao.path_join("partida08.json"))
+    DirAccess.remove_absolute(gravacao)
     if falhas == 0: print("Cenário OK  ",partes)
     quit(1 if falhas else 0)
 
@@ -123,16 +129,54 @@ void fragment() {
 
 # Compara o que se vê entre 35 cm e a altura dos olhos com o lugar por onde se passa.
 func colisao():
-    if DisplayServer.get_name() == "headless": return
-    var limites = {"casa":[Rect2(-7.5,-12.5,19.5,13),1.2,.6],"fazenda":[Rect2(-23.9,-28.9,45.8,46.8),30.0,6.0]}
-    for nome in limites:
-        var medida = await medir(nome,limites[nome][0],24 if nome == "casa" else 14)
-        print("%s  parede invisível %.1f m²  atravessa objeto %.1f m²  isolada %.1f m²" % [nome,medida[0],medida[1],medida[2]])
-        conferir(medida[0] <= limites[nome][1],"Parede invisível demais em "+nome)
-        conferir(medida[1] <= limites[nome][2],"Objetos sem contorno em "+nome)
-        conferir(medida[2] < .5,"Área sem saída em "+nome)
+    await comparar("casa",Rect2(-7.5,-12.5,19.5,13),24,Vector2(0,-4.4),1.2,.6)
+    await comparar("fazenda",Rect2(-23.9,-28.9,45.8,46.8),14,Vector2(0,-4.4),30.0,6.0)
 
-func medir(nome,area,px):
+func comparar(nome,area,px,dentro,invisivel,atravessa):
+    if DisplayServer.get_name() == "headless": return
+    var medida = await medir(nome,area,px,dentro)
+    print("%s  parede invisível %.1f m²  atravessa objeto %.1f m²  isolada %.1f m²" % [nome,medida[0],medida[1],medida[2]])
+    conferir(medida[0] <= invisivel,"Parede invisível demais em "+nome)
+    conferir(medida[1] <= atravessa,"Objetos sem contorno em "+nome)
+    conferir(medida[2] < .5,"Área sem saída em "+nome)
+
+func apertar(texto):
+    for b in jogo.find_children("*","Button",true,false):
+        if b.text == texto and b.is_visible_in_tree(): b.pressed.emit()
+    await esperar(4)
+
+# Um galpão cheio, um campo, um silo e uma torre, escritos na gravação. A busca parte do corredor do galpão.
+func construcoes():
+    await tocar(KEY_ESCAPE)
+    await apertar("Salvar")
+    var arquivo = gravacao.path_join("partida08.json")
+    var maquinas = []
+    var vagas = [[4,-38,-7,2],[4,-42,-7,2],[5,-46,-7,2],[9,-50,-7,2],[5,-40,-1,0],[9,-48,-1,0]]
+    for i in vagas.size():
+        var v = vagas[i]
+        maquinas.append('{"Id":%d,"Tipo":%d,"Local":{"X":%d,"Z":%d,"Giro":%d},"Galpao":1}' % [i+2,v[0],v[1],v[2],v[3]])
+    maquinas.append('{"Id":8,"Tipo":7,"Local":{"X":-28,"Z":-18,"Giro":2}}')
+    maquinas.append('{"Id":9,"Tipo":6,"Local":{"X":-28,"Z":-8,"Giro":2}}')
+    var texto = FileAccess.get_file_as_string(arquivo).replace('"Construida":false','"Construida":true')
+    texto = texto.replace('"Industria":{"Maquinas":[],"Galpoes":[],"Lavouras":[]','"Industria":{"Maquinas":[%s],"Galpoes":[{"Id":1,"Local":{"X":-44,"Z":-4,"Giro":2}}],"Lavouras":[{"Id":10,"X":-48,"Z":-24,"Largura":12,"Fundura":8,"Canto":0}]' % ",".join(maquinas))
+    var antigo = RegEx.create_from_string('("Industria":[{].*?"ProximoId":)\\d+')
+    texto = antigo.sub(texto,"${1}11")
+    var arq = FileAccess.open(arquivo,FileAccess.WRITE)
+    arq.store_string(texto)
+    arq.close()
+    await apertar("Voltar ao menu")
+    await apertar("Continuar")
+    exterior.Visitar(Vector2(-44,3)-CASA,0,0)
+    # A porta do galpão, o corredor entre as máquinas e a volta por outro lado.
+    for p in [["o corredor do galpão",-44,-4],["o balcão de chegada",-51,-3.6],["o balcão de saída",-37,-3.6],["o corredor do galpão",-44,-4],["a calçada",-44,3]]:
+        await andar(Vector2(p[1],p[2]),p[0])
+    conferir(exterior.NoGalpao == 1,"O galpão não apareceu na partida")
+    exterior.Visitar(Vector2(-31,3.4)-CASA,48,2)
+    await foto("construcoes")
+    # Restam as bandejas das máquinas e a calha do campo, que se atravessam como as esteiras.
+    await comparar("construcoes",Rect2(-56,-28,34,32),14,Vector2(-44,-4),3.0,3.5)
+
+func medir(nome,area,px,dentro):
     var w = int(area.size.x*px)
     var h = int(area.size.y*px)
     var vista = SubViewport.new()
@@ -159,13 +203,14 @@ func medir(nome,area,px):
     tinta.set_shader_parameter("area",Vector4(area.position.x,area.position.y,area.size.x,area.size.y))
     var molhada = tinta.duplicate()
     molhada.set_shader_parameter("agua",true)
-    # Capim, flores, paisagem distante e Mochis não seguram o passeio. O jogador contorna os Mochis.
+    # O pórtico do campo se move e não prende quem está no trigo.
+    # Capim, trigo, flores, paisagem distante e Mochis não seguram o passeio. O jogador contorna os Mochis.
     var soltos = [exterior.get_node_or_null("Paisagem"),jogo.get_node("Casa/SalaDosPets/Mochis"),jogo.get_node("Casa/SalaDosPets/Novelo")]
     var escondidos = []
     var formas = []
     for m in jogo.find_children("*","GeometryInstance3D",true,false):
         if not m.is_visible_in_tree(): continue
-        var solto = str(m.name).begins_with("Mato")
+        var solto = str(m.name).begins_with("Mato") or m.name == "Trigo" or m.get_parent().name in ["Portico","Molinete"]
         for g in soltos: solto = solto or g != null and g.is_ancestor_of(m)
         if solto:
             escondidos.append(m)
@@ -231,7 +276,7 @@ func medir(nome,area,px):
         onda = nova
     var visto = PackedByteArray()
     visto.resize(w*h)
-    var inicio = (Vector2(0,-4.4)-area.position)*px
+    var inicio = (dentro-area.position)*px
     var fila = [int(inicio.y)*w+int(inicio.x)]
     visto[fila[0]] = 1
     var n = 0

@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.30](V0.30.zip), execute `./Jogar.command --versao V0.30`. Pressione **I**, abra **Cultivo** e escolha **Ir ao moinho** para ver o [anexo](../docs/v0.30-moinho.png) que mói o trigo. Na V0.29, use **2** e dê a volta pela esquerda. As pás giram, mas o moinho não produz nada. Abra **B** e **N** nas duas versões para comparar as [obras](../docs/v0.30-obras.png). A V0.29 recusa uma partida com itens ou máquinas novas e deixa o arquivo intacto. Sem eles, ela abre, e salvar por lá descarta galpões, campos, moinho e mesa. [Guia](../README.md).
+
 Na [V0.29](V0.29.zip), execute `./Jogar.command --versao V0.29`. Na entrada, segure **W** até atravessar a casa e chegar ao quintal. Repita na V0.28, em que a caminhada para no guarda-corpo. Compare o [fundo](../docs/v0.29-fundo.png) nas duas e abra a rede de água com **P**. Uma partida da V0.29 abre na V0.28, mas salvar por lá descarta a água da tigela. [Guia](../README.md).
 
 Na [V0.28](V0.28.zip), execute `./Jogar.command --versao V0.28`. Use **U** para abrir a [pesquisa](../docs/v0.28-pesquisa.png) e gastar inspiração e componentes. Compare com as duas melhorias da bancada da V0.27. Salvar na versão anterior descarta a pesquisa, os separadores e as esteiras elevadas. [Guia](../README.md).

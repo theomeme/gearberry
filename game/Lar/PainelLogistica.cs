@@ -37,8 +37,8 @@ public sealed partial class DemoSolar
         Texto(logistica,new(),12,3,450,38,23,texto:"Construção   /   Estufas");
         Texto(logistica,capacidade,415,6,480,32,17,Verde,HorizontalAlignment.Right);
         Texto(logistica,materiais,12,44,875,26,16,Claro);
-        Botao(logistica,new(),"MaisUma","Posicionar estufa",12,82,246,41,()=>Planejar());
-        Botao(logistica,completar,"Maximo","",268,82,310,41,()=>Planejar(true));
+        Botao(logistica,new(),"MaisUma","Posicionar estufa",12,82,246,41,()=>Planejar(Peca.Estufa));
+        Botao(logistica,completar,"Maximo","",268,82,310,41,()=>Planejar(Peca.Estufa,true));
         Botao(logistica,enviar,"EnviarLinha","",592,82,302,41,()=>Configurar(8));
         Texto(logistica,resultadoCompra,12,126,880,32,15,Verde);
         Texto(logistica,new(),12,165,310,36,22,texto:"Distribuidor");

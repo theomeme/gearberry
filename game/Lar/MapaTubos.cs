@@ -24,6 +24,8 @@ public sealed partial class MapaTubos : Control
     readonly HashSet<Junta> terminais=new();
     readonly Stack<(List<Cano> trechos,bool apagar)> historico=new();
     readonly List<Vector2> ligados=new(), soltos=new();
+    // Galpões, campos, torres e silos ocupam a altura das esteiras da coleta.
+    readonly List<Area> altas=new();
     static readonly Color agua=new("4fc9ee"), seco=new("ff8a66"), ouro=new("ffce77"), texto=new("fff3d2"), fundo=new("14332f");
     public Camada Camada { get; private set; }
     bool Esteiras => Camada==Camada.Coleta;
@@ -54,7 +56,7 @@ public sealed partial class MapaTubos : Control
         dizer=aviso;
     }
 
-    public void Abrir(Fazenda f,Camada camada,System.Func<Junta,bool> passagem)
+    public void Abrir(Fazenda f,Camada camada,System.Predicate<Junta> passagem)
     {
         fazenda=f;
         Camada=camada;
@@ -67,6 +69,8 @@ public sealed partial class MapaTubos : Control
         terminais.Add(Rede.Raiz);
         if(!Mina) for(int i=0;i<f.Linha.Total;i++) terminais.Add(Rede.Porta(f.Linha,i));
         if(camada==Camada.Agua) terminais.Add(Tubulacao.Casa);
+        altas.Clear();
+        foreach(var obra in f.Industria.Obras()) if(Esteiras && obra.Alta) altas.Add(obra.Planta);
         PrepararMina();
         linhas.SetShaderParameter("plano",Esteiras ? 1f : 0f);
         linhas.SetShaderParameter("elevacao",Esteiras ? global::Gearberry.Esteiras.Altura : Mina ? EsteirasMina.Altura : TubosCampo.Altura);
@@ -84,7 +88,7 @@ public sealed partial class MapaTubos : Control
             min=new(Min(min.X,j.X),Min(min.Y,j.Z));
             max=new(Max(max.X,j.X),Max(max.Y,j.Z));
         }
-        foreach(var j in terminais) Incluir(j);
+        foreach(var j in Mina ? EmUso() : terminais) Incluir(j);
         foreach(var c in Rede.Canos) { Incluir(c.A); Incluir(c.B); }
         // As placas das estufas ocupam o espaço acima delas.
         vista.Enquadrar(new Rect2(min,max-min).GrowIndividual(2,3.5f,2,1),livre,Esteiras ? 66 : 63,Esteiras ? global::Gearberry.Esteiras.Altura : 0);
@@ -119,6 +123,9 @@ public sealed partial class MapaTubos : Control
         var feitos=Rede.Editar(partes,apagar);
         if(feitos.Count>0) historico.Push((feitos,apagar));
     }
+
+    bool Impedido(Junta de,Junta para) => Mina ? Bloqueado(de,para) :
+        altas.Count>0 && Industria.Passos(de,para,vertical).Exists(p=>altas.Exists(a=>a.Tem(p.para) || a.Tem(p.de)));
 
     // Um botão da barra não tem peça sob o cursor. Ele escolhe a ferramenta para o próximo clique.
     public void Acionar(Key tecla)
@@ -210,8 +217,9 @@ public sealed partial class MapaTubos : Control
             else if(Mina) CliqueMina(p);
             else if(inicio is {} de)
             {
-                Alterar(RedeCampo.Tracar(de,p,vertical),false);
-                inicio=terminais.Contains(p) || p==de ? null : p;
+                if(Impedido(de,p)) aviso="Há uma construção no caminho.   R   Inverte a curva. Você também pode marcar mais curvas.";
+                else Alterar(RedeCampo.Tracar(de,p,vertical),false);
+                if(aviso=="") inicio=terminais.Contains(p) || p==de ? null : p;
             }
             else inicio=p;
         }
@@ -356,7 +364,7 @@ public sealed partial class MapaTubos : Control
         var cor=ouro;
         if(ferramenta==Ferramenta.Tracar && inicio is {} de)
         {
-            if(Mina && Bloqueado(de,alvo)) cor=seco;
+            if(Impedido(de,alvo)) cor=seco;
             if(elevando && !new Elevada(de,alvo).Valida()) cor=seco;
             if(elevando) Ponte(de,alvo,cor);
             else

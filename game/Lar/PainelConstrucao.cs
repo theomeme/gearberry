@@ -111,15 +111,21 @@ public sealed partial class DemoSolar
 
     // Cartões da barra de baixo: figura, nome, custo ou atalho.
     const int LarguraCartao = 101, AlturaCartao = 88;
-    Label Ficha(Panel barra, Button botao, int i, string id, string atalho, string texto, Texture2D? figura, Action executar)
+    Label Ficha(Panel barra, Button botao, int i, string id, string atalho, string texto, Texture2D? figura, Action executar, int largura = LarguraCartao, int inicio = 9)
     {
-        Botao(barra, botao, id, "", 9 + i * (LarguraCartao + 5), 8, LarguraCartao, AlturaCartao, executar);
-        bool foto = figura is ViewportTexture;
-        Figura(botao, figura, foto ? 10 : 35, foto ? 2 : 13, foto ? 82 : 31, foto ? 50 : 31);
+        Botao(barra, botao, id, "", inicio + i * (largura + 5), 8, largura, AlturaCartao, executar);
+        bool foto = figura is ImageTexture;
+        int lado = foto ? 82 : 31;
+        var quadro = Figura(botao, figura, (largura - lado) / 2, foto ? 2 : 13, lado, foto ? 50 : 31);
+        if (foto)
+        {
+            quadro.Name = "Foto";
+            quadro.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+        }
         Texto(botao, new() { Name = "Atalho" }, 7, 3, 34, 20, 13, Verde, texto: atalho);
-        Texto(botao, new() { Name = "Titulo" }, 2, 49, LarguraCartao - 4, 19, 14, Creme, HorizontalAlignment.Center, texto);
+        Texto(botao, new() { Name = "Titulo" }, 2, 49, largura - 4, 19, 14, Creme, HorizontalAlignment.Center, texto);
         var extra = new Label();
-        Texto(botao, extra, 2, 66, LarguraCartao - 4, 18, 13, Ouro, HorizontalAlignment.Center);
+        Texto(botao, extra, 2, 66, largura - 4, 18, 13, Ouro, HorizontalAlignment.Center);
         foreach (var filho in botao.GetChildren()) if (filho is Control c) c.MouseFilter = Control.MouseFilterEnum.Ignore;
         return extra;
     }
@@ -139,27 +145,79 @@ public sealed partial class DemoSolar
         return barra;
     }
 
-    // Cada figura é tirada uma vez do modelo tridimensional que será construído.
-    ViewportTexture Retrato(Action<Node3D> montar, float tamanho)
+    readonly Queue<(ImageTexture Foto, Action<Node3D> Montar, float Tamanho, float Altura)> retratos = new();
+    SubViewport? estudio;
+    Camera3D? olho;
+    Node3D? palco;
+
+    // Cada figura é uma foto do modelo tridimensional que será construído.
+    ImageTexture Retrato(Action<Node3D> montar, float tamanho, float altura = .62f)
     {
-        var estudio = new SubViewport
+        var foto = new ImageTexture();
+        retratos.Enqueue((foto, montar, tamanho, altura));
+        return foto;
+    }
+
+    bool fotografando;
+
+    void Fotos(bool ligar)
+    {
+        if (fotografando == ligar) return;
+        fotografando = ligar;
+        if (ligar) RenderingServer.FramePostDraw += Fotografar;
+        else RenderingServer.FramePostDraw -= Fotografar;
+    }
+
+    // Uma foto por quadro, enquanto o menu está na tela. Um estúdio por ficha manteria a memória de vídeo de todos.
+    void Fotografar()
+    {
+        if (estudio == null)
         {
-            Size = new(246, 150), OwnWorld3D = true, TransparentBg = true, Msaa3D = Viewport.Msaa.Msaa4X,
-            RenderTargetUpdateMode = SubViewport.UpdateMode.Once
-        };
-        camada.AddChild(estudio);
-        var palco = new Node3D();
+            estudio = new() { Size = new(246, 150), OwnWorld3D = true, TransparentBg = true, Msaa3D = Viewport.Msaa.Msaa4X };
+            camada.AddChild(estudio);
+            estudio.AddChild(new DirectionalLight3D { RotationDegrees = new(-46, -34, 0), LightColor = new("ffecd0"), LightEnergy = 1.25f });
+            olho = new()
+            {
+                Fov = 24, Environment = new() { BackgroundMode = Godot.Environment.BGMode.ClearColor,
+                    AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new("e6efff"), AmbientLightEnergy = .72f }
+            };
+            estudio.AddChild(olho);
+        }
+        if (palco != null)
+        {
+            var imagem = estudio.GetTexture().GetImage();
+            imagem.GenerateMipmaps();
+            retratos.Dequeue().Foto.SetImage(imagem);
+            palco.Free();
+            palco = null;
+        }
+        if (!retratos.TryPeek(out var proximo))
+        {
+            Fotos(false);
+            estudio.QueueFree();
+            return;
+        }
+        palco = new();
         estudio.AddChild(palco);
-        montar(palco);
-        palco.AddChild(new DirectionalLight3D { RotationDegrees = new(-46, -34, 0), LightColor = new("ffecd0"), LightEnergy = 1.25f });
-        var olho = new Camera3D
-        {
-            Fov = 24, Environment = new() { BackgroundMode = Godot.Environment.BGMode.ClearColor,
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new("e6efff"), AmbientLightEnergy = .72f }
-        };
-        palco.AddChild(olho);
-        olho.LookAtFromPosition(new Vector3(2.7f, 2.9f, 3.9f) * tamanho, new(0, .62f * tamanho, 0));
-        return estudio.GetTexture();
+        proximo.Montar(palco);
+        olho!.LookAtFromPosition(new Vector3(2.7f, 2.9f, 3.9f) * proximo.Tamanho, new(0, proximo.Altura * proximo.Tamanho, 0));
+        estudio.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+    }
+
+    // Botão com figura à esquerda e a letra do atalho no canto.
+    void Ilustrar(Button botao, string figura, string letra, int largura)
+    {
+        botao.Icon = Icones.Figura(figura);
+        botao.AddThemeConstantOverride("icon_max_width", 17);
+        botao.AddThemeConstantOverride("h_separation", 5);
+        botao.Alignment = HorizontalAlignment.Left;
+        foreach (string estado in new[] { "normal", "hover", "pressed", "hover_pressed" })
+            botao.GetThemeStylebox(estado).ContentMarginLeft = 7;
+        botao.AddThemeColorOverride("icon_pressed_color", new Color("153b32"));
+        botao.AddThemeColorOverride("icon_hover_pressed_color", new Color("153b32"));
+        var atalho = new Label { Name = "Atalho" };
+        Texto(botao, atalho, largura - 20, 1, 16, 12, 10, Verde, HorizontalAlignment.Right, letra);
+        atalho.MouseFilter = Control.MouseFilterEnum.Ignore;
     }
 
     void MontarInterface()
@@ -174,23 +232,14 @@ public sealed partial class DemoSolar
         moeda = Figura(pedido, Icones.Figura("creditos"), 244, 12, 18, 18);
 
         Painel(abas, "Abas", 429, 48);
-        string[] teclas = ["B", "N", "P", "V", "L"], nomes = ["Grade", "Obras", "Água", "Coleta", "Mina"], figuras = ["grade", "obras", "tubos", "coleta", "mina"];
-        for (int i = 0; i < 5; i++)
+        string[] teclas = ["B", "N", "P", "V", "L"], nomes = ["Grade", "Obras", "Água", "Coleta", "Esteiras"], figuras = ["grade", "obras", "tubos", "coleta", "linhas"];
+        int[] larguras = [80, 79, 75, 82, 95];
+        for (int i = 0, x = 7; i < 5; x += larguras[i++] + 1)
         {
             int modo = i;
             modos[i] = new Button { ToggleMode = true, TooltipText = $"{teclas[i]}   {nomes[i]}" };
-            Botao(abas, modos[i], "Aba" + figuras[i], nomes[i], 7 + i * 83, 6, 82, 36, () => MudarCamada(modo), 14);
-            modos[i].Icon = Icones.Figura(figuras[i]);
-            modos[i].AddThemeConstantOverride("icon_max_width", 17);
-            modos[i].AddThemeConstantOverride("h_separation", 5);
-            modos[i].Alignment = HorizontalAlignment.Left;
-            foreach (string estado in new[] { "normal", "hover", "pressed", "hover_pressed" })
-                modos[i].GetThemeStylebox(estado).ContentMarginLeft = 7;
-            modos[i].AddThemeColorOverride("icon_pressed_color", new Color("153b32"));
-            modos[i].AddThemeColorOverride("icon_hover_pressed_color", new Color("153b32"));
-            var letra = new Label { Name = "Atalho" };
-            Texto(modos[i], letra, 62, 1, 16, 12, 10, Verde, HorizontalAlignment.Right, teclas[i]);
-            letra.MouseFilter = Control.MouseFilterEnum.Ignore;
+            Botao(abas, modos[i], "Aba" + figuras[i], nomes[i], x, 6, larguras[i], 36, () => MudarCamada(modo), 14);
+            Ilustrar(modos[i], figuras[i], teclas[i], larguras[i]);
         }
 
         Painel(saldos, "Recursos", 471, 62);
@@ -266,7 +315,11 @@ public sealed partial class DemoSolar
         Botao(comandos, new(), "FecharComandos", "F1   Fechar", 566, 14, 126, 36, () => AbrirComandos(false));
         var tela = camada.GetViewport();
         tela.SizeChanged += Posicionar;
-        camada.TreeExiting += () => tela.SizeChanged -= Posicionar;
+        camada.TreeExiting += () =>
+        {
+            tela.SizeChanged -= Posicionar;
+            Fotos(false);
+        };
         Posicionar();
     }
 
@@ -274,7 +327,7 @@ public sealed partial class DemoSolar
     {
         var area = camada.GetViewport().GetVisibleRect().Size;
         editorTubos.Size = mapaTubos.Size = area;
-        obra.Position = new((area.X - obra.Size.X) / 2, area.Y - 132);
+        obra.Position = new((area.X - obra.Size.X) / 2, area.Y - obra.Size.Y - 24);
         PosicionarHud(area);
         mochila.Position = (area - mochila.Size) / 2;
         torre.Position = (area - torre.Size) / 2;
@@ -417,8 +470,10 @@ public sealed partial class DemoSolar
         }
         else if (modo == 1)
         {
+            static string Contar(int n, string um, string varios) => $"{n} {(n == 1 ? um : varios)}";
             objetivo.Text = "Obras da fazenda";
-            progresso.Text = $"{f.Linha.Total} estufa{(f.Linha.Total == 1 ? "" : "s")}   •   {f.Industria.Maquinas.Count} máquina{(f.Industria.Maquinas.Count == 1 ? "" : "s")} na mina";
+            progresso.Text = $"{Contar(f.Linha.Total, "estufa", "estufas")}   •   {Contar(f.Industria.Maquinas.Count, "máquina", "máquinas")}\n" +
+                $"{Contar(f.Industria.Galpoes.Count, "galpão", "galpões")}   •   {Contar(f.Industria.Lavouras.Count, "campo de trigo", "campos de trigo")}";
         }
         tempo.Text = Velocidade == 0 ? "Espaço  Retomar" : "Espaço  Pausar";
         tempo.SetPressedNoSignal(Velocidade == 0);

@@ -10,6 +10,7 @@ sealed class TubosCampo
     readonly List<(Vector3 a,Vector3 b)>[] ondas=[[],[],[],[]];
     Tubulacao? anterior;
     int revisao,total;
+    (int Galpoes,int Campos) cobertos;
 
     public TubosCampo(Node3D pai,Oficina oficina)
     {
@@ -46,6 +47,10 @@ sealed class TubosCampo
     void Montar(Fazenda f)
     {
         var rede=f.Tubos;
+        cobertos=(f.Industria.Galpoes.Count,f.Industria.Lavouras.Count);
+        // O tubo passa por baixo do piso do galpão e da terra do campo.
+        List<Area> pisos=[..f.Industria.Galpoes.ConvertAll(static g=>g.Planta),..f.Industria.Lavouras.ConvertAll(static l=>l.Planta)];
+        bool Coberto(Junta j) => pisos.Exists(p=>p.Tem(j));
         anterior=rede;
         revisao=rede.Revisao;
         total=f.Linha.Total;
@@ -54,8 +59,9 @@ sealed class TubosCampo
         foreach(var onda in ondas) onda.Clear();
         foreach(var c in rede.Canos)
         {
-            pontos.Add(c.A);
-            pontos.Add(c.B);
+            if(Coberto(c.A) && Coberto(c.B)) continue;
+            if(!Coberto(c.A)) pontos.Add(c.A);
+            if(!Coberto(c.B)) pontos.Add(c.B);
             var a=Ponto(c.A);
             var b=Ponto(c.B);
             int d=rede.Distancia(c.A), e=rede.Distancia(c.B);
@@ -101,7 +107,7 @@ sealed class TubosCampo
 
     public bool Atualizar(Fazenda f)
     {
-        if(anterior!=f.Tubos || revisao!=f.Tubos.Revisao || total!=f.Linha.Total) Montar(f);
+        if(anterior!=f.Tubos || revisao!=f.Tubos.Revisao || total!=f.Linha.Total || cobertos!=(f.Industria.Galpoes.Count,f.Industria.Lavouras.Count)) Montar(f);
         bool bombear=f.Bebedouro.Enchendo(f,f.Chuva);
         if(!bombear && f.Horta.BombaLigada && !f.Chuva)
             for(int i=0;i<total;i++)

@@ -10,9 +10,24 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.30 · Galpão de vidro, torre de cultivo, trigo e moinho
+
+Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. **F1** mostra [todos os comandos](docs/v0.30-comandos.png). Os materiais vêm da mina, conforme o guia da V0.27 abaixo.
+
+1. Pressione **B** e depois **N** para abrir as [obras](docs/v0.30-obras.png). **Q** alterna entre Cultivo e Indústria, e **1–6** escolhem a peça. O cartão mostra quantas o inventário permite.
+2. **Trigo.** Escolha o campo e [arraste de um canto ao outro](docs/v0.30-arrasto.png). Ele cresce em 45 segundos, ou na metade do tempo com chuva, e o [pórtico](docs/v0.30-campo.png) colhe tudo de uma passada.
+3. **Moinho.** Pressione **L** e ligue a saída do campo à entrada do [moinho](docs/v0.30-moinho.png). Seis trigos viram três farinhas. Um silo no caminho guarda até 60 grãos entre as safras.
+4. **Galpão.** Em Indústria, posicione o [galpão de vidro](docs/v0.30-galpao.png). Escolha forno, montadora ou padaria e clique em uma [vaga acesa](docs/v0.30-vagas.png). As esteiras chegam a um balcão e saem pelo outro. Entre a pé e veja a [ponte rolante](docs/v0.30-dentro.png) levar as peças.
+5. **Torre.** A [torre de cultivo](docs/v0.30-torre.png) usa a energia que sobra na grade. Com um painel de folga e as baterias cheias, ela dá quatro morangos a cada 24 segundos.
+6. **Mesa.** Leve pães, tortas e morangos até a portinhola na frente da casa, à direita da porta. Com quatro porções, os Mochis se sentam para o [lanche](docs/v0.30-lanche.png). São quatro metas, a primeira paga 60 créditos.
+
+Sem esteiras, **E** recolhe e abastece qualquer construção, inclusive a mesa. **Delete** desmonta e devolve tudo. O [inventário](docs/v0.30-inventario.png) ganhou a aba Cultivo, e a [camada de esteiras](docs/v0.30-esteiras.png) mostra a linha inteira.
+
+Partidas da V0.29 continuam valendo e recebem o anexo do moinho e a mesa vazia. O limite de máquinas da indústria passou de 40 para 60.
+
 ## V0.29 · Cenário, vista aérea e água para os Mochis
 
-Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. **F1** mostra [todos os comandos](docs/v0.29-comandos.png).
+Execute `./Jogar.command --versao V0.29` e escolha **Explorar fazenda** ou continue uma partida. **F1** mostra [todos os comandos](docs/v0.29-comandos.png).
 
 1. Caminhe em linha reta da entrada à porta verde. A sala, a [varanda](docs/v0.29-varanda.png) e o quintal ficam no mesmo eixo, e a varanda agora tem saída.
 2. Pressione **B** para ver a [grade de cima](docs/v0.29-grade.png). Na mesma câmera, **N** abre as [obras](docs/v0.29-obras.png), **P** a [água](docs/v0.29-agua.png), **V** a coleta e **L** a [mina](docs/v0.29-mina.png). **WASD** move, a roda aproxima, **E** gira e **F** centraliza.

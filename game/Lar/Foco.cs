@@ -4,11 +4,13 @@ namespace Gearberry;
 
 public partial class Passeio
 {
-    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator, Mina, Bebedouro, Mochi }
+    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator, Mina, Bebedouro, Mochi, Mesa, Galpao, Lavoura, Moinho }
     public Alvo Foco { get; private set; }
     public Vector3 Ancora { get; private set; }
     public int Modulo { get; private set; } = -1;
     public int MochiProximo { get; private set; } = -1;
+    // Galpão ou campo na mira.
+    public int ObraProxima { get; private set; }
     public bool NaBancada => Foco == Alvo.Bancada;
     public bool NaEstufa => Foco == Alvo.Estufa;
     public bool NoPoco => Foco == Alvo.Poco;
@@ -22,7 +24,7 @@ public partial class Passeio
         Foco=Alvo.Nenhum;
         Modulo=MochiProximo=-1;
         ExtratorProximo=null;
-        MaquinaProxima=0;
+        MaquinaProxima=ObraProxima=0;
         AlvoColeta=null;
         if (grade || !Integrado) return;
         float melhor=float.PositiveInfinity;
@@ -49,6 +51,7 @@ public partial class Passeio
         if (Dentro)
         {
             Candidato(Alvo.Bebedouro,new(SalaDosPets.LugarDaAgua.X,SalaDosPets.LugarDaAgua.Z),2.7f,SalaDosPets.LugarDaAgua.Y);
+            Candidato(Alvo.Mesa,new(MesaDosMochis.Lugar.X,MesaDosMochis.Lugar.Z),2.1f,MesaDosMochis.Lugar.Y);
             for(int i=0;i<Companhia.Length;i++) Candidato(Alvo.Mochi,Companhia[i],2.3f,Alturas[i],i);
             if (Foco==Alvo.Mochi) MochiProximo=indice;
             return;
@@ -65,7 +68,22 @@ public partial class Passeio
         foreach(var posto in postos)
             Candidato(Alvo.Extrator,posto.Centro,2.6f,1.15f+Campo.Altura(posto.Centro.X,posto.Centro.Y),(int)posto.Tipo);
         foreach(var m in fazenda.Industria.Maquinas)
-            Candidato(Alvo.Mina,new(m.Local.X,m.Local.Z),2.9f,1.15f+Campo.Altura(m.Local.X,m.Local.Z),m.Id);
+            Candidato(Alvo.Mina,new(m.Local.X,m.Local.Z),m.Armazena || m.Tipo==Extrator.Torre ? 3.6f : 2.9f,1.15f+Campo.Altura(m.Local.X,m.Local.Z),m.Id);
+        foreach(var g in fazenda.Industria.Galpoes)
+        {
+            if (!g.Planta.Tem(pos.X,pos.Y,3)) continue;
+            var predio=SetorCultivo.Transformar(g.Local);
+            foreach (int balcao in new[]{Galpao.Chegada,Galpao.Pronto})
+            {
+                var (x,z)=Galpao.Lugar(balcao);
+                var p=predio*new Vector3(x,0,z);
+                Candidato(Alvo.Galpao,new(p.X,p.Z),2.7f,.95f,g.Id);
+            }
+        }
+        foreach(var l in fazenda.Industria.Lavouras)
+            Candidato(Alvo.Lavoura,Cacamba(l),2.8f,.95f,l.Id);
+        Candidato(Alvo.Moinho,new(-15.4f,-7),3.1f,1.15f);
+        Candidato(Alvo.Mesa,new(MesaDosMochis.Portinhola.X,MesaDosMochis.Portinhola.Z),2.6f,MesaDosMochis.Portinhola.Y);
         for(int i=0;i<fontes.Count;i++)
             Candidato(Alvo.Fonte,fontes[i].Centro,2.26f,fontes[i].Tipo==Insumo.Pedra ? 1.04f : 1.36f,i);
         for(int i=0;i<fazenda.Linha.Modulos.Count;i++)
@@ -87,6 +105,7 @@ public partial class Passeio
         if (Foco==Alvo.Modulo) Modulo=indice;
         if (Foco==Alvo.Fonte) AlvoColeta=fontes[indice];
         if (Foco==Alvo.Mina) MaquinaProxima=indice;
+        if (Foco is Alvo.Galpao or Alvo.Lavoura) ObraProxima=indice;
         if (Foco==Alvo.Extrator) ExtratorProximo=(Extrator)indice;
     }
 }

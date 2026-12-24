@@ -29,10 +29,12 @@ func tecla(codigo):
         Input.flush_buffered_events()
 
 func botao(texto):
+    var visiveis = []
     for b in jogo.find_children("*", "Button", true, false):
-        if b.text == texto and b.is_visible_in_tree():
-            return b
-    conferir(false, "Botão ausente " + texto)
+        if not b.is_visible_in_tree(): continue
+        if b.text == texto: return b
+        visiveis.append(b.text)
+    conferir(false, "Botão ausente %s entre %s" % [texto, visiveis])
     return null
 
 func clicar(texto):
@@ -127,7 +129,7 @@ func salvar(painel = ""):
     var dados = JSON.parse_string(FileAccess.get_file_as_string(arquivo))
     return dados.Solar.Fazenda
 
-func iniciar():
+func preparar():
     root.size = Vector2i(1280,720)
     var args = OS.get_cmdline_user_args()
     fotos = args[0] if args.size() else ""
@@ -135,6 +137,21 @@ func iniciar():
     pasta = OS.get_temp_dir().path_join("gearberry-fazenda-" + str(Time.get_ticks_usec()))
     DirAccess.make_dir_recursive_absolute(pasta)
     await abrir()
+    return args
+
+func terminar(mensagem):
+    if not falhou: print(mensagem)
+    jogo.queue_free()
+    await esperar()
+    if DisplayServer.get_name()=="headless":
+        OS.delay_msec(400)
+        await esperar()
+    DirAccess.remove_absolute(pasta.path_join("partida08.json"))
+    DirAccess.remove_absolute(pasta)
+    quit(1 if falhou else 0)
+
+func iniciar():
+    var args = await preparar()
     if "hud" in args:
         await testar_hud()
         return
@@ -185,7 +202,7 @@ func iniciar():
         return
     await foto("menu")
     var fundo = jogo.get_node("Menu").find_child("Fundo", true, false)
-    for nome in ["entrada", "mochis", "moinho", "celeiro", "lago", "entrada"]:
+    for nome in ["entrada", "galpao", "mochis", "campo", "moinho", "lago", "entrada"]:
         conferir(nome in fundo.texture.resource_path, "Foto do menu incorreta " + nome)
         if nome != "entrada": await foto("menu-" + nome)
         fundo.get_parent()._process(6.0)
@@ -1128,7 +1145,7 @@ func legivel(onde):
             if not (c is Label or c is BaseButton or c is TextureRect) or not c.is_visible_in_tree(): continue
             if c is Label and c.text.strip_edges()=="": continue
             # Fundos e retratos dos modelos podem ficar atrás do texto.
-            if c is TextureRect and (c.texture is ViewportTexture or c.size.x>130): continue
+            if c is TextureRect and (c.name=="Foto" or c.size.x>130): continue
             var nome=c.text if "text" in c and c.text else str(c.name)
             var r=contorno(c)
             conferir(area.encloses(r) and tela.encloses(r),"%s: '%s' saiu do lugar" % [onde,nome])
@@ -1155,6 +1172,10 @@ func testar_textos():
         await esperar()
         conferir(not jogo.get_node("Casa/Fazenda/HudPasseio").is_visible_in_tree(),"Painel fechado")
         await legivel("Painel "+OS.get_keycode_string(painel))
+        if painel==KEY_I:
+            for aba in ["AbaMina","AbaCultivo","AbaBase"]:
+                await ferramenta(aba)
+                await legivel("Inventário "+aba)
         tecla(KEY_ESCAPE)
         await esperar()
     tecla(KEY_9)
@@ -1187,12 +1208,12 @@ func testar_textos():
         await legivel("Ficha "+pecas[i])
     clique(celula(0),MOUSE_BUTTON_RIGHT)
     await abrir_rede(KEY_N)
-    for i in 5:
-        tecla(KEY_1+i)
+    for peca in PAGINAS[0]+PAGINAS[1]:
+        await escolher(peca)
         await parada()
-        await legivel("Obra %d" % (i+1))
-        # O forno fica no pátio e libera a camada da mina.
-        if i==3:
+        await legivel("Obra "+peca)
+        # O forno fica no pátio e libera a camada das esteiras.
+        if peca=="Forno":
             var patio=root.get_camera_3d().unproject_position(Vector3(-15,0,13))
             conferir(livre(patio),"Pátio coberto")
             clique(patio)
@@ -1213,15 +1234,7 @@ func testar_textos():
         await legivel("Pausa e "+nome)
         tecla(KEY_ESCAPE)
         await esperar()
-    if not falhou: print("Textos OK em %d telas, sem sobreposição e dentro dos painéis" % telas)
-    jogo.queue_free()
-    await esperar()
-    if DisplayServer.get_name()=="headless":
-        OS.delay_msec(400)
-        await esperar()
-    DirAccess.remove_absolute(pasta.path_join("partida08.json"))
-    DirAccess.remove_absolute(pasta)
-    quit(1 if falhou else 0)
+    await terminar("Textos OK em %d telas, sem sobreposição e dentro dos painéis" % telas)
 
 # Onde um metro inteiro do terreno aparece na camada aberta.
 func ponto_rede(x,z):
@@ -1735,14 +1748,26 @@ func regravar(mudar):
     await clicar("Voltar ao menu")
     await clicar("Continuar")
 
+# As fichas de cada página, na ordem das teclas numéricas.
+const PAGINAS=[["Estufa","Torre","Trigo","Silo"],["Perfuratriz","Draga","Forno","Montadora","Padaria","Galpao"]]
+
+# Q só é preciso quando a peça está na outra página.
+func escolher(peca):
+    var pagina=0 if peca in PAGINAS[0] else 1
+    var ape=jogo.get_node("Casa/Fazenda/Posicionamento")
+    var aberta=0 if (("Estufa" in ape.get_node("Pecas").text) if ape.visible else comando("ObraEstufa").visible) else 1
+    if aberta!=pagina: tecla(KEY_Q)
+    tecla(KEY_1+PAGINAS[pagina].find(peca))
+    await esperar()
+
 # Uma máquina a quatro metros do jogador, de frente para ele.
-func posicionar(numero,x,z,angulo):
+func posicionar(peca,x,z,angulo):
     var de=Vector2(x,z)-4*Vector2(-sin(deg_to_rad(angulo)),-cos(deg_to_rad(angulo)))
     andar_ate(de,angulo,-20)
     await esperar()
     tecla(KEY_N)
-    tecla(KEY_0+numero)
     await esperar()
+    await escolher(peca)
     var previa=jogo.get_node("Casa/Exterior/PreviaEstufa")
     var cam=root.get_camera_3d()
     # Ajuste fino com o olhar até a prévia encaixar no metro pretendido.
@@ -1799,21 +1824,21 @@ func testar_mina():
     conferir(jogo.get_node("Casa/Exterior/PreviaEstufa").visible,"Painel não abriu a prévia")
     tecla(KEY_ESCAPE)
     await esperar()
-    await posicionar(2,-10,16,180)
+    await posicionar("Perfuratriz",-10,16,180)
     await foto("previa")
     tecla(KEY_E)
     await esperar()
     # O mesmo lugar fica ocupado.
-    await posicionar(3,-12,16,180)
+    await posicionar("Draga",-12,16,180)
     conferir("perto" in situacao(),"Conflito sem aviso "+situacao())
     await foto("ocupada")
     tecla(KEY_ESCAPE)
-    await posicionar(3,-13,16,180)
+    await posicionar("Draga",-13,16,180)
     tecla(KEY_E)
-    await posicionar(4,-15,13,90)
+    await posicionar("Forno",-15,13,90)
     await foto("previa-forno")
     tecla(KEY_E)
-    await posicionar(5,-8,13,-90)
+    await posicionar("Montadora",-8,13,-90)
     tecla(KEY_E)
     await esperar()
     var f=await salvar()
@@ -1955,9 +1980,9 @@ func testar_pesquisa():
     await abastecer({"Tabua":40,"Pedra":60,"Componente":40},90)
     tecla(KEY_M)
     tecla(KEY_M)
-    await posicionar(2,-10,16,180)
+    await posicionar("Perfuratriz",-10,16,180)
     tecla(KEY_E)
-    await posicionar(3,-13,16,180)
+    await posicionar("Draga",-13,16,180)
     tecla(KEY_E)
     await esperar()
     # As ferramentas aparecem no editor antes da pesquisa, com a orientação de onde liberar.

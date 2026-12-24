@@ -45,6 +45,7 @@ public sealed partial class DemoSolar
         mundo = new QuintalSolar(casa, sala, oficina, vista);
         casa.AddChild(camada);
         MontarInterface();
+        Fotos(DisplayServer.GetName() != "headless");
         Ocultar();
     }
 
@@ -234,6 +235,7 @@ public sealed partial class DemoSolar
         if (comandos.Visible) return;
         if (vista.Ativa && vista.Gesto(evento)) return;
         if (evento is InputEventMouseButton { Pressed: true } mouse) Clique(mouse);
+        else if (previa.Visible && evento is InputEventMouseButton { ButtonIndex: MouseButton.Left }) SoltarObra();
     }
 
     void Clique(InputEventMouseButton mouse)
@@ -241,7 +243,7 @@ public sealed partial class DemoSolar
         if (previa.Visible)
         {
             if (mouse.ButtonIndex==MouseButton.Right) CancelarObra();
-            else if (mouse.ButtonIndex==MouseButton.Left) ConfirmarObra();
+            else if (mouse.ButtonIndex==MouseButton.Left) PressionarObra();
             else if (mouse.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
                 ajusteDistancia=Mathf.Clamp(ajusteDistancia+(mouse.ButtonIndex==MouseButton.WheelUp ? 1 : -1),-8,8);
             return;
@@ -326,7 +328,7 @@ public sealed partial class DemoSolar
             else TeclaObra(tecla);
             return true;
         }
-        if (mochila.Visible && paginaMina.Visible && tecla==Key.L)
+        if (mochila.Visible && paginaBolsa>0 && tecla==Key.L)
         {
             AbrirBolsa(false);
             AbrirTubos(Camada.Mina);
@@ -337,11 +339,21 @@ public sealed partial class DemoSolar
         if (tecla == Key.N && !mochila.Visible && !torre.Visible) { Planejar(); return true; }
         if (!Editando && tecla == Key.M)
         {
-            bool naMina=mochila.Visible && paginaMina.Visible;
+            bool naMina=mochila.Visible && paginaBolsa==1;
             if (mochila.Visible) AbrirBolsa(false);
             if (torre.Visible) ExibirTorre(false);
-            // M alterna entre a clareira e a mina.
-            VisitarLinha(naMina || exterior.VistaExtracao ? 16 : 15);
+            // M dá a volta pela clareira, pela mina e pelos galpões.
+            var galpoes=Fazenda.Industria.Galpoes;
+            int neste=galpoes.FindIndex(g=>g.Id==exterior.NoGalpao);
+            if (naMina || exterior.VistaExtracao) VisitarLinha(16);
+            else if ((neste>=0 || exterior.VistaMina) && neste+1<galpoes.Count)
+            {
+                camada.Show();
+                duracaoAviso=0;
+                exterior.IrAoGalpao(galpoes[neste+1]);
+                AtualizarInterface();
+            }
+            else VisitarLinha(15);
             return true;
         }
         if (mochila.Visible && tecla != Key.Escape)
@@ -456,6 +468,7 @@ public sealed partial class DemoSolar
         int etapa = Fazenda.Etapa;
         string premio = Fazenda.Recompensa;
         bool estreia = Fazenda.Bebedouro.Goles < Bebedouro.Mochis;
+        int metas = Fazenda.Mesa.Feitas;
         if (Velocidade > 0 && dt > 0) Fazenda.Avancar(dt * Velocidade);
         if (Fazenda.Etapa != etapa)
         {
@@ -464,6 +477,19 @@ public sealed partial class DemoSolar
         }
         if (estreia && Fazenda.Bebedouro.Goles >= Bebedouro.Mochis)
             Avisar($"Os cinco Mochis beberam!   +{Pesquisa.PorRodada} de inspiração a cada rodada", 5);
+        // Um lanche caprichado cumpre mais de uma meta.
+        if (Fazenda.Mesa.Feitas > metas)
+        {
+            string nomes = "";
+            int ganho = 0;
+            for (int i = metas; i < Fazenda.Mesa.Feitas; i++)
+            {
+                nomes += (nomes == "" ? "" : i == Fazenda.Mesa.Feitas - 1 ? " e " : ", ") + Mesa.Objetivo(i).Nome;
+                ganho += Mesa.Objetivo(i).Premio;
+            }
+            sons.Chamar();
+            Avisar($"{nomes}!   +{ganho} créditos", 5);
+        }
         voce.Visible = vista.Ativa;
         if (vista.Ativa) Navegar(dt);
         int hover = Editando && camada.GetViewport().GuiGetHoveredControl() == null ? mundo.Celula(cursor) : -1;
@@ -474,7 +500,8 @@ public sealed partial class DemoSolar
         horta.Atualizar(Fazenda, Editando, exterior.Modulo);
         mundo.Atualizar(Fazenda, Editando, hover, id, acao == Acao.Ligar ? id : -1,
             acao == Acao.Mover ? selecionada?.Tipo : compra);
-        var zona=(exterior.Foco,exterior.Modulo,exterior.MochiProximo,exterior.AlvoColeta?.Id,exterior.ExtratorProximo,exterior.MaquinaProxima,exterior.Dentro,exterior.VistaExtracao || exterior.VistaMina);
+        var zona=(exterior.Foco,exterior.Modulo,exterior.MochiProximo,exterior.AlvoColeta?.Id,exterior.ExtratorProximo,exterior.MaquinaProxima+exterior.ObraProxima,
+            exterior.Dentro,exterior.NoGalpao,exterior.VistaExtracao || exterior.VistaMina);
         if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0 || zona != zonaAnterior)
             AtualizarInterface();
         zonaAnterior = zona;
@@ -499,5 +526,5 @@ public sealed partial class DemoSolar
         if (editorTubos.Visible && vista.Moveu) mapaTubos.QueueRedraw();
     }
 
-    (Passeio.Alvo, int, int, int?, Extrator?, int, bool, bool) zonaAnterior;
+    (Passeio.Alvo, int, int, int?, Extrator?, int, bool, int, bool) zonaAnterior;
 }

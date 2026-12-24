@@ -21,9 +21,9 @@ public sealed partial class DemoSolar
         var h = Fazenda.Horta;
         if (tecla == Key.Q)
         {
-            if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is { Tipo: Extrator.Forno } forno)
+            if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is {} m)
             {
-                TrocarReceita(forno);
+                if (m.TemOutraReceita) TrocarReceita(m); else Avisar($"{Nome(m.Tipo)} tem uma receita só.");
                 sons.Clicar();
                 AtualizarInterface();
                 return;
@@ -48,13 +48,27 @@ public sealed partial class DemoSolar
             AtualizarInterface();
             return;
         }
-        else if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is {} maquina)
+        else if (exterior.Foco == Passeio.Alvo.Mesa)
+        {
+            int n = Fazenda.Servir();
+            Avisar(n>0 ? $"{Porcoes(n)} na mesa dos Mochis." : Fazenda.Mesa.Proxima?.Dica ?? "Morango, pão e torta vão à mesa.",n>0 ? 3 : 5);
+        }
+        else if (Fazenda.Industria.LavouraPorId(exterior.ObraProxima) is {} campo)
+        {
+            int n = Fazenda.Colher(campo.Id);
+            Avisar(n>0 ? $"+{Quantos(n,Insumo.Trigo)} no inventário" : "O pórtico ainda não colheu nada.");
+        }
+        else if (Fazenda.Industria.GalpaoPorId(exterior.ObraProxima) is {} galpao)
+        {
+            var (saiu,entrou)=Fazenda.Atender(galpao);
+            Avisar(saiu+entrou==0 ? "Nada para carregar agora." : Carregado(saiu,saiu==1 ? "1 item" : $"{saiu} itens",entrou,"no balcão"));
+        }
+        else if ((exterior.Foco == Passeio.Alvo.Moinho ? Fazenda.Industria.Moinho : Fazenda.Industria.PorId(exterior.MaquinaProxima)) is {} maquina)
         {
             var produto=maquina.Produto.Tipo;
-            var (saiu,entrou)=Fazenda.Atender(maquina.Id);
-            Avisar(saiu+entrou==0 ? maquina.Falta() is {} falta ? $"Sem {Nome(falta)} no inventário." : "Nada para carregar agora." :
-                (saiu>0 ? $"+{Quantos(saiu,produto)} no inventário" : "")+(saiu>0 && entrou>0 ? "     •     " : "")+
-                (entrou>0 ? $"{entrou} {(entrou==1 ? "item colocado" : "itens colocados")} na entrada" : ""));
+            var (saiu,entrou)=Fazenda.Atender(maquina);
+            Avisar(saiu+entrou==0 ? maquina.Armazena ? "O silo está vazio." : maquina.Falta() is {} falta ? $"Sem {Nome(falta)} no inventário." : "Nada para carregar agora." :
+                Carregado(saiu,Quantos(saiu,produto),entrou,"na entrada"));
         }
         else if (exterior.ExtratorProximo is {} tipo)
         {
@@ -89,15 +103,26 @@ public sealed partial class DemoSolar
         AtualizarInterface();
     }
 
+    static string Carregado(int saiu,string produto,int entrou,string onde) =>
+        (saiu>0 ? $"+{produto} no inventário" : "")+(saiu>0 && entrou>0 ? "     •     " : "")+
+        (entrou>0 ? $"{entrou} {(entrou==1 ? "item colocado" : "itens colocados")} {onde}" : "");
+
     void Desmontar()
     {
-        if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is not {} m) return;
-        string nome=$"{m.Tipo} {m.Id} "+(m.Tipo==Extrator.Forno ? "desmontado" : "desmontada");
-        Fazenda.Desmontar(m.Id);
+        var industria=Fazenda.Industria;
+        if (industria.PorId(exterior.MaquinaProxima) is {} m) Retirar($"{Nome(m.Tipo)} {m.Id}",()=>Fazenda.Desmontar(m.Id));
+        else if (industria.GalpaoPorId(exterior.ObraProxima) is {} g) Retirar(NomeDoGalpao(g),()=>Fazenda.Demolir(g.Id));
+        else if (industria.LavouraPorId(exterior.ObraProxima) is {} l) Retirar("Campo de trigo",()=>Fazenda.Arrancar(l.Id));
+    }
+
+    // Retirar uma construção devolve tudo, então não pede confirmação.
+    void Retirar(string nome,System.Func<string?> acao)
+    {
+        var erro=acao();
         sons.Clicar();
-        exterior.AtualizarColeta(Fazenda,false);
-        Avisar($"{nome}. Custo e materiais voltaram ao inventário.");
+        exterior.AtualizarColeta(Fazenda,vista.Ativa);
         AtualizarInterface();
+        Avisar(erro ?? $"{nome} saiu do terreno. Custo e materiais voltaram ao inventário.");
     }
 
     void ExibirTorre(bool abrir)

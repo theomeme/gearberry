@@ -64,7 +64,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.29";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.30";
         camera.Name = "Olhar";
         camera.Far = 820;
         camera.Fov = 67;
@@ -139,7 +139,14 @@ public partial class Passeio : Jardim
         Bloco(-3.22f, 2.55f, 3.2f, 3.6f);
         if (Integrado) reservas.Add(new Rect2(-10.8f, -1.8f, 5.6f, 6.1f).Grow(.24f));
         else Bloco(-8, 2.45f, 5.6f, 6.1f);
-        foreach (int s in new[] { -1, 1 }) Bloco(s * 5.25f, 5.9f, 7.68f, .18f);
+        // A cerca, com o portão do caminho e, na fazenda, o da esteira da mesa.
+        Bloco(-5.25f, 5.9f, 7.68f, .18f);
+        if (!Integrado) Bloco(5.25f, 5.9f, 7.68f, .18f);
+        else
+        {
+            Bloco(1.95f, 5.9f, 1.08f, .18f);
+            Bloco(6.3f, 5.9f, 5.58f, .18f);
+        }
         circulos.Add((new(6.6f, 3), 1.24f));
         if (!Integrado)
             foreach (Vector2 pet in new Vector2[] { new(.3f, 4.1f), new(-.68f, 3.6f), new(1.26f, 3.5f), new(LugarPreto.X, LugarPreto.Z), new(-1.3f, .45f) })
@@ -247,12 +254,39 @@ public partial class Passeio : Jardim
     static readonly Rect2 LugarDaBomba = new Rect2(HortaSolar.Motor.X - .5f, HortaSolar.Motor.Z - .45f, 1, .9f).Merge(
         new Rect2(HortaSolar.Motor.X - 1.55f, HortaSolar.Motor.Z - .45f, 1, .9f)).Grow(.24f);
 
-    bool Livre(Vector2 p) => LivreFixo(p) && LivrePonte(p) && RedeAtiva?.Industria.Maquinas.Exists(m=>m.Ocupa(p.X,p.Y,.24f)) != true;
+    bool Livre(Vector2 p) => LivreFixo(p) && LivrePonte(p) && (RedeAtiva is not {} f ||
+        !f.Industria.Maquinas.Exists(m=>Esbarra(m,p)) && f.Industria.Galpoes.TrueForAll(g=>LivreGalpao(g,p)) &&
+        f.Industria.Lavouras.TrueForAll(l=>LivreCampo(l,p)));
 
     bool Reservado(Vector2 p) => reservas.Exists(r => r.HasPoint(p));
     bool Ocupado(Rect2 area) => blocos.Exists(b => area.Intersects(b)) || reservas.Exists(r => area.Intersects(r));
 
-    bool LivreFixo(Vector2 p)
+    bool LivreFixo(Vector2 p) => LivreCenario(p) &&
+        (RedeAtiva is not {} f || SetorCultivo.Livre(p, f.Linha) && QuintalSolar.Livre(f, p));
+
+    // O que há perto de cada faixa de 4 m, para uma consulta não percorrer a fazenda inteira.
+    readonly Dictionary<int, (Rect2[] Blocos, (Vector2 centro, float raio)[] Circulos)> faixas = new();
+    int separados;
+
+    (Rect2[] Blocos, (Vector2 centro, float raio)[] Circulos) Perto(float x)
+    {
+        if (separados != blocos.Count + circulos.Count)
+        {
+            faixas.Clear();
+            separados = blocos.Count + circulos.Count;
+        }
+        int i = FloorToInt(x / 4);
+        if (!faixas.TryGetValue(i, out var faixa))
+        {
+            float de = i * 4, ate = de + 4;
+            faixas[i] = faixa = ([..blocos.FindAll(b => b.Position.X <= ate && b.End.X >= de)],
+                [..circulos.FindAll(c => c.centro.X - c.raio <= ate && c.centro.X + c.raio >= de)]);
+        }
+        return faixa;
+    }
+
+    // Casa, celeiro, água, árvores e equipamentos. As estufas e as máquinas da grade ficam de fora.
+    bool LivreCenario(Vector2 p)
     {
         if (Integrado && PlantaBaixa.Ocupa(p.X - PlantaBaixa.X, p.Y - PlantaBaixa.Z))
             return PlantaBaixa.Livre(p.X - PlantaBaixa.X, p.Y - PlantaBaixa.Z);
@@ -264,10 +298,9 @@ public partial class Passeio : Jardim
         if (etapa == MontagemRural.Completa && Abs(p.X-11.42f)<.9f && Abs(p.Y+11.1f)<.91f) return false;
         if (etapa >= MontagemRural.Painel && LugarDaBomba.HasPoint(p)) return false;
         if (etapa >= MontagemRural.Aspersores && p.DistanceSquaredTo(new(HortaSolar.Tanque.X, HortaSolar.Tanque.Z)) < .79f * .79f) return false;
-        if (RedeAtiva != null && !SetorCultivo.Livre(p,RedeAtiva.Linha)) return false;
-        if (RedeAtiva != null && !QuintalSolar.Livre(RedeAtiva, p)) return false;
-        foreach (var b in blocos) if (b.HasPoint(p)) return false;
-        foreach (var (c, r) in circulos) if (c.DistanceSquaredTo(p) < r * r) return false;
+        var (perto, redondos) = Perto(p.X);
+        foreach (var b in perto) if (b.HasPoint(p)) return false;
+        foreach (var (c, r) in redondos) if (c.DistanceSquaredTo(p) < r * r) return false;
         return true;
     }
 
@@ -275,6 +308,7 @@ public partial class Passeio : Jardim
     {
         (pos, giro, inclinacao) = vista switch
         {
+            17 => VisitaMoinho(),
             16 => VisitaMina(),
             15 => (new Vector2(-4.5f,12.5f),Pi,-.075f),
             14 => (new Vector2(-4.5f,12.25f),0f,RedeAtiva?.Bolsa.Construida==true ? -.26f : -.49f),
@@ -311,6 +345,10 @@ public partial class Passeio : Jardim
     public override void _ExitTree()
     {
         if (Integrado) correiasMina.Liberar();
+        LiberarCampos();
+        molde.Liberar();
+        luzDaTorre.Dispose();
+        cone.Dispose();
         carpintaria.Liberar();
         base._ExitTree();
     }
@@ -319,7 +357,7 @@ public partial class Passeio : Jardim
     {
         base._Process(delta);
 
-        pas.RotateZ((float)delta * .56f);
+        pas.RotateZ((float)delta * .56f * ritmoDasPas);
         paisagem.Girar((float)delta);
         bool chove = RedeAtiva?.Chuva == true;
         if (Aerea is { Ativa: true } alto) clima.Atualizar(chove, (float)delta, new(alto.Alvo.X, 0, alto.Alvo.Y), alto.Distancia);

@@ -46,7 +46,8 @@ Escolha o percurso pela mudança:
 
 - **Toda mudança.** Rode os três comandos de regras e integração.
 - **Movimento ou colisão.** Percorra o trecho alterado com `andar` e inclua um obstáculo com `parado`.
-- **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto.
+- **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto. A parte `construcoes` repete a medida em volta do galpão, do campo, do silo e das torres.
+- **Galpão, campo, torre, moinho ou mesa.** Rode os três casos de [construcoes.gd](../../testes/construcoes.gd).
 - **Visual.** Faça as mesmas capturas antes e depois, em pastas separadas, abra as imagens e compare. Código de saída 0 não avalia a aparência.
 - **Desempenho.** Siga a seção abaixo, sem outros testes em paralelo.
 
@@ -408,3 +409,80 @@ A grade antiga ficava entre 6,1 e 7,3 ms. Com 200 estufas, a camada de água tev
 **Regressão** — Os testes de domínio e 29 roteiros do Godot passaram sem janela, seis por vez, em 14 segundos. `cenario` e o percurso com teclado e mouse passaram com janela.
 
 A cópia arquivada passou com `./Jogar.command --versao V0.29 --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear29zip agua` e em outros 13 casos de `solar.gd`. Os dezesseis diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.
+
+## V0.30 · Galpão, torre, trigo e mesa
+
+**Referência e critério** — Partir da V0.29. Montar a cadeia do trigo ao pão só com esteiras, atender seis máquinas com uma entrada e uma saída, conservar todos os materiais, não tirar energia da grade, reunir os Mochis no lanche e abrir partidas antigas. Na mesma partida, o tempo de quadro deve ficar em até 5% da V0.29. As vistas novas devem ficar abaixo de 16,7 ms em 1280 × 720, mesmo perto do limite de construções.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. O último comando precisa de janela.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/construcoes.gd" --fixed-fps 20 -- /tmp/gear30 galpao
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/construcoes.gd" --fixed-fps 20 -- /tmp/gear30 trigo
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/construcoes.gd" --fixed-fps 20 -- /tmp/gear30 mesa
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear30 textos
+./Jogar.command --script "$PWD/testes/cenario.gd" --fixed-fps 30 -- /tmp/gear30 construcoes
+```
+
+**Testes automatizados** — Em 5, 15, 60 e 144 passos por segundo, passaram custo e espaço de cada obra, conservação de materiais no galpão, máquina retirada durante uma viagem da ponte, divisão da sobra de energia, medidas do campo, chuva, caçamba e silo cheios, trabalho à mão, lanche, metas e migração. Galpão e moinho produzem o mesmo com a partida reaberta a cada poucos segundos, e o lanche continua do ponto em que foi gravado.
+
+- `galpao` monta as seis vagas com o mouse, confere as recusas, entra a pé, abastece o balcão e reabre a partida igual. Em 105 segundos saíram 16 pães e 4 componentes.
+- `trigo` planta por arrasto e por cliques, monta silo e torre e leva o grão à farinha por 116 metros de esteira. Em 150 segundos chegaram 12 farinhas à bancada.
+- `mesa` serve à mão, acompanha os quatro Mochis e cumpre três metas em um lanche, com 240 créditos e 28 de inspiração.
+- `textos` abre 73 telas e não encontra texto cortado, coberto ou fora do painel.
+- `cenario` mediu 2,3 m² de parede invisível e 3,1 m² de trecho atravessável na área das construções, dentro dos limites de 3 e 3,5 m².
+
+**Migração** — Seis partidas gravadas pela V0.28 e pela V0.29, com 7 e 200 estufas, com chuva e dentro da casa, abriram e voltaram a ser gravadas. As diferenças são os campos novos, vazios. Três delas, regravadas pela V0.30 sem as construções, abriram na V0.29. Duas com itens novos foram recusadas por ela, sem alterar o arquivo.
+
+**Medição gráfica** — Metal Forward+, sem sincronização vertical, a mesma partida com 7 estufas nas duas versões, duas rodadas alternadas. Média em milissegundos, V0.29 → V0.30. A segunda coluna desenha 1920 × 1080 pixels em uma janela de 1600 × 900, porque uma janela do tamanho da tela fica coberta e o macOS não a desenha.
+
+| Vista | 1280 × 720 | 1920 × 1080 |
+| --- | --- | --- |
+| Entrada | 8,9 → 8,8 | 13,7 → 13,6 |
+| Sala | 8,9 → 8,7 | 14,3 → 14,2 |
+| Mochis | 9,0 → 8,9 | 15,0 → 14,9 |
+| Varanda | 8,2 → 8,2 | 13,1 → 13,0 |
+| Moinho | 8,9 → 8,8 | 14,5 → 14,6 |
+| Celeiro | 7,3 → 7,2 | 11,6 → 11,5 |
+| Lago | 5,9 → 5,8 | 9,0 → 9,1 |
+| Quintal | 6,9 → 6,9 | 11,3 → 11,3 |
+| Mina | 7,2 → 7,1 | 10,5 → 10,5 |
+| Ala oeste | 7,4 → 7,4 | 11,4 → 11,4 |
+
+A diferença vai de −1,9% a +0,8%. As vistas novas só existem na V0.30. A fazenda completa tem um galpão cheio, um campo, um silo, duas torres e 7 estufas. A outra coluna tem 6 galpões, 12 campos e 53 máquinas.
+
+| Vista em 1280 × 720 | Fazenda completa | Perto do limite |
+| --- | --- | --- |
+| Porta do galpão | 8,0 ms | 8,8 ms |
+| Dentro do galpão | 7,4 ms | 8,4 ms |
+| Campo de trigo | 5,4 ms | 6,7 ms |
+| Torres | 8,0 ms | 10,0 ms |
+| Panorama | 7,7 ms | 12,3 ms |
+| Sala dos Mochis | 8,8 ms | 9,4 ms |
+| Grade | 7,8 ms | 8,3 ms |
+| Água | 11,4 ms | 12,7 ms |
+| Coleta | 11,7 ms | 12,7 ms |
+| Esteiras | 12,4 ms | 15,9 ms |
+| Obras, com um campo na mão | 7,7 ms | 9,6 ms |
+| Obras, com um galpão na mão | 7,9 ms | 9,9 ms |
+
+A camada de esteiras perto do limite é a vista mais cara, com P95 de 16,2 ms.
+
+| Quadro mais longo após a ação | V0.29, 7 estufas | V0.30, fazenda completa | V0.30, perto do limite |
+| --- | --- | --- | --- |
+| Continuar | 83 ms | 95 ms | 124 ms |
+| Abrir a grade | 28 ms | 27 ms | 30 ms |
+| Abrir a água | 27 ms | 29 ms | 25 ms |
+| Abrir as esteiras | 38 ms | 36 ms | 48 ms |
+| Abrir as obras | 10 ms | 16 ms | 18 ms |
+
+Um passo de 0,25 s da simulação custa em média 0,08 ms na fazenda completa e 0,10 ms perto do limite. A memória de vídeo passou de 369 para 353 MiB na mesma partida e chega a 384 MiB com as construções. A abertura do jogo ficou em 0,96 s. A tela de 2560 × 1440 não foi medida nesta versão.
+
+**O que a medição e a revisão mudaram** — A primeira versão das fotos dos cartões usava mais de 510 MiB de memória de vídeo. Abrir as esteiras levava 91 ms, e 153 ms com 200 estufas. As duas causas foram corrigidas, e a consulta nova de colisão deu o mesmo resultado em 8.976 pontos do mapa e 36.848 pontos do terreno, em quatro partidas. Nas capturas, o trigo maduro aparecia pardo visto de baixo e foi corrigido no shader.
+
+**Inspeção visual** — Conferir [galpão](../v0.30-galpao.png), [interior](../v0.30-dentro.png), [vagas](../v0.30-vagas.png), [campo](../v0.30-campo.png), [arraste](../v0.30-arrasto.png), [torre](../v0.30-torre.png), [moinho](../v0.30-moinho.png), [lanche](../v0.30-lanche.png), [esteiras](../v0.30-esteiras.png), [obras](../v0.30-obras.png), [inventário](../v0.30-inventario.png) e [comandos](../v0.30-comandos.png). O jogo ainda não tem som de moinho, ponte ou colheita. Falta observar jogadores, em especial se entendem a cadeia inteira e a energia da torre.
+
+**Regressão** — Os testes de domínio e 32 roteiros do Godot passaram sem janela, seis por vez, em 16 segundos. `cenario` e o percurso com teclado e mouse passaram com janela.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.30 --headless --quit-after 9000 --script "$PWD/testes/construcoes.gd" --fixed-fps 20 -- /tmp/gear30zip galpao`, nos outros dois casos de `construcoes.gd` e em 17 casos de `solar.gd`. Os 19 diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.

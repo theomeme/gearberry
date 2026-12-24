@@ -10,6 +10,7 @@ public sealed class SalaDosPets
     readonly Node3D sala;
     readonly Node3D bolinha, comida;
     readonly AguaDaCasa agua;
+    public MesaDosMochis Mesa { get; }
     readonly Node3D espiral = new() { Name = "Espiral" };
     readonly Node3D[] frutas = new Node3D[4];
     readonly Sons sons;
@@ -18,6 +19,7 @@ public sealed class SalaDosPets
     public readonly Rotina Ciclo = new();
     float tempo, jogada = 4;
     int lado = 1, brinquedos;
+    bool lanchando;
     // Quanto o Mochi branco pode se afastar e se há água no fim da refeição dele.
     float passeio = Folga, sede;
     const float Folga = 3;
@@ -136,6 +138,7 @@ public sealed class SalaDosPets
         Processador(f, baseTigela);
         f.Cilindro(baseTigela, new(0, .683f, 0), .287f, .12f, Latao);
         agua = new(f, baseTigela);
+        Mesa = new(f, sala);
         for (int i = 0; i < coracoes.Length; i++)
             sala.AddChild(coracoes[i] = new Sprite3D { Name = "Coracao" + i, Texture = Icones.Figura("coracao"), PixelSize = .0026f, Visible = false,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
@@ -219,7 +222,9 @@ public sealed class SalaDosPets
         var p = poses[quem];
         if (quem == 3 && Ciclo.Comida && p.Lugar.DistanceTo(new(X + .505f, 0, Z)) < .2f) return "Comendo a ração";
         if (p.Lugar.DistanceTo(Agua.Lugar) < .1f || quem == 3 && p.Lugar.DistanceTo(new(X + .505f, 0, Z + .81f)) < .1f) return "Bebendo água";
-        if (p.Andar > .1f) return quem == 0 && jogada < 2.4f ? "Atrás da bolinha" : quem == 3 && Ciclo.Ligado ? "Hora da ração" : "Passeando até a água";
+        if (p.Andar > .1f) return quem == 0 && jogada < 2.4f ? "Atrás da bolinha" : quem == 3 && Ciclo.Ligado ? "Hora da ração" :
+            lanchando && quem != 3 ? "Hora do lanche" : "Passeando até a água";
+        if (lanchando && quem != 3) return "Lanchando à mesa";
         return semAgua ? "Com sede" : p.Repouso > .5f ? "Dormindo" : "Descansando";
     }
 
@@ -228,7 +233,7 @@ public sealed class SalaDosPets
 
     public void Jogar()
     {
-        if (jogada < 2.5f) return;
+        if (jogada < 2.5f || lanchando) return;
         jogada = 0; lado = -lado;
         sons.Chamar();
     }
@@ -237,7 +242,7 @@ public sealed class SalaDosPets
     {
         agua.Atualizar(dt, fazenda);
         if (agua.Chegou && Perto) sons.Pingar();
-        if (fazenda.Brinquedos > brinquedos && jogada >= 2.5f)
+        if (fazenda.Brinquedos > brinquedos && jogada >= 2.5f && !lanchando)
         {
             brinquedos = fazenda.Brinquedos;
             Jogar();
@@ -253,6 +258,7 @@ public sealed class SalaDosPets
     public void Atualizar(float dt, Fazenda? fazenda = null)
     {
         tempo += dt; jogada += dt;
+        lanchando = fazenda?.Mesa.Servindo == true;
         bool tinha = Ciclo.Comida;
         if (fazenda == null) Ciclo.Avancar(dt);
         else Receber(dt, fazenda);
@@ -293,6 +299,7 @@ public sealed class SalaDosPets
     Pose Visitar(int quem, Pose casa, Fazenda? fazenda, float limite = float.PositiveInfinity)
     {
         if (fazenda?.Bebedouro is not {} b) return casa;
+        if (MesaDosMochis.Lanchar(quem, casa, fazenda, tempo) is {} lanche) return lanche;
         double relogio = b.Relogio(fazenda);
         if (quem == b.Vez) relogio -= Bebedouro.Sede;
         else if (b.Goles == 0 || quem != (b.Vez + Bebedouro.Mochis - 1) % Bebedouro.Mochis) return casa;

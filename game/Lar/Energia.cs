@@ -43,6 +43,8 @@ public sealed class Fazenda : IJsonOnDeserialized
     public Bebedouro Bebedouro { get => bebedouro ??= new(); init => bebedouro=value ?? throw new System.Text.Json.JsonException(); }
     Industria? industria;
     public Industria Industria { get => industria ??= new(); init => industria=value ?? throw new System.Text.Json.JsonException(); }
+    Mesa? mesa;
+    public Mesa Mesa { get => mesa ??= new(); init => mesa=value ?? throw new System.Text.Json.JsonException(); }
 
     void IJsonOnDeserialized.OnDeserialized()
     {
@@ -121,18 +123,32 @@ public sealed class Fazenda : IJsonOnDeserialized
         return null;
     }
 
+    // Estufas e esteiras altas também ocupam lugar. Os canos passam por baixo do piso.
+    string? Vizinhanca(Obra nova)
+    {
+        for (int i=0;i<Linha.Modulos.Count;i++)
+        {
+            var t=Linha.Local(i);
+            if (Area.Em(t.X,t.Z,2.45f,2.45f) is var estufa && (estufa.Cruza(nova.Planta) || Array.Exists(nova.Portas,p=>estufa.Tem(p)))) return "Muito perto de uma estufa.";
+        }
+        if (nova.Alta) foreach (var c in Esteiras.Canos)
+            if (nova.Planta.Tem(c.A) || nova.Planta.Tem(c.B)) return "Uma esteira da fazenda passa por cima daqui.";
+        return null;
+    }
+
+    const string SemBancada = "Construa a bancada com H e E.";
+
     public string? PodeMontar(Extrator tipo,Terreno local)
     {
-        if (!Bolsa.Construida) return "Construa a bancada com H e E.";
+        if (!Bolsa.Construida) return SemBancada;
         if (Industria.PodeMontar(tipo,local) is {} erro) return erro;
-        for (int i=0;i<Linha.Modulos.Count;i++)
-            if (new MaquinaMina { Tipo=tipo,Local=local }.Ocupa(Linha.Local(i).X,Linha.Local(i).Z,2.45f)) return "Muito perto de uma estufa.";
+        if (Industria.VagaEm(local.X,local.Z)==null && Vizinhanca(new MaquinaMina { Tipo=tipo,Local=local }.Obra) is {} vizinho) return vizinho;
         return Bolsa.Lotes(Inventario.Projeto(tipo).Instalacao)==0 ? "Faltam materiais para esta máquina." : null;
     }
 
     public string? Montar(Extrator tipo,Terreno local)
     {
-        if ((PodeMontar(tipo,local) ?? Bolsa.PagarMaquina(tipo)) is {} erro) return erro;
+        if ((PodeMontar(tipo,local) ?? Bolsa.Pagar(Inventario.Projeto(tipo).Instalacao)) is {} erro) return erro;
         Industria.Montar(tipo,local);
         return null;
     }
@@ -141,12 +157,88 @@ public sealed class Fazenda : IJsonOnDeserialized
     public string? Desmontar(int id)
     {
         if (Industria.PorId(id) is not {} m) return "Máquina inexistente.";
-        foreach (var item in Inventario.Projeto(m.Tipo).Instalacao.Entradas) Bolsa.Guardar(item.Tipo,item.Quantidade);
+        Bolsa.Devolver(Inventario.Projeto(m.Tipo).Instalacao);
         Esvaziar(m);
         Bolsa.Guardar(m.Produto.Tipo,m.Saida);
         Industria.Desmontar(m);
         Industria.Recolher(Bolsa);
         return null;
+    }
+
+    public string? PodeErguer(Terreno local)
+    {
+        if (!Bolsa.Construida) return SemBancada;
+        if (Industria.PodeErguer(local) is {} erro) return erro;
+        return Vizinhanca(new Galpao { Local=local }.Obra) ?? (Bolsa.Lotes(Inventario.Galpao)==0 ? "Faltam materiais para o galpão." : null);
+    }
+
+    public string? Erguer(Terreno local)
+    {
+        if ((PodeErguer(local) ?? Bolsa.Pagar(Inventario.Galpao)) is {} erro) return erro;
+        Industria.Erguer(local);
+        return null;
+    }
+
+    // O que estava no balcão e no gancho volta para o inventário.
+    public string? Demolir(int id)
+    {
+        if (Industria.GalpaoPorId(id) is not {} g) return "Galpão inexistente.";
+        if (Industria.Maquinas.Exists(m=>m.Galpao==id)) return "Desmonte antes as máquinas de dentro.";
+        Bolsa.Devolver(Inventario.Galpao);
+        foreach (var (tipo,n) in g.Estoque) Bolsa.Guardar(tipo,n);
+        if (g.Ponte is { Carga: >0 } v) Bolsa.Guardar(v.Tipo,v.Carga);
+        Industria.Demolir(g);
+        Industria.Recolher(Bolsa);
+        return null;
+    }
+
+    public string? PodePlantar(Lavoura nova)
+    {
+        if (!Bolsa.Construida) return SemBancada;
+        if ((Industria.PodePlantar(nova) ?? Vizinhanca(nova.Obra)) is {} erro) return erro;
+        return Bolsa.Lotes(nova.Custo)==0 ? "Faltam materiais para este campo." : null;
+    }
+
+    public string? Plantar(Lavoura nova)
+    {
+        if ((PodePlantar(nova) ?? Bolsa.Pagar(nova.Custo)) is {} erro) return erro;
+        Industria.Plantar(nova);
+        return null;
+    }
+
+    public string? Arrancar(int id)
+    {
+        if (Industria.LavouraPorId(id) is not {} l) return "Campo inexistente.";
+        Bolsa.Devolver(l.Custo);
+        Bolsa.Guardar(Insumo.Trigo,l.Saida);
+        Industria.Arrancar(l);
+        Industria.Recolher(Bolsa);
+        return null;
+    }
+
+    // Leva para o inventário o que o pórtico já guardou.
+    public int Colher(int id)
+    {
+        if (Industria.LavouraPorId(id) is not {} l || !Bolsa.Guardar(Insumo.Trigo,l.Saida)) return 0;
+        int n=l.Saida;
+        l.Saida=0;
+        return n;
+    }
+
+    // Quanto do inventário ainda cabe na mesa dos Mochis.
+    public int PodeServir()
+    {
+        int n=0;
+        foreach (var tipo in Mesa.Cardapio) n+=Math.Min(Mesa.Limite-Mesa.Quantidade(tipo),Bolsa.Quantidade(tipo));
+        return n;
+    }
+
+    public int Servir()
+    {
+        int n=0;
+        foreach (var tipo in Mesa.Cardapio)
+            while (Bolsa.Quantidade(tipo)>0 && Mesa.Receber(tipo)) { Bolsa.Retirar(tipo,1); n++; }
+        return n;
     }
 
     void Esvaziar(MaquinaMina m)
@@ -158,30 +250,59 @@ public sealed class Fazenda : IJsonOnDeserialized
     // Trocar a receita conserva o progresso e devolve o que estava guardado.
     public string? TrocarReceita(int id)
     {
-        if (Industria.PorId(id) is not { Tipo: Extrator.Forno } m) return "Só o forno tem duas receitas.";
+        if (Industria.PorId(id) is not { TemOutraReceita: true } m) return "Esta máquina tem uma receita só.";
         Esvaziar(m);
         Bolsa.Guardar(m.Produto.Tipo,m.Saida);
         m.Saida=0;
-        m.Vidro=!m.Vidro;
+        m.Segunda=!m.Segunda;
         Industria.MudouReceita();
         return null;
     }
 
     // O que E faria agora: recolher a saída e completar as entradas com o inventário.
+    // Do silo, E só retira. O trigo devolvido voltaria para as mãos no toque seguinte.
     public (int recolher,int abastecer) Manual(MaquinaMina m)
     {
         int n=0;
-        foreach (var item in m.Lote.Entradas) n+=Math.Min(m.Limite(item.Tipo)-m.Guardado(item.Tipo),Bolsa.Quantidade(item.Tipo));
+        if (!m.Armazena) foreach (var item in m.Lote.Entradas) n+=Math.Min(m.Limite(item.Tipo)-m.Guardado(item.Tipo),Bolsa.Quantidade(item.Tipo));
         return (m.Saida,n);
     }
 
-    public (int recolher,int abastecer) Atender(int id)
+    public (int recolher,int abastecer) Atender(int id) => Industria.PorId(id) is {} m ? Atender(m) : default;
+    public (int recolher,int abastecer) Atender(MaquinaMina m)
     {
-        if (Industria.PorId(id) is not {} m) return default;
         var feito=Manual(m);
         if (Bolsa.Guardar(m.Produto.Tipo,m.Saida)) m.Saida=0;
-        foreach (var item in m.Lote.Entradas)
+        if (!m.Armazena) foreach (var item in m.Lote.Entradas)
             while (Bolsa.Quantidade(item.Tipo)>0 && m.Receber(item.Tipo)) Bolsa.Retirar(item.Tipo,1);
+        return feito;
+    }
+
+    // No balcão do galpão, E leva os produtos prontos e traz matéria-prima para a ponte.
+    public (int recolher,int abastecer) Manual(Galpao g)
+    {
+        var dentro=Industria.Dentro(g);
+        int sai=0, entra=0;
+        foreach (var tipo in Enum.GetValues<Insumo>())
+        {
+            sai+=g.Sobra(dentro,tipo);
+            entra+=Math.Min(g.Cabe(dentro,tipo),Bolsa.Quantidade(tipo));
+        }
+        return (sai,entra);
+    }
+
+    public (int recolher,int abastecer) Atender(Galpao g)
+    {
+        var feito=Manual(g);
+        var dentro=Industria.Dentro(g);
+        foreach (var tipo in Enum.GetValues<Insumo>())
+        {
+            int sai=g.Sobra(dentro,tipo), entra=Math.Min(g.Cabe(dentro,tipo),Bolsa.Quantidade(tipo));
+            if (sai>0 && Bolsa.Guardar(tipo,sai)) g.Tirar(tipo,sai);
+            if (entra<=0) continue;
+            Bolsa.Retirar(tipo,entra);
+            g.Guardar(tipo,entra);
+        }
         return feito;
     }
 
@@ -244,7 +365,7 @@ public sealed class Fazenda : IJsonOnDeserialized
 
     Pedido Atual => Pedidos[Etapa];
     [JsonIgnore] public string Objetivo => Concluida ? "Festa completa!" : Atual.Nome;
-    [JsonIgnore] public string Dica => Concluida ? "Continue criando sua fazenda." : Atual.Dica;
+    [JsonIgnore] public string Dica => !Concluida ? Atual.Dica : Mesa.Proxima is {} meta ? $"{meta.Nome}: {meta.Dica}" : "Continue criando sua fazenda.";
     [JsonIgnore] public int Premio => Concluida ? 0 : Atual.Premio;
     [JsonIgnore] public string Libera => Etapa switch
     {
@@ -395,12 +516,15 @@ public sealed class Fazenda : IJsonOnDeserialized
             double disponivel = Energia + Passo * Geracao;
             double usado = Math.Min(disponivel, demanda * Passo);
             Energia = Math.Min(Capacidade, disponivel - usado);
+            // O que não coube nas baterias se perderia. As torres de cultivo vivem dessa parte.
+            double sobra = disponivel - usado - Energia;
             bool chuva = Chuva;
             Tempo += Passo;
             Bolsa.Avancar(Passo);
-            Industria.Avancar(Bolsa,Passo,Tempo);
+            Industria.Avancar(this, Passo, sobra, chuva);
             Linha.Avancar(this, Passo, chuva);
             if (Bebedouro.Avancar(Passo, chuva, this)) Pesquisa.Inspirar(Pesquisa.PorRodada);
+            Pesquisa.Inspirar(Mesa.Avancar(Passo, this));
             foreach (var l in Ligacoes) l.Fluxo = Math.Max(0, l.Fluxo - Passo);
             foreach (var m in Maquinas)
             {
@@ -486,6 +610,8 @@ public sealed class Fazenda : IJsonOnDeserialized
         }
     }
 
+    internal void Premiar(int creditos) => Creditos += creditos;
+
     void ConferirPedido()
     {
         RacoesRecentes.RemoveAll(t => t <= Tempo - 60);
@@ -500,7 +626,7 @@ public sealed class Fazenda : IJsonOnDeserialized
     }
 
     [JsonIgnore] public bool Valida =>
-        Esteiras.Valida() && Tubos.Valida() && Bebedouro.Valido && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
+        Esteiras.Valida() && Tubos.Valida() && Bebedouro.Valido && Mesa.Valida && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
         (Industria.Filtros.Count == 0 || Pesquisa.Tem(Descoberta.Separador)) && (Industria.Elevadas.Count == 0 || Pesquisa.Tem(Descoberta.EsteiraElevada)) &&
         Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Linha != null && Linha.Valida(this) &&
         Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&

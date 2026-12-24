@@ -35,7 +35,7 @@ public partial class Casa : Node3D
     }
     public override void _Ready()
     {
-        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.29";
+        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.30";
         AddChild(exterior);
         var casa = Oficina.Grupo(this, "Chale", Ambientes.Origem);
         var sala = Oficina.Grupo(this, "SalaDosPets", Ambientes.Origem + new Vector3(8.6f, 0, 0), -90);
@@ -44,6 +44,7 @@ public partial class Casa : Node3D
         energia = externas[0].LightEnergy;
         sons = new Sons(this);
         pets = new SalaDosPets(f, sala, sons);
+        exterior.ExporMesa = pets.Mesa.Expor;
         AddChild(painel);
         demo = new DemoSolar(this, sala, new Oficina(), sons, Visitar, exterior);
         foreach (var texto in new[] { titulo, ajuda })

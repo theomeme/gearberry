@@ -6,7 +6,7 @@ namespace Gearberry;
 public partial class PainelMenu : Control
 {
     readonly TextureRect fundo = Foto("Fundo"), proxima = Foto("Proxima");
-    readonly Texture2D[] fotos = new Texture2D[5];
+    readonly Texture2D[] fotos = new Texture2D[6];
     int indice;
     float tempo;
 
@@ -37,16 +37,16 @@ public partial class PainelMenu : Control
     Comandos? quadro;
     readonly Label aviso = new();
     readonly TextureRect sombra = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize };
-    readonly Label versao = new() { Text = "V0.29   •   DEMO" };
+    readonly Label versao = new() { Text = "V0.30   •   DEMO" };
     readonly Font serifada = new SystemFont { FontNames = ["Georgia", "DejaVu Serif", "Times New Roman"], FontWeight = 700 };
     readonly Font fonte = new SystemFont { FontNames = ["Avenir Next", "Trebuchet MS", "DejaVu Sans"], FontWeight = 600 };
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        string[] vistas = ["entrada", "mochis", "moinho", "celeiro", "lago"];
+        string[] vistas = ["entrada", "galpao", "mochis", "campo", "moinho", "lago"];
         for (int i = 0; i < vistas.Length; i++)
-            fotos[i] = GD.Load<Texture2D>($"res://Capas/v0.29-{vistas[i]}.png");
+            fotos[i] = GD.Load<Texture2D>($"res://Capas/v0.30-{vistas[i]}.png");
         foreach (var foto in new[] { fundo, proxima })
         {
             AddChild(foto);

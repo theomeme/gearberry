@@ -1,9 +1,10 @@
 using Godot;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Gearberry;
 
-// Camadas de água, coleta e mina desenhadas sobre a fazenda.
+// Camadas de água, coleta e indústria desenhadas sobre a fazenda.
 public sealed partial class DemoSolar
 {
     readonly Control editorTubos=new() { Name="Tubulacao",MouseFilter=Control.MouseFilterEnum.Ignore };
@@ -58,7 +59,7 @@ public sealed partial class DemoSolar
         camada.Show();
         string? falta=rede switch
         {
-            Camada.Mina when Fazenda.Industria.Maquinas.Count==0 => "Construa uma máquina da mina com N antes de traçar esteiras.",
+            Camada.Mina when !Fazenda.Industria.Obras().Any() => "Construa uma máquina, um campo ou um galpão com N antes de traçar esteiras.",
             Camada.Agua when Fazenda.Horta.Etapa<MontagemRural.Aspersores => "Monte a bomba no poço com 9 e três toques em E. Depois use P.",
             Camada.Coleta when Fazenda.Horta.Etapa!=MontagemRural.Completa => "Monte os aspersores e o coletor na estufa principal com 0 e E. Depois use V.",
             _ => null
@@ -75,7 +76,7 @@ public sealed partial class DemoSolar
         {
             Camada.Agua => ("Rede de água","Ligado ao poço","Sem ligação","Junção ou prévia"),
             Camada.Coleta => ("Esteiras de coleta","Chega ao celeiro","Sem rota","Distribuidor"),
-            _ => ("Esteiras da mina","Leva a uma entrada","Sem destino","Obstáculo no chão")
+            _ => ("Esteiras da indústria","Leva a uma entrada","Sem destino","Obstáculo no chão")
         };
         objetivo.Text=Titulo;
         string[] nomes=[Primeira,Segunda,Terceira], tons=[rede==Camada.Agua ? "4fc9ee" : "9ee49b","ff8a66",rede==Camada.Mina ? "e0452b" : "ffce77"];
@@ -84,7 +85,7 @@ public sealed partial class DemoSolar
             legendas[i].Text=nomes[i];
             amostras[i].AddThemeStyleboxOverride("panel",Caixa(tons[i],"fff3d2",4));
         }
-        mapaTubos.Abrir(Fazenda,rede,exterior.Passa);
+        mapaTubos.Abrir(Fazenda,rede,exterior.Passagem());
         Enquadrar();
         AtualizarInterface();
     }

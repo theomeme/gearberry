@@ -14,7 +14,7 @@ Os modelos de terceiros listados aqui usam **CC0 1.0**. São arquivos GLB locais
 | Kay Lousberg · KayKit Medieval Hexagon | Moinho, poço e nuvens | [Conversão para GLB](../../game/Modelos/Fazenda.md) · [Licença](../../game/Modelos/KayKit-LICENSE.txt) |
 | Kenney · Furniture Kit 2.0 | 26 modelos para a casa e a sala dos Mochis | [Origem](../../game/Modelos/Kenney/README.md) · [Licença](../../game/Modelos/Kenney/License.txt) · [Mobiliario](../../game/Lar/Mobiliario.cs) |
 
-**Criações do projeto.** Os personagens usam [Mochis.glb](../../game/Modelos/Mochis.glb). O chalé, os emblemas solares, a pata, a rampa e o trenzinho são peças próprias. As cinco imagens do [menu](../../game/Capas) são capturas da V0.29. As quatro da V0.10 continuam na pasta como histórico, sem uso no jogo. A [nova planta](renderizacao.md) reutiliza o Furniture Kit sem novos downloads. Os GLBs históricos Banco, Janela e Cozinha permanecem no diretório. A presença de um arquivo na pasta por si só não indica uso na cena atual.
+**Criações do projeto.** Os personagens usam [Mochis.glb](../../game/Modelos/Mochis.glb). O chalé, os emblemas solares, a pata, a rampa e o trenzinho são peças próprias. As seis imagens do [menu](../../game/Capas) são capturas da V0.30. As cinco da V0.29 estão no [ZIP dessa versão](../../versoes/V0.29.zip). As quatro da V0.10 continuam na pasta como histórico, sem uso no jogo. A [nova planta](renderizacao.md) reutiliza o Furniture Kit sem novos downloads. Os GLBs históricos Banco, Janela e Cozinha permanecem no diretório. A presença de um arquivo na pasta por si só não indica uso na cena atual.
 
 A V0.15 reutiliza o poço do KayKit e os canteiros de Quaternius. [HortaSolar](../../game/Lar/HortaSolar.cs) usa as primitivas do projeto para bomba, painel, adutora, tanque, aspersores, coletor e plantas. A estufa de [Jardim](../../game/Lar/Jardim.cs) ganhou entrada no passeio integrado. Nenhum pacote novo.
 
@@ -64,6 +64,23 @@ Nenhum novo arquivo de modelo ou textura de terceiros foi importado.
 | Céu, nuvens, chuva e grade do terreno | Shaders do projeto | [Ceu](../../game/Lar/Ceu.gdshader), [Nuvens](../../game/Lar/Nuvens.gdshader), [Chuva](../../game/Lar/Chuva.gdshader) e [Grade](../../game/Lar/Grade.gdshader) |
 | Ícones da interface | SVG desenhado pelo projeto, no próprio código | [Icones.cs](../../game/Lar/Icones.cs) |
 | Registro, cano, medidor e jato da casa | Primitivas do projeto | [AguaDaCasa.cs](../../game/Lar/AguaDaCasa.cs) |
-| Fotos do menu | Capturas do jogo em 1920 × 1080 | [entrada](../../game/Capas/v0.29-entrada.png), [mochis](../../game/Capas/v0.29-mochis.png), [moinho](../../game/Capas/v0.29-moinho.png), [celeiro](../../game/Capas/v0.29-celeiro.png) e [lago](../../game/Capas/v0.29-lago.png) |
+| Fotos do menu | Capturas do jogo em 1920 × 1080 | Substituídas na V0.30, abaixo |
 
 Os GLBs permanecem intactos. As cópias com cor própria existem apenas na memória. Se o cenário mudar de forma visível, refaça as fotos do menu a partir da versão nova.
+
+## V0.30 · Galpão, cultivo e mesa
+
+Nenhum novo arquivo de modelo ou textura de terceiros foi importado.
+
+| Conteúdo | Origem | Arquivos |
+| --- | --- | --- |
+| Galpão, ponte rolante, balcões e vasos | Primitivas do projeto, fundidas em uma malha | [Pavilhao.cs](../../game/Lar/Pavilhao.cs) e [Molde.cs](../../game/Lar/Molde.cs) |
+| Torre de cultivo e silo | Primitivas do projeto | [Verticais.cs](../../game/Lar/Verticais.cs) |
+| Trigo, trilhos, pórtico e anexo do moinho | Malhas e shader do projeto | [Plantio.cs](../../game/Lar/Plantio.cs) e [Trigo](../../game/Lar/Trigo.gdshader) |
+| Padaria | Primitivas do projeto | [Mina.cs](../../game/Lar/Mina.cs) |
+| Mesa, portinhola, roletes, pães, tortas e morangos | Primitivas do projeto | [MesaDosMochis.cs](../../game/Lar/MesaDosMochis.cs) e [EsteirasMina.cs](../../game/Lar/EsteirasMina.cs) |
+| Esteiras | `conveyor-long-sides.glb`, do pacote Factory já registrado acima | [EsteirasMina.cs](../../game/Lar/EsteirasMina.cs) |
+| Ícones novos | SVG desenhado pelo projeto | [Icones.cs](../../game/Lar/Icones.cs) |
+| Fotos do menu | Capturas do jogo em 1920 × 1080 | [entrada](../../game/Capas/v0.30-entrada.png), [galpão](../../game/Capas/v0.30-galpao.png), [mochis](../../game/Capas/v0.30-mochis.png), [campo](../../game/Capas/v0.30-campo.png), [moinho](../../game/Capas/v0.30-moinho.png) e [lago](../../game/Capas/v0.30-lago.png) |
+
+O moinho do [KayKit](../../game/Modelos/Fazenda.md) continua intacto. O anexo é uma peça própria encostada nele.

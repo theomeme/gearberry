@@ -5,28 +5,43 @@ using System.Text.Json.Serialization;
 
 namespace Gearberry;
 
-// Uma máquina da mina ocupa coordenadas inteiras para que suas portas coincidam com as juntas.
+// Uma máquina ocupa coordenadas inteiras para que suas portas coincidam com as juntas.
 public sealed class MaquinaMina
 {
-    public const int Reserva = 2; // lotes guardados na entrada e na saída
+    public const int Silo = 60, EnergiaDaTorre = 4;
+    // O moinho faz parte da fazenda desde o começo. As portas ficam no lado oeste, longe do barril.
+    static readonly Terreno lugarDoMoinho = new(-13,-5,0);
+    static readonly Junta trigoDoMoinho = new(-16,-8), farinhaDoMoinho = new(-16,-6);
+
     public int Id { get; init; }
     public Extrator Tipo { get; init; }
     public Terreno Local { get; init; }
-    [JsonInclude] public bool Vidro { get; internal set; }
+    // Dentro de um galpão, a ponte rolante atende a máquina e as portas dela não são usadas.
+    [JsonInclude, JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int Galpao { get; internal set; }
+    // Até a V0.29 só o forno tinha outra receita. O nome antigo continua nas partidas salvas.
+    [JsonInclude, JsonPropertyName("Vidro")] public bool Segunda { get; internal set; }
     [JsonInclude] public double Progresso { get; internal set; }
     [JsonInclude] public int Saida { get; internal set; }
     [JsonInclude] internal Dictionary<Insumo,int> Entrada { get; private set; } = [];
 
-    [JsonIgnore] public Receita Lote => Inventario.Lote(Tipo,Vidro);
+    [JsonIgnore] public Receita Lote => Inventario.Lote(Tipo,Segunda);
     [JsonIgnore] public Parcela Produto => Lote.Saidas[0];
-    [JsonIgnore] public int LimiteSaida => Reserva*Produto.Quantidade;
+    [JsonIgnore] public int Segundos => Inventario.Projeto(Tipo).Segundos;
+    // Lotes guardados na entrada e na saída. No galpão há espaço para a ponte passar menos vezes.
+    [JsonIgnore] public int Reserva => Galpao>0 ? 4 : 2;
+    [JsonIgnore] public int LimiteSaida => Armazena ? Silo : Reserva*Produto.Quantidade;
     [JsonIgnore] public bool Cheia => Saida+Produto.Quantidade>LimiteSaida;
-    [JsonIgnore] public bool Produzindo => !Cheia && Falta()==null;
+    [JsonIgnore] public bool Produzindo => !Armazena && !Cheia && Falta()==null;
     [JsonIgnore] public bool Extrai => Tipo is Extrator.Perfuratriz or Extrator.Draga;
-    public int Guardado(Insumo tipo) => Entrada.GetValueOrDefault(tipo);
+    [JsonIgnore] public bool Armazena => Tipo==Extrator.Silo;
+    [JsonIgnore] public bool TemOutraReceita => Inventario.Projeto(Tipo).Segunda!=null;
+    public static bool CabeNoGalpao(Extrator tipo) => tipo is Extrator.Forno or Extrator.Montadora or Extrator.Padaria;
+    // O silo guarda o que entrega. As outras têm um lugar para cada ingrediente.
+    public int Guardado(Insumo tipo) => Armazena ? tipo==Produto.Tipo ? Saida : 0 : Entrada.GetValueOrDefault(tipo);
 
     public int Limite(Insumo tipo)
     {
+        if (Armazena) return tipo==Produto.Tipo ? Silo : 0;
         foreach (var item in Lote.Entradas) if (item.Tipo==tipo) return Reserva*item.Quantidade;
         return 0;
     }
@@ -37,43 +52,50 @@ public sealed class MaquinaMina
         return null;
     }
 
-    // Quartos de volta em torno de Y. A frente do modelo aponta para −Z antes do giro.
-    Junta Porta(int x,int z)
-    {
-        var d=Local.Giro switch { 0=>new Junta(x,z), 1=>new(z,-x), 2=>new(-x,-z), _=>new(-z,x) };
-        return new Junta((int)Local.X,(int)Local.Z)+d;
-    }
+    Junta Porta(int x,int z) => new Junta((int)Local.X,(int)Local.Z)+Area.Girar(x,z,Local.Giro);
 
     // De frente para a máquina, a entrada fica à esquerda e a saída à direita.
-    [JsonIgnore] public Junta PortaSaida => Porta(-1,-1);
+    [JsonIgnore] public Junta PortaSaida => Tipo switch
+    {
+        Extrator.Moinho => farinhaDoMoinho,
+        Extrator.Torre => Porta(0,-2),
+        Extrator.Silo => Porta(-1,-2),
+        _ => Porta(-1,-1)
+    };
     [JsonIgnore] public Junta[] Entradas => Tipo switch
     {
-        Extrator.Forno => [Porta(1,-1)],
+        Extrator.Moinho => [trigoDoMoinho],
+        Extrator.Silo => [Porta(1,-2)],
+        Extrator.Forno or Extrator.Padaria => [Porta(1,-1)],
         Extrator.Montadora => [Porta(1,-1),Porta(2,0)],
         _ => []
     };
+    // Portas que uma esteira pode usar.
+    [JsonIgnore] public Junta[] Portas => Galpao>0 ? [] : [PortaSaida,..Entradas];
 
-    internal float MeiaLargura => Local.Giro%2==0 ? 1.25f : .825f;
-    internal float MeiaFundura => Local.Giro%2==0 ? .825f : 1.25f;
-    public bool Ocupa(float x,float z,float folga=0) =>
-        Math.Abs(x-Local.X)<MeiaLargura+folga && Math.Abs(z-Local.Z)<MeiaFundura+folga;
-
-    internal bool Conflito(MaquinaMina outra)
+    static (float Largura,float Fundura) Medida(Extrator tipo) => tipo switch
     {
-        if (Math.Abs(Local.X-outra.Local.X)<MeiaLargura+outra.MeiaLargura+.3f &&
-            Math.Abs(Local.Z-outra.Local.Z)<MeiaFundura+outra.MeiaFundura+.3f) return true;
-        return Bloqueia(outra) || outra.Bloqueia(this);
-    }
+        Extrator.Torre => (1.75f,1.75f),
+        Extrator.Silo => (1.5f,1.5f),
+        _ => (1.25f,.825f)
+    };
+    internal float MeiaLargura => Local.Giro%2==0 ? Medida(Tipo).Largura : Medida(Tipo).Fundura;
+    internal float MeiaFundura => Local.Giro%2==0 ? Medida(Tipo).Fundura : Medida(Tipo).Largura;
+    [JsonIgnore] public Area Planta => Area.Em(Local.X,Local.Z,MeiaLargura,MeiaFundura);
+    [JsonIgnore] public Obra Obra => new(Planta,Portas,Tipo is Extrator.Torre or Extrator.Silo);
+    public bool Ocupa(float x,float z,float folga=0) => Planta.Tem(x,z,folga);
 
-    bool Bloqueia(MaquinaMina outra) => Ocupa(outra.PortaSaida.X,outra.PortaSaida.Z,.3f) ||
-        outra.Entradas.Any(p=>Ocupa(p.X,p.Z,.3f));
+    internal static MaquinaMina NovoMoinho() => new() { Tipo=Extrator.Moinho,Local=lugarDoMoinho };
 
     internal bool Valida()
     {
-        if (Tipo is < Extrator.Perfuratriz or > Extrator.Montadora || Id<1 || Entrada==null || Vidro && Tipo!=Extrator.Forno) return false;
+        bool moinho=Tipo==Extrator.Moinho;
+        if (!Enum.IsDefined(Tipo) || Tipo<Extrator.Perfuratriz || Entrada==null || Segunda && !TemOutraReceita) return false;
+        if (moinho ? Id!=0 || Local!=lugarDoMoinho : Id<1) return false;
+        if (Galpao<0 || Galpao>0 && !CabeNoGalpao(Tipo) || Galpao==0 && Tipo==Extrator.Padaria) return false;
         if (Local.Giro is < 0 or > 3 || Local.X!=MathF.Round(Local.X) || Local.Z!=MathF.Round(Local.Z)) return false;
-        if (!PortaSaida.Valida() || !Entradas.All(p=>p.Valida())) return false;
-        return Progresso is >= 0 and < Producao.Ciclo && Saida>=0 && Saida<=LimiteSaida &&
+        if (!Portas.All(p=>p.Valida())) return false;
+        return Progresso>=0 && Progresso<Segundos && Saida>=0 && Saida<=LimiteSaida && (!Armazena || Entrada.Count==0 && Progresso==0) &&
             Entrada.All(e=>e.Value>=0 && e.Value<=Limite(e.Key));
     }
 
@@ -81,8 +103,8 @@ public sealed class MaquinaMina
     {
         if (!Produzindo) return;
         Progresso+=passo;
-        if (Progresso<Producao.Ciclo) return;
-        Progresso-=Producao.Ciclo;
+        if (Progresso<Segundos-1e-9) return;
+        Progresso=Math.Max(0,Progresso-Segundos);
         foreach (var item in Lote.Entradas) Entrada[item.Tipo]-=item.Quantidade;
         Saida+=Produto.Quantidade;
     }
@@ -90,7 +112,7 @@ public sealed class MaquinaMina
     internal bool Receber(Insumo tipo)
     {
         if (Guardado(tipo)>=Limite(tipo)) return false;
-        Entrada[tipo]=Guardado(tipo)+1;
+        if (Armazena) Saida++; else Entrada[tipo]=Guardado(tipo)+1;
         return true;
     }
 }
@@ -127,16 +149,33 @@ public readonly record struct Elevada(Junta De,Junta Para)
     internal bool Valida() => De.Valida() && Para.Valida() && (De.X==Para.X || De.Z==Para.Z) && Extensao() is >= Minimo and <= Maximo;
 }
 
+// O chão que uma construção cobre e as portas que precisam continuar livres.
+// As altas também tomam o lugar das esteiras da coleta, que passam por cima das máquinas.
+public readonly record struct Obra(Area Planta,Junta[] Portas,bool Alta=false)
+{
+    internal bool Conflito(Obra outra) => Planta.Cruza(outra.Planta,.3f) || Tampa(outra) || outra.Tampa(this);
+    bool Tampa(Obra outra)
+    {
+        foreach (var p in outra.Portas) if (Planta.Tem(p,.3f)) return true;
+        return false;
+    }
+}
+
 // Esteiras baixas com sentido. Cada tipo de item segue até uma entrada que o aceite.
 public sealed class Industria : RedeCampo
 {
-    public const int Maximo = 40, LimiteVolumes = 160;
+    public const int Maximo = 60, LimiteVolumes = 240;
     // Ao lado da bancada. Tudo que chega aqui entra no inventário.
     public static readonly Junta Doca = new(-6,11);
     internal override Junta Raiz => Doca;
     internal override Junta Porta(Logistica linha,int indice) => Doca;
 
     public List<MaquinaMina> Maquinas { get; init; } = [];
+    public List<Galpao> Galpoes { get; init; } = [];
+    public List<Lavoura> Lavouras { get; init; } = [];
+    // O moinho já está no quintal. Ninguém o monta nem o desmonta.
+    MaquinaMina? moinho;
+    public MaquinaMina Moinho { get => moinho ??= MaquinaMina.NovoMoinho(); init => moinho=value ?? throw new System.Text.Json.JsonException(); }
     public List<Volume> Volumes { get; init; } = [];
     [JsonInclude] internal HashSet<Cano> Invertidos { get; private set; } = [];
     [JsonInclude] internal int ProximoId { get; private set; } = 1;
@@ -145,19 +184,48 @@ public sealed class Industria : RedeCampo
     [JsonIgnore] public int Parados => Volumes.Count(static v=>v.Parada);
 
     public MaquinaMina? PorId(int id) => Maquinas.Find(m=>m.Id==id);
+    public Galpao? GalpaoPorId(int id) => Galpoes.Find(g=>g.Id==id);
+    public Lavoura? LavouraPorId(int id) => Lavouras.Find(l=>l.Id==id);
     public int Quantas(Extrator tipo) => Maquinas.Count(m=>m.Tipo==tipo);
     public static bool NaJazida(Terreno t) => t.X is >= -16 and <= -7 && t.Z is >= 12 and <= 17;
+    // Materiais da coleta e da bancada não andam nas esteiras.
+    static bool Transporta(Insumo tipo) => tipo>=Insumo.Minerio && Enum.IsDefined(tipo);
+
+    // Tudo que ocupa o terreno. As máquinas de um galpão já estão na área dele.
+    public IEnumerable<Obra> Obras()
+    {
+        foreach (var m in Maquinas) if (m.Galpao==0) yield return m.Obra;
+        foreach (var g in Galpoes) yield return g.Obra;
+        foreach (var l in Lavouras) yield return l.Obra;
+    }
+
+    // Itens que esta fazenda já faz, na ordem do inventário.
+    public List<Insumo> Circulam()
+    {
+        SortedSet<Insumo> itens=[..Maquinas.Select(m=>m.Produto.Tipo),..Volumes.Select(v=>v.Tipo),..Filtros.Select(f=>f.Tipo)];
+        if (Lavouras.Count>0) itens.Add(Insumo.Trigo);
+        if (itens.Contains(Insumo.Trigo)) itens.Add(Insumo.Farinha);
+        return [..itens];
+    }
 
     internal bool Valida(bool bancada)
     {
-        if (!Valida() || Invertidos==null || !Invertidos.IsSubsetOf(Canos) || Maquinas==null || Volumes==null) return false;
-        if (Maquinas.Count>Maximo || Volumes.Count>LimiteVolumes || Maquinas.Count>0 && !bancada) return false;
-        if (Maquinas.Exists(m=>m==null || !m.Valida() || m.Id>=ProximoId || m.Extrai && !NaJazida(m.Local))) return false;
-        if (Volumes.Exists(v=>v==null || v.Tipo is < Insumo.Minerio or > Insumo.Componente || !v.Posicao.Valida())) return false;
-        for (int i=0;i<Maquinas.Count;i++)
+        if (!Valida() || Invertidos==null || !Invertidos.IsSubsetOf(Canos) || Maquinas==null || Volumes==null || Galpoes==null || Lavouras==null) return false;
+        if (Maquinas.Count>Maximo || Volumes.Count>LimiteVolumes || Galpoes.Count>Galpao.Maximo || Lavouras.Count>Lavoura.Maximo) return false;
+        if (!bancada && Maquinas.Count+Galpoes.Count+Lavouras.Count>0) return false;
+        if (Moinho.Tipo!=Extrator.Moinho || !Moinho.Valida()) return false;
+        if (Maquinas.Exists(m=>m==null || m.Tipo==Extrator.Moinho || !m.Valida() || m.Extrai && !NaJazida(m.Local))) return false;
+        if (Galpoes.Exists(g=>g==null || !g.Valida()) || Lavouras.Exists(l=>l==null || !l.Valida())) return false;
+        List<int> ids=[..Maquinas.Select(m=>m.Id),..Galpoes.Select(g=>g.Id),..Lavouras.Select(l=>l.Id)];
+        if (ids.Exists(i=>i<1 || i>=ProximoId) || ids.Distinct().Count()!=ids.Count) return false;
+        // Cada máquina de galpão tem uma vaga só dela.
+        if (Maquinas.Exists(m=>m.Galpao>0 && (GalpaoPorId(m.Galpao) is not {} g || Array.IndexOf(Dentro(g),m)<0))) return false;
+        var obras=Obras().ToList();
+        for (int i=0;i<obras.Count;i++)
             for (int j=0;j<i;j++)
-                if (Maquinas[i].Id==Maquinas[j].Id || Maquinas[i].Conflito(Maquinas[j])) return false;
-        if (Filtros==null || Filtros.Exists(f=>!Canos.Contains(f.Trecho) || f.Tipo is < Insumo.Minerio or > Insumo.Componente) ||
+                if (obras[i].Conflito(obras[j])) return false;
+        if (Volumes.Exists(v=>v==null || !Transporta(v.Tipo) || !v.Posicao.Valida())) return false;
+        if (Filtros==null || Filtros.Exists(f=>!Canos.Contains(f.Trecho) || !Transporta(f.Tipo)) ||
             Filtros.DistinctBy(f=>f.Trecho).Count()!=Filtros.Count) return false;
         if (Elevadas==null || Elevadas.Exists(e=>!e.Valida())) return false;
         var suspensas=Elevadas.SelectMany(e=>e.Meio()).ToList();
@@ -165,24 +233,61 @@ public sealed class Industria : RedeCampo
         return Volumes.DistinctBy(v=>(v.Posicao,v.Alto)).Count()==Volumes.Count;
     }
 
+    // --- Construção ---
+
+    // Por que nada pode ser erguido aqui. Nulo quando o lugar está livre.
+    internal string? Espaco(Obra nova)
+    {
+        foreach (var o in Obras()) if (nova.Conflito(o)) return "Muito perto de outra construção.";
+        if (nova.Planta.Tem(Doca,.6f)) return "Deixe livre a entrada da bancada.";
+        if (nova.Planta.Tem(Mesa.Porta,.6f)) return "Deixe livre a entrada da mesa dos Mochis.";
+        foreach (var p in Moinho.Portas) if (nova.Planta.Tem(p,.6f)) return "Deixe livres as portas do moinho.";
+        foreach (var c in Canos) if (nova.Planta.Tem(c.A) || nova.Planta.Tem(c.B)) return "Há uma esteira neste lugar.";
+        foreach (var e in Elevadas)
+            if (nova.Planta.Tem(e.De) || nova.Planta.Tem(e.Para) || e.Meio().Any(j=>nova.Planta.Tem(j))) return "Há uma esteira elevada neste lugar.";
+        return null;
+    }
+
+    // Uma estufa ocupa 4,9 m.
+    public bool Livre(Terreno estufa) => Espaco(new(Area.Em(estufa.X,estufa.Z,2.45f,2.45f),[]))==null;
+
+    public (Galpao Galpao,int Vaga)? VagaEm(float x,float z)
+    {
+        foreach (var g in Galpoes)
+            for (int i=0;i<Galpao.Vagas;i++)
+                if (g.Vaga(i) is var t && t.X==x && t.Z==z) return (g,i);
+        return null;
+    }
+
+    // De um ponto qualquer do piso do galpão, a vaga mais próxima.
+    public Terreno? VagaPerto(float x,float z) => Galpoes.Find(g=>g.Planta.Tem(x,z)) is {} casa ?
+        Enumerable.Range(0,Galpao.Vagas).Select(casa.Vaga).MinBy(v=>(v.X-x)*(v.X-x)+(v.Z-z)*(v.Z-z)) : null;
+
+    // O canto de saída mais perto de quem recebe trigo.
+    public int MelhorCanto(Lavoura l)
+    {
+        List<Junta> destinos=[..Moinho.Entradas,..Maquinas.Where(m=>m.Armazena).SelectMany(m=>m.Entradas)];
+        int Longe(int canto) => (l with { Canto=canto }).Porta is var p ? destinos.Min(d=>Math.Abs(d.X-p.X)+Math.Abs(d.Z-p.Z)) : 0;
+        return Enumerable.Range(0,4).MinBy(Longe);
+    }
+
     public string? PodeMontar(Extrator tipo,Terreno local)
     {
-        var nova=new MaquinaMina { Id=ProximoId,Tipo=tipo,Local=local };
         if (Maquinas.Count>=Maximo) return $"Limite de {Maximo} máquinas atingido.";
-        if (!nova.Valida()) return "Fora dos limites da fazenda.";
+        if (VagaEm(local.X,local.Z) is var (g,i))
+            return !MaquinaMina.CabeNoGalpao(tipo) ? "Esta máquina fica do lado de fora." : Dentro(g)[i]!=null ? "Esta vaga já tem uma máquina." : null;
+        if (tipo==Extrator.Padaria) return "A padaria ocupa uma vaga dentro do galpão.";
+        var nova=new MaquinaMina { Id=ProximoId,Tipo=tipo,Local=local };
+        if (tipo==Extrator.Moinho || !nova.Valida()) return "Fora dos limites da fazenda.";
         if (nova.Extrai && !NaJazida(local)) return "Extraia na jazida. J leva até lá.";
-        if (Maquinas.Exists(nova.Conflito)) return "Muito perto de outra máquina.";
-        if (nova.Ocupa(Doca.X,Doca.Z,.6f)) return "Deixe livre a entrada da bancada.";
-        foreach (var c in Canos)
-            if (nova.Ocupa(c.A.X,c.A.Z) || nova.Ocupa(c.B.X,c.B.Z)) return "Há uma esteira neste lugar.";
-        foreach (var e in Elevadas)
-            if (nova.Ocupa(e.De.X,e.De.Z) || nova.Ocupa(e.Para.X,e.Para.Z) || e.Meio().Any(j=>nova.Ocupa(j.X,j.Z))) return "Há uma esteira elevada neste lugar.";
-        return null;
+        return Espaco(nova.Obra);
     }
 
     internal MaquinaMina Montar(Extrator tipo,Terreno local)
     {
-        var m=new MaquinaMina { Id=ProximoId++,Tipo=tipo,Local=local };
+        // Na vaga, a máquina sempre fica virada para o corredor.
+        var m=VagaEm(local.X,local.Z) is var (g,i) ? new MaquinaMina { Id=ProximoId++,Tipo=tipo,Local=g.Vaga(i),Galpao=g.Id } :
+            new MaquinaMina { Id=ProximoId++,Tipo=tipo,Local=local };
         Maquinas.Add(m);
         Revisao++;
         return m;
@@ -194,14 +299,63 @@ public sealed class Industria : RedeCampo
         Revisao++;
     }
 
+    public string? PodeErguer(Terreno local)
+    {
+        var novo=new Galpao { Id=ProximoId,Local=local };
+        if (Galpoes.Count>=Galpao.Maximo) return $"Limite de {Galpao.Maximo} galpões atingido.";
+        return !novo.Valida() ? "Fora dos limites da fazenda." : Espaco(novo.Obra);
+    }
+
+    internal Galpao Erguer(Terreno local)
+    {
+        var g=new Galpao { Id=ProximoId++,Local=local };
+        Galpoes.Add(g);
+        Revisao++;
+        return g;
+    }
+
+    internal void Demolir(Galpao g)
+    {
+        Galpoes.Remove(g);
+        Revisao++;
+    }
+
+    public string? PodePlantar(Lavoura nova)
+    {
+        if (Lavouras.Count>=Lavoura.Maximo) return $"Limite de {Lavoura.Maximo} campos atingido.";
+        if (nova.Largura<Lavoura.Menor || nova.Fundura<Lavoura.Menor) return $"Um campo tem pelo menos {Lavoura.Menor} por {Lavoura.Menor} metros.";
+        if (nova.Largura>Lavoura.MaiorLargura || nova.Fundura>Lavoura.MaiorFundura) return $"Um campo tem no máximo {Lavoura.MaiorLargura} por {Lavoura.MaiorFundura} metros.";
+        return (nova with { Id=ProximoId }).Valida() ? Espaco(nova.Obra) : "Fora dos limites da fazenda.";
+    }
+
+    internal Lavoura Plantar(Lavoura nova)
+    {
+        var l=nova with { Id=ProximoId++ };
+        Lavouras.Add(l);
+        Revisao++;
+        return l;
+    }
+
+    internal void Arrancar(Lavoura l)
+    {
+        Lavouras.Remove(l);
+        Revisao++;
+    }
+
     internal void MudouReceita() => Revisao++;
 
-    // Uma estufa ocupa 4,9 m. As esteiras baixas também precisam de passagem.
-    public bool Livre(Terreno estufa) =>
-        !Maquinas.Exists(m=>m.Ocupa(estufa.X,estufa.Z,2.45f)) &&
-        !Canos.Any(c=>Perto(c.A,estufa) || Perto(c.B,estufa)) &&
-        !Elevadas.Exists(e=>Perto(e.De,estufa) || Perto(e.Para,estufa) || e.Meio().Any(j=>Perto(j,estufa)));
-    static bool Perto(Junta j,Terreno t) => Math.Abs(j.X-t.X)<2.45f && Math.Abs(j.Z-t.Z)<2.45f;
+    // As seis vagas, com nulo nas que estão livres.
+    readonly Dictionary<int,MaquinaMina?[]> dentro=new();
+    public MaquinaMina?[] Dentro(Galpao g)
+    {
+        Preparar();
+        if (dentro.TryGetValue(g.Id,out var vagas)) return vagas;
+        vagas=new MaquinaMina?[Galpao.Vagas];
+        foreach (var m in Maquinas)
+            for (int i=0;i<Galpao.Vagas;i++)
+                if (m.Galpao==g.Id && m.Local==g.Vaga(i)) vagas[i]=m;
+        return dentro[g.Id]=vagas;
+    }
 
     // --- Traçado ---
 
@@ -306,6 +460,10 @@ public sealed class Industria : RedeCampo
     readonly Dictionary<(Insumo?,bool),Dictionary<No,int>> rotas=new();
     readonly Dictionary<Cano,Insumo> portoes=new();
     readonly Dictionary<Junta,Elevada> suspensas=new();
+    // Quem recebe em cada junta. Duas portas podem dividir o mesmo metro.
+    readonly Dictionary<Junta,List<MaquinaMina>> entradas=new();
+    readonly Dictionary<Junta,Galpao> chegadas=new();
+    readonly HashSet<Junta> saidas=new();
     int calculadas=-1;
 
     void Preparar()
@@ -315,8 +473,25 @@ public sealed class Industria : RedeCampo
         rotas.Clear();
         portoes.Clear();
         suspensas.Clear();
+        dentro.Clear();
+        entradas.Clear();
+        chegadas.Clear();
+        saidas.Clear();
         foreach (var f in Filtros) portoes[f.Trecho]=f.Tipo;
         foreach (var e in Elevadas) foreach (var j in e.Meio()) suspensas[j]=e;
+        void Ligar(MaquinaMina m)
+        {
+            saidas.Add(m.PortaSaida);
+            foreach (var p in m.Entradas)
+            {
+                if (!entradas.TryGetValue(p,out var lista)) entradas[p]=lista=[];
+                lista.Add(m);
+            }
+        }
+        Ligar(Moinho);
+        foreach (var m in Maquinas) if (m.Galpao==0) Ligar(m);
+        foreach (var l in Lavouras) saidas.Add(l.Porta);
+        foreach (var g in Galpoes) { chegadas[g.Entrada]=g; saidas.Add(g.Saida); }
     }
 
     // Um portão do mesmo tipo na saída da junta obriga o item a passar por ele.
@@ -348,8 +523,12 @@ public sealed class Industria : RedeCampo
         Queue<No> fila=new();
         void Marcar(No n,int d) { if (rota.TryAdd(n,d)) fila.Enqueue(n); }
         if (bancada) Marcar(new(Doca,false),0);
-        else foreach (var m in Maquinas)
-            if (tipo is not {} t || m.Limite(t)>0) foreach (var p in m.Entradas) Marcar(new(p,false),0);
+        else
+        {
+            foreach (var (p,lista) in entradas) if (tipo is not {} t || lista.Exists(m=>m.Limite(t)>0)) Marcar(new(p,false),0);
+            foreach (var (p,g) in chegadas) if (tipo is not {} t || g.Aceita(Dentro(g),t)) Marcar(new(p,false),0);
+            if (tipo is not {} comida || Mesa.Serve(comida)) Marcar(new(Mesa.Porta,false),0);
+        }
         while (fila.TryDequeue(out var n))
         {
             int d=rota[n]+1;
@@ -378,11 +557,21 @@ public sealed class Industria : RedeCampo
     readonly Dictionary<Junta,int> vez=new();
     readonly List<Volume> pendentes=new();
 
-    internal void Avancar(Inventario bolsa,double passo,double tempo)
+    // Parte da luz que as torres receberam no último passo, de 0 a 1. Cheia até o primeiro passo da partida aberta.
+    [JsonIgnore] public double Luz { get; private set; } = 1;
+
+    // A sobra é a energia que a grade jogaria fora neste passo. As torres de cultivo só usam essa parte.
+    internal void Avancar(Fazenda f,double passo,double sobra,bool chuva)
     {
-        foreach (var m in Maquinas) m.Avancar(passo*bolsa.Ritmo);
+        double rapido=passo*f.Bolsa.Ritmo;
+        int torres=Maquinas.Count(static m=>m.Tipo==Extrator.Torre && m.Produzindo);
+        Luz=Math.Min(1,sobra/(passo*MaquinaMina.EnergiaDaTorre*Math.Max(1,torres)));
+        foreach (var m in Maquinas) m.Avancar(m.Tipo==Extrator.Torre ? passo*Luz : rapido);
+        Moinho.Avancar(rapido);
+        foreach (var g in Galpoes) g.Avancar(Dentro(g),rapido);
+        foreach (var l in Lavouras) l.Avancar(passo,chuva);
         // As esteiras industriais andam um metro por segundo, sempre em segundos inteiros.
-        if ((long)Math.Round(tempo/passo)%(long)Math.Round(1/passo)!=0) return;
+        if ((long)Math.Round(f.Tempo/passo)%(long)Math.Round(1/passo)!=0) return;
         ocupadas.Clear();
         pendentes.Clear();
         foreach (var v in Volumes)
@@ -394,22 +583,31 @@ public sealed class Industria : RedeCampo
             pendentes.Add(v);
         }
         // Repetir enquanto alguém andar faz a fila inteira avançar junta, em qualquer traçado.
-        while (pendentes.RemoveAll(v=>Mover(v,bolsa))>0) { }
+        // Quem parou na porta do galpão ou da mesa vai para o inventário, e a fila atrás dele volta a andar.
+        do while (pendentes.RemoveAll(v=>Mover(v,f))>0) { }
+        while (pendentes.RemoveAll(v=>Sobrar(v,f))>0);
         foreach (var v in pendentes) v.Parada=true;
+        if (Moinho.Saida>0 && Embarcar(Moinho.PortaSaida,Moinho.Produto.Tipo)) Moinho.Saida--;
         foreach (var m in Maquinas)
-        {
-            if (m.Saida==0 || Volumes.Count>=LimiteVolumes) continue;
-            var porta=m.PortaSaida;
-            if (!TemRota(porta,m.Produto.Tipo) || !ocupadas.Add(new(porta,false))) continue;
-            m.Saida--;
-            Volumes.Add(new(m.Produto.Tipo) { Posicao=porta,Anterior=porta });
-        }
+            if (m.Galpao==0 && m.Saida>0 && Embarcar(m.PortaSaida,m.Produto.Tipo)) m.Saida--;
+        foreach (var g in Galpoes)
+            if (g.ProximaSaida(Dentro(g),t=>TemRota(g.Saida,t)) is {} tipo && Embarcar(g.Saida,tipo)) g.Embarcar(tipo);
+        foreach (var l in Lavouras)
+            if (l.Saida>0 && Embarcar(l.Porta,Insumo.Trigo)) l.Saida--;
     }
 
-    bool Mover(Volume v,Inventario bolsa)
+    // Um item só sai da porta quando existe um destino que o aceite.
+    bool Embarcar(Junta porta,Insumo tipo)
+    {
+        if (Volumes.Count>=LimiteVolumes || !TemRota(porta,tipo) || !ocupadas.Add(new(porta,false))) return false;
+        Volumes.Add(new(tipo) { Posicao=porta,Anterior=porta });
+        return true;
+    }
+
+    bool Mover(Volume v,Fazenda f)
     {
         var p=v.Posicao;
-        if (!v.Alto && (p==Doca ? bolsa.Guardar(v.Tipo,1) : Entregar(p,v.Tipo)))
+        if (!v.Alto && (p==Doca ? f.Bolsa.Guardar(v.Tipo,1) : Entregar(p,v.Tipo,f)))
         {
             ocupadas.Remove(new(p,false));
             Volumes.Remove(v);
@@ -419,12 +617,22 @@ public sealed class Industria : RedeCampo
         return Seguir(v,Rota(v.Tipo,false)) || Seguir(v,Rota(v.Tipo,true));
     }
 
-    bool Entregar(Junta p,Insumo tipo)
+    bool Entregar(Junta p,Insumo tipo,Fazenda f)
     {
-        foreach (var m in Maquinas)
-            foreach (var porta in m.Entradas)
-                if (porta==p && m.Receber(tipo)) return true;
-        return false;
+        if (entradas.TryGetValue(p,out var lista)) foreach (var m in lista) if (m.Receber(tipo)) return true;
+        if (chegadas.TryGetValue(p,out var g) && g.Receber(Dentro(g),tipo)) return true;
+        return p==Mesa.Porta && f.Mesa.Receber(tipo);
+    }
+
+    // Uma linha mista travaria no primeiro item sem lugar. Estas duas portas guardam a sobra na bancada.
+    bool Sobrar(Volume v,Fazenda f)
+    {
+        var p=v.Posicao;
+        bool aceita=chegadas.TryGetValue(p,out var g) && g.Aceita(Dentro(g),v.Tipo) || p==Mesa.Porta && Mesa.Serve(v.Tipo);
+        if (v.Alto || !aceita || !f.Bolsa.Guardar(v.Tipo,1)) return false;
+        ocupadas.Remove(new(p,false));
+        Volumes.Remove(v);
+        return true;
     }
 
     bool Seguir(Volume v,Dictionary<No,int> rota)
@@ -475,7 +683,7 @@ public sealed class Industria : RedeCampo
         Preparar();
         return Volumes.RemoveAll(v=>(v.Alto ? !suspensas.ContainsKey(v.Posicao) :
             Grau(v.Posicao)==0 && !Elevadas.Exists(e=>e.De==v.Posicao || e.Para==v.Posicao) &&
-            !Maquinas.Exists(m=>m.PortaSaida==v.Posicao)) && bolsa.Guardar(v.Tipo,1));
+            !saidas.Contains(v.Posicao)) && bolsa.Guardar(v.Tipo,1));
     }
 
     // A mina fixa da V0.26 vira quatro máquinas no mesmo lugar, ligadas por uma linha
@@ -487,7 +695,7 @@ public sealed class Industria : RedeCampo
             if (antiga is not { Instalada: true }) return;
             var m=Montar(tipo,new(x,z,giro));
             m.Progresso=antiga.Progresso;
-            m.Vidro=tipo==Extrator.Forno && bolsa.FundirVidro;
+            m.Segunda=tipo==Extrator.Forno && bolsa.FundirVidro;
         }
         Trazer(Extrator.Perfuratriz,bolsa.Perfuratriz,-10,16,0);
         Trazer(Extrator.Draga,bolsa.Draga,-13,16,0);

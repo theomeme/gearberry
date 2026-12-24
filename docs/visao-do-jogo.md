@@ -11,13 +11,13 @@ Você automatiza uma fazenda para cuidar dos seus pets. Conecta máquinas, obser
 | Mecânica principal | Automatizar a produção e a distribuição de recursos. As necessidades dos pets dão ao jogador motivos para construir e melhorar os sistemas da fazenda. |
 | Organização da fazenda | Dar liberdade para montar uma fazenda bonita de observar. Vale escolher uma rota mais longa se ela deixar a fruta e o pet à vista da varanda. |
 | Mundo | Uma fazenda central conecta diferentes regiões exploráveis. |
-| Jogador | Experiência individual. A construção usa uma câmera vista de cima desde a V6. Na V0.29, essa câmera passou a atender a grade, as obras e as redes. Durante a produção, o jogador pode caminhar em primeira pessoa. |
+| Jogador | Experiência individual. A construção usa uma câmera vista de cima desde a V6. Na V0.29, essa câmera passou a atender a grade, as obras e as redes. O desenvolvedor aprovou essa vista, e construções novas entram nela, sem outra câmera nem mapa plano. Durante a produção, o jogador pode caminhar em primeira pessoa. |
 | Recursos | Cultivar, cortar madeira, minerar, processar materiais e automatizar a extração ao longo do jogo. |
 | Máquinas | Instalar unidades prontas e conectar suas entradas e saídas. A complexidade vem de combinar máquinas, organizar o fluxo e programar regras. |
 | Controle | Evoluir até sensores, prioridades, condições e lógica programável. |
 | Pets | Os Mochis são uma espécie original, com variações de cor e personalidade. Há três formas de conhecer novos Mochis — adoção, exploração e criação de ambientes que os atraiam. |
 | Ambiente | Fazenda rural com tecnologia. A influência steampunk continua em avaliação. |
-| Construção | O jogador pode instalar vidro para acompanhar a produção de fora. Movimento e som ajudam a entender o que acontece. |
+| Construção | O jogador pode instalar vidro para acompanhar a produção de fora. Na V0.30, essa ideia virou um prédio inteiro, em que se entra a pé. Movimento e som ajudam a entender o que acontece. |
 
 **Identificação dos Mochis.** Os Mochis não têm nomes individuais. Use “Mochi” no singular e “Mochis” no plural. Quando for preciso distingui-los, use apenas a cor, como em “Mochi azul” ou “Mochi preto”.
 
@@ -422,3 +422,23 @@ O jogador escolhe o lugar das máquinas da mina, repete as que precisar e traça
 **Ideias descartadas.** Uma imagem de céu com montanhas não daria profundidade ao passeio. Ligar a água sozinha ao instalar a bomba tiraria do jogador a parte que ele constrói.
 
 **Tomada para o devlog.** Na V0.28 e na V0.29, comece na entrada e segure **W** até parar. Na primeira, a caminhada termina no guarda-corpo. Na segunda, chega à grade. Depois abra a água com **P** nas duas versões e trace um ramal.
+
+## V0.30 · Outras formas de fazer uma fazenda
+
+**Pedido do desenvolvedor.** Manter a vista aérea, que ficou boa, e explorar outras construções e outras formas de criar fazendas e indústrias. Das propostas, ele escolheu o galpão de vidro, a torre de cultivo e o trigo com moinho. O pomar ficou fora desta versão.
+
+**Decisões.**
+
+- Cada construção muda uma coisa diferente na fazenda. O galpão junta máquinas, a torre economiza terreno e o campo trabalha por área. Ver os ADRs [025](adr/025-galpao-de-vidro.md), [026](adr/026-torre-de-cultivo.md) e [027](adr/027-trigo-e-moinho.md).
+- As três formam uma cadeia só. O trigo vira farinha, a torre dá morangos, a padaria do galpão faz pão e torta, e tudo termina na mesa dos Mochis. Ver [ADR 028](adr/028-mesa-dos-mochis.md).
+- O moinho que já existia passou a moer. Nenhum prédio novo repete essa função.
+- A torre nunca disputa energia com as máquinas que cuidam dos Mochis.
+- Desmontar devolve tudo, como nas máquinas da mina. Experimentar uma disposição não tem custo.
+
+**Hipóteses abertas.** Escolher quais máquinas dividem um galpão é mais interessante que traçar esteiras entre elas. Uma safra que chega em ondas leva o jogador a pensar em estoque. Ver os Mochis comerem juntos dá vontade de completar o cardápio. As quatro metas bastam para apresentar as construções sem um tutorial.
+
+**Verificado.** As seis vagas aceitam as três máquinas, e a ponte conserva todos os materiais. O trigo chega à farinha e a farinha chega ao pão só com esteiras. O lanche reúne quatro Mochis, e nenhum pedido antigo mudou. Partidas da V0.29 abrem. Os números estão no [protocolo](arquitetura/performance.md#v030--galpão-torre-trigo-e-mesa). Falta observar uma pessoa jogando.
+
+**Ideias descartadas.** Uma segunda grade só para o galpão repetiria a câmera que o desenvolvedor pediu para manter única. Um trator para vários campos pediria rotas e desvios antes de saber se o trigo agrada. Cobrar energia das torres junto com a grade poderia parar a cozinha em um dia de chuva.
+
+**Tomada para o devlog.** Na V0.29, use **2**, dê a volta pela esquerda do moinho e mostre as pás girando sem função. Na V0.30, faça o mesmo caminho com o trigo entrando no anexo. Siga a farinha pela esteira até o galpão, entre pela porta com a ponte rolante passando e corte para os Mochis à mesa.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dkre1tksd0gr4"
-path="res://.godot/imported/v0.29-mochis.png-b22a8ca62b5cabb905952ecc972531ea.ctex"
+uid="uid://bulberrtxoovj"
+path="res://.godot/imported/v0.30-galpao.png-4345ee356c3b9ad948b6097b2ff22392.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Capas/v0.29-mochis.png"
-dest_files=["res://.godot/imported/v0.29-mochis.png-b22a8ca62b5cabb905952ecc972531ea.ctex"]
+source_file="res://Capas/v0.30-galpao.png"
+dest_files=["res://.godot/imported/v0.30-galpao.png-4345ee356c3b9ad948b6097b2ff22392.ctex"]
 
 [params]
 

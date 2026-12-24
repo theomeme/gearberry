@@ -112,3 +112,25 @@ As luzes locais não têm sombra e atravessam paredes. As três lâmpadas extern
 ## V0.29 · Custo do quadro
 
 O cenário pode ser desenhado com menos pixels e ampliado por FSR. A interface fica sempre na resolução da tela. O [menu](../../game/Lar/Menu.cs) usa a resolução da janela em tamanhos próximos ou menores que 1920 × 1080 e reduz a escala nos maiores. O gramado não projeta sombra, porque a malha inteira seria redesenhada em cada divisão do mapa. As construções e árvores próximas continuam projetando sombra sobre ele. Ver [ADR 024](../adr/024-nitidez.md) e as [medições](performance.md#v029--cenário-vista-aérea-e-água-da-casa).
+
+## V0.30 · Prédios em poucas peças
+
+Um [galpão](../v0.30-galpao.png) é feito de cerca de cem peças. [Molde](../../game/Lar/Molde.cs) funde as que não se movem em uma malha só, com a cor nos vértices, e separa pintura, vidro e luz. O prédio custa três desenhos. A ponte, o carrinho, o gancho e a carga continuam separados e seguem o instante contínuo da viagem, para não andar aos saltos de 0,25 s.
+
+O vidro não projeta sombra, e a estrutura projeta. O telhado do galpão entra na lista de áreas cobertas do shader [Chuva](../../game/Lar/Chuva.gdshader), que passou de quatro para até dez. Por isso [não chove lá dentro](../v0.30-dentro.png). O mato some sob cada obra e volta quando ela é desmontada.
+
+A [torre](../v0.30-torre.png) mostra o lote em cada andar. As folhas crescem primeiro, e os morangos aparecem no último terço. Todas as torres usam o mesmo material de luz, porque recebem a mesma parte da energia.
+
+## V0.30 · Um campo sem milhares de nós
+
+Cada [campo](../v0.30-campo.png) é um MultiMesh de feixes, com seis hastes e cinco espigas em meio metro quadrado. O shader [Trigo](../../game/Lar/Trigo.gdshader) recebe três valores por campo, crescimento, posição do pórtico e lado já cortado, e calcula altura, cor e corte na placa de vídeo. Nada é refeito enquanto o trigo cresce ou é colhido. As hastes balançam com o vento e se afastam de quem caminha.
+
+As hastes são planas e aparecem dos dois lados. O motor inverte a normal do verso, e as espigas ficavam pardas vistas de baixo. O shader desfaz essa inversão, e os dois lados recebem a mesma luz.
+
+## V0.30 · Obras, vagas e fotos
+
+A prévia do galpão usa a mesma malha do prédio pronto, com a estrutura em verde ou vermelho e o vidro mais claro. As [vagas livres](../v0.30-vagas.png) acendem por cima do telhado quando a peça escolhida cabe nelas. Durante o [arraste](../v0.30-arrasto.png) de um campo, a área e a medida acompanham o cursor.
+
+As fotos dos cartões e do inventário são tiradas dos próprios modelos ao abrir o jogo, uma por quadro, atrás do menu. Um estúdio só serve às dez peças e é descartado no fim. Na primeira versão, cada cartão mantinha a sua cena com suavização, e a memória de vídeo subiu de 369 para mais de 510 MiB. Com o estúdio único, ela fica em 353 MiB na mesma partida.
+
+Abrir a camada de esteiras consulta milhares de pontos do terreno. As colisões agora ficam separadas em faixas de 4 m, e a consulta lê as construções uma vez só. O resultado é o mesmo, ponto a ponto, e a abertura com a fazenda completa caiu de 91 para 36 ms. As [medições](performance.md#v030--galpão-torre-trigo-e-mesa) comparam as duas versões.

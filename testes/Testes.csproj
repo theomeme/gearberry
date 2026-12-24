@@ -11,6 +11,10 @@
     <Compile Include="../game/Lar/Tubulacao.cs" Link="Tubulacao.cs" />
     <Compile Include="../game/Lar/Pesquisa.cs" Link="Pesquisa.cs" />
     <Compile Include="../game/Lar/Industria.cs" Link="Industria.cs" />
+    <Compile Include="../game/Lar/Area.cs" Link="Area.cs" />
+    <Compile Include="../game/Lar/Galpao.cs" Link="Galpao.cs" />
+    <Compile Include="../game/Lar/Lavoura.cs" Link="Lavoura.cs" />
+    <Compile Include="../game/Lar/Mesa.cs" Link="Mesa.cs" />
     <Compile Include="../game/Lar/Logistica.cs" Link="Logistica.cs" />
     <Compile Include="../game/Lar/Central.cs" Link="Central.cs" />
     <Compile Include="../game/Lar/Celeiro.cs" Link="Celeiro.cs" />

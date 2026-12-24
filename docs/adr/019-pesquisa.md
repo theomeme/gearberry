@@ -1,6 +1,6 @@
 # ADR 019 · Pesquisa com dois custos
 
-**Status** — Aceito na V0.28. Substitui os custos e o lugar das duas melhorias do [ADR 017](017-mineracao.md). Estende as esteiras do [ADR 018](018-industria-modular.md) e a torre do [ADR 008](008-central-da-torre.md). Desde a V0.29, uma rodada de água na casa também rende inspiração, conforme o [ADR 023](023-agua-na-casa.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.28. Substitui os custos e o lugar das duas melhorias do [ADR 017](017-mineracao.md). Estende as esteiras do [ADR 018](018-industria-modular.md) e a torre do [ADR 008](008-central-da-torre.md). Desde a V0.29, uma rodada de água na casa também rende inspiração, conforme o [ADR 023](023-agua-na-casa.md). Desde a V0.30, os lanches da mesa também rendem, conforme o [ADR 028](028-mesa-dos-mochis.md). [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 
