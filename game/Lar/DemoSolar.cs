@@ -62,7 +62,7 @@ public sealed partial class DemoSolar
     public void Restaurar(EstadoSolar? estado)
     {
         editorTubos.Visible=malha.Visible=previa.Visible=false;
-        mochila.Visible = exterior.PainelAberto = torre.Visible = comandos.Visible = false;
+        mochila.Visible = quadro.Visible = exterior.PainelAberto = torre.Visible = comandos.Visible = false;
         Ativa = camada.Visible = estado != null;
         mundo.Mostrar(Ativa);
         horta.Mostrar(Ativa);
@@ -84,6 +84,7 @@ public sealed partial class DemoSolar
         if (!retomando)
         {
             Selecionar(null);
+            recadoDaFeira = null;
             exterior.ReiniciarClima();
         }
         TrocarVista(estado.Grade, !retomando);
@@ -302,7 +303,7 @@ public sealed partial class DemoSolar
         camada.Show();
         comandos.Visible = abrir;
         // Por cima de outro painel ou da vista de cima, o cursor já está solto.
-        if (!vista.Ativa && !mochila.Visible && !torre.Visible)
+        if (!vista.Ativa && !ComPainel)
         {
             exterior.PainelAberto = abrir;
             Input.MouseMode = abrir ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
@@ -358,8 +359,22 @@ public sealed partial class DemoSolar
             return true;
         }
         if (previa.Visible) return TeclaObra(tecla);
-        if (!Editando && !mochila.Visible && !torre.Visible && Rede(tecla) is {} qual) { AbrirTubos(qual); return true; }
-        if (tecla == Key.N && !mochila.Visible && !torre.Visible) { Planejar(); return true; }
+        if (quadro.Visible)
+        {
+            if (tecla == Key.F) { AbrirFeira(false); VisitarLinha(18); }
+            else if (tecla is Key.O or Key.E) AbrirFeira(false);
+            else if (tecla is Key.I or Key.G or Key.U or Key.L)
+            {
+                AbrirFeira(false);
+                return Tecla(tecla);
+            }
+            else if (tecla == Key.Space) Pausar();
+            else if (tecla == Key.R) Acelerar();
+            return true;
+        }
+        if (!Editando && !ComPainel && Rede(tecla) is {} qual) { AbrirTubos(qual); return true; }
+        if (tecla == Key.N && !ComPainel) { Planejar(); return true; }
+        if (tecla == Key.O && !vista.Ativa) { AbrirFeira(true); return true; }
         if (!Editando && tecla == Key.M)
         {
             bool naMina=mochila.Visible && paginaBolsa==1;
@@ -387,6 +402,7 @@ public sealed partial class DemoSolar
             else if (tecla == Key.G) { AbrirBolsa(false); AbrirLogistica(); }
             else if (tecla == Key.U) { AbrirBolsa(false); AbrirPesquisa(); }
             else if (tecla == Key.J) { AbrirBolsa(false); VisitarLinha(11); }
+            else if (tecla == Key.O) { AbrirBolsa(false); AbrirFeira(true); }
             return true;
         }
         if (torre.Visible && tecla != Key.Escape)
@@ -397,6 +413,7 @@ public sealed partial class DemoSolar
             else if (tecla == Key.U) AbrirPesquisa();
             else if (tecla is Key.J or Key.K) VisitarLinha(tecla == Key.J ? 11 : 13);
             else if (tecla is Key.E or Key.T) ExibirTorre(false);
+            else if (tecla == Key.O) { ExibirTorre(false); AbrirFeira(true); }
             else if (tecla == Key.B) { ExibirTorre(false); TrocarVista(true); }
             else if (!monitor.Visible && !logistica.Visible && !pesquisa.Visible && tecla is >= Key.Key1 and <= Key.Key6) Configurar((int)tecla - (int)Key.Key1);
             if (tecla is not (Key.Space or Key.R)) return true;
@@ -502,6 +519,8 @@ public sealed partial class DemoSolar
         string premio = Fazenda.Recompensa;
         bool estreia = Fazenda.Bebedouro.Goles < Bebedouro.Mochis;
         int metas = Fazenda.Mesa.Feitas;
+        var feira = Fazenda.Feira;
+        var (aberta, pagas, ganhos, lugares, desistencias) = (feira.Aberta, feira.Entregas, feira.Ganho, feira.Lugares, Desistencias());
         if (Velocidade > 0 && dt > 0) Fazenda.Avancar(dt * Velocidade);
         if (Fazenda.Etapa != etapa)
         {
@@ -521,6 +540,7 @@ public sealed partial class DemoSolar
             }
             Avisar($"{nomes}!   +{ganho} créditos", 5);
         }
+        else ContarFeira(aberta, pagas, ganhos, lugares, desistencias);
         voce.Visible = vista.Ativa;
         if (vista.Ativa) Navegar(dt);
         int hover = Editando && camada.GetViewport().GuiGetHoveredControl() == null ? mundo.Celula(cursor) : -1;
@@ -532,7 +552,7 @@ public sealed partial class DemoSolar
         mundo.Atualizar(Fazenda, Editando, hover, id, acao == Acao.Ligar ? id : -1,
             acao == Acao.Mover ? selecionada?.Tipo : compra);
         var zona=(exterior.Foco,exterior.Modulo,exterior.MochiProximo,exterior.AlvoColeta?.Id,exterior.ExtratorProximo,exterior.MaquinaProxima+exterior.ObraProxima,
-            exterior.Dentro,exterior.NoGalpao,exterior.VistaExtracao || exterior.VistaMina);
+            exterior.Dentro,exterior.NoGalpao,exterior.VistaExtracao || exterior.VistaMina,exterior.LugarProximo,exterior.NaFeira,exterior.NoLago);
         if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0 || zona != zonaAnterior)
             AtualizarInterface();
         zonaAnterior = zona;
@@ -547,7 +567,7 @@ public sealed partial class DemoSolar
         if (direcao != Vector2.Zero) vista.Andar(direcao.Normalized(), dt);
         vista.Atualizar(dt);
         var olhar = exterior.OlharExterior;
-        voce.Position = new(olhar.Position.X, Campo.Altura(olhar.Position.X, olhar.Position.Z), olhar.Position.Z);
+        voce.Position = new(olhar.Position.X, exterior.Superficie, olhar.Position.Z);
         voce.Rotation = new(0, olhar.Rotation.Y, 0);
         // A placa tem tamanho fixo na tela. Só a seta cresce quando a câmera se afasta.
         float escala = Mathf.Max(1, vista.Distancia / 45);
@@ -557,5 +577,5 @@ public sealed partial class DemoSolar
         if (editorTubos.Visible && vista.Moveu) mapaTubos.QueueRedraw();
     }
 
-    (Passeio.Alvo, int, int, int?, Extrator?, int, bool, int, bool) zonaAnterior;
+    (Passeio.Alvo, int, int, int?, Extrator?, int, bool, int, bool, int, bool, Passeio.Banho) zonaAnterior;
 }

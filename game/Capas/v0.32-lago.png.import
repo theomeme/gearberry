@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dpx6sjeqciusx"
-path="res://.godot/imported/v0.30-lago.png-5de7ae039605ce7d0099a32ff4083e86.ctex"
+uid="uid://qba285xuyjuw"
+path="res://.godot/imported/v0.32-lago.png-8eb8cf9713d6bb5497fe0891c74b627c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Capas/v0.30-lago.png"
-dest_files=["res://.godot/imported/v0.30-lago.png-5de7ae039605ce7d0099a32ff4083e86.ctex"]
+source_file="res://Capas/v0.32-lago.png"
+dest_files=["res://.godot/imported/v0.32-lago.png-8eb8cf9713d6bb5497fe0891c74b627c.ctex"]
 
 [params]
 

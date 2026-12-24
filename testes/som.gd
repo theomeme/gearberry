@@ -1,7 +1,7 @@
 extends "solar.gd"
 
 # Escuta as saídas de som e confere o que cada tela, comando, máquina e cômodo toca.
-# Casos: menu, comandos, maquinas e mundo. Sem nome, roda os quatro e cobra o catálogo inteiro. Com --fixed-fps 20.
+# Casos: menu, comandos, maquinas, mundo, feira e lago. Sem nome, roda os seis e cobra o catálogo inteiro. Com --fixed-fps 20.
 
 # Um número no fim do arquivo é uma variação do mesmo som. Estes são sons próprios.
 const PROPRIOS=["trovao1","trovao2","passaro6","novelo1","novelo2","ritmo1","ritmo3"]
@@ -39,7 +39,7 @@ func iniciar():
     microfone.dono=self
     root.add_child(microfone)
     var args=await preparar()
-    var casos=["menu","comandos","maquinas","mundo"]
+    var casos=["menu","comandos","maquinas","mundo","feira","lago"]
     var pedidos=casos.filter(func(c): return c in args)
     for caso in casos if pedidos.is_empty() else pedidos:
         await call("ouvir_"+caso)
@@ -111,6 +111,7 @@ func ate(condicao,motivo,quadros=600):
     conferir(false,motivo+" "+str(soando().keys())+str(microfone.toques.map(func(t): return t.nome)))
 
 func tocou(nome): return microfone.toques.any(func(t): return t.nome==nome)
+func vezes(nome): return microfone.toques.filter(func(t): return t.nome==nome).size()
 
 func parede(pista):
     var i=AudioServer.get_bus_index(pista)
@@ -623,3 +624,79 @@ func ouvir_mochis():
     conferir(not soando().has("processador"),"O processador desligado ainda soa")
     await aperta(KEY_E,"Ligar o processador","interruptor_liga",20)
     conferir(soando().has("processador"),"O processador ligado está mudo")
+
+# --- Feira ---
+
+func freguesa(numero,tipo,pede,relogio): return {"Numero":numero,"Lugar":0,"Itens":[{"Tipo":tipo,"Pede":pede,"Tem":0}],"Relogio":relogio,"Saida":null,"Pago":0}
+
+func ouvir_feira():
+    await clicar("Explorar fazenda")
+    # Um freguês a dois segundos do balcão, seis pães no bolso e três morangos na esteira que vai até a porta.
+    await regravar_com(func(f):
+        montar_tudo(f)
+        f.Bolsa.Itens={"Pao":6}
+        f.Industria.Canos=range(8,17).map(func(z): return {"A":{"X":-1,"Z":z},"B":{"X":-1,"Z":z+1}})
+        f.Industria.Volumes=[8,10,12].map(func(z): return {"Tipo":8,"Posicao":{"X":-1,"Z":z},"Alto":false,"Parada":false})
+        f.Feira={"Banca":{},"Fregueses":[freguesa(1,11,6,10)],"Aberta":true,"Espera":20,"Vez":0,"Pedidos":1,"Entregas":0,"NoPrazo":0,"Ganho":0})
+    conferir(not paused,"A feira do teste não abriu")
+    await aperta(KEY_O,"Abrir as encomendas","abrir")
+    await responde("Ir à feira",func(): clique(comando("IrFeira").get_global_rect().get_center()),"fechar")
+    microfone.toques.clear()
+    await ate(func(): return tocou("sineta"),"O freguês chegou calado:",80)
+    conferir(not tocou("fregues_oi"),"A voz deveria vir depois da sineta")
+    await ate(func(): return tocou("fregues_oi"),"O freguês não cumprimentou:",30)
+    await ate(func(): return vezes("roletes")==3,"Os morangos chegaram calados:",200)
+    # A cesta cheia: o gesto, as moedas, a palha e o agradecimento, nessa ordem.
+    await responde("Entregar a encomenda",func(): tecla(KEY_E),["colocar","venda","cesta","fregues_feliz"],24)
+    var ordem=microfone.toques.map(func(t): return t.nome).filter(func(n): return n in ["colocar","venda","cesta","fregues_feliz"])
+    conferir(ordem.find("cesta")>ordem.find("colocar") and ordem.find("fregues_feliz")>ordem.find("cesta"),"Fora de ordem "+str(ordem))
+    conferir(microfone.toques.filter(func(t): return t.nome=="venda").all(func(t): return t.onde==null),"As moedas são um aviso, sem lugar no mundo")
+    await aperta(KEY_E,"Entregar sem ninguém no balcão","recusa")
+    # O próximo desiste quando é dispensado.
+    await regravar_com(func(f): f.Feira.Fregueses=[freguesa(2,11,6,30)]; f.Feira.Pedidos=2)
+    conferir(not paused,"O segundo freguês não abriu")
+    tecla(KEY_O)
+    await esperar()
+    await responde("Dispensar",func(): clique(comando("Dispensar").get_global_rect().get_center()),["toque","fregues_triste"],8)
+    await aperta(KEY_O,"Fechar as encomendas","fechar")
+
+# --- Lago ---
+
+func ouvir_lago():
+    await clicar("Explorar fazenda")
+    # Pela trilha da casa, que termina na água.
+    andar_ate(Vector2(5.5,8.8),-106,0)
+    await esperar(20)
+    var ar=parede("Ar")
+    microfone.toques.clear()
+    # Da margem ao meio, a água molha os pés e depois sustenta o corpo.
+    segurar(KEY_W,true)
+    await ate(func(): return tocou("passo_agua"),"Os pés entram na água calados:",80)
+    conferir(not tocou("bracada") and not tocou("entrar_na_agua"),"Nadou com água na canela")
+    await ate(func(): return tocou("entrar_na_agua"),"O corpo entra na água calado:",160)
+    await ate(func(): return vezes("bracada")>=2,"Quem nada não se ouve:",120)
+    segurar(KEY_W,false)
+    await esperar(8)
+    conferir(vezes("entrar_na_agua")==1 and not soando().has("submerso") and parede("Ar")>17000,"Na superfície, o campo continua aberto")
+    microfone.toques.clear()
+    await esperar(40)
+    conferir(not tocou("bracada") and not tocou("bolhas"),"Boiar parado não dá braçadas")
+    # C fecha a água sobre a cabeça. Tudo o que vem de cima fica abafado.
+    segurar(KEY_C,true)
+    await ate(func(): return tocou("mergulhar"),"O mergulho está mudo:",60)
+    await esperar(12)
+    conferir(soando().has("submerso") and max(parede("Ar"),parede("Fora"),parede("Dentro"))<1000,"Debaixo d'água "+str([soando().keys(),parede("Ar"),parede("Fora"),parede("Dentro")]))
+    await ate(func(): return tocou("bolhas"),"O fôlego não faz bolhas:",120)
+    segurar(KEY_W,true)
+    await ate(func(): return tocou("bracada_funda"),"Quem nada no fundo não se ouve:",80)
+    segurar(KEY_W,false)
+    conferir(not tocou("bracada") and vezes("mergulhar")==1,"Braçada de superfície no fundo")
+    segurar(KEY_C,false)
+    await ate(func(): return tocou("emergir"),"A volta à tona está muda:",120)
+    await esperar(12)
+    conferir(not soando().has("submerso") and parede("Ar")==ar,"De volta à tona "+str([soando().keys(),parede("Ar"),ar]))
+    # Um atalho tira o jogador da água sem respingo.
+    microfone.toques.clear()
+    tecla(KEY_1)
+    await esperar(6)
+    conferir(not tocou("emergir") and not tocou("entrar_na_agua") and not tocou("passo_agua"),"O atalho respingou "+str(microfone.toques))

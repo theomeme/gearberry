@@ -25,6 +25,8 @@ public sealed record Palco
     public required Vector3 Mesa { get; init; }
     public required Vector3 Tigela { get; init; }
     public required Func<int, Vector3> Celula { get; init; }
+    public required Vector3 Roletes { get; init; }
+    public required Func<int, Vector3> Balcao { get; init; }
 }
 
 // Ouve a simulação. Compara cada quadro com o anterior e conta o que mudou, sem alterar a fazenda.
@@ -51,7 +53,8 @@ public sealed class Escuta(Palco palco)
     readonly int[] mesa = new int[Mesa.Cardapio.Length];
     Fazenda? conhecida;
     Vector3 ouvido;
-    int quadro, vendas, depositos, despachos, goles, etapa, metas, descobertas;
+    readonly Dictionary<int, (bool NoBalcao, int Tem, bool Saiu)> fregueses = [];
+    int quadro, vendas, depositos, despachos, goles, etapa, metas, descobertas, encomendas, chegadas;
     double lanche, sede, segundo;
     bool abastecida;
 
@@ -72,6 +75,7 @@ public sealed class Escuta(Palco palco)
             pontes.Clear();
             cultivos.Clear();
             fluxos.Clear();
+            fregueses.Clear();
             procura = 0;
         }
         OuvirCultivo(f);
@@ -81,6 +85,7 @@ public sealed class Escuta(Palco palco)
         OuvirCampos(f);
         OuvirRedes(f, dt);
         OuvirMochis(f);
+        OuvirFeira(f.Feira);
         if (Subiu(ref etapa, f.Etapa)) Eventos.Add(new(Mistura.Objetivo, null));
         if (Subiu(ref metas, f.Mesa.Feitas)) Eventos.Add(new(Mistura.Meta, null));
         if (Subiu(ref descobertas, f.Pesquisa.Total)) Eventos.Add(new(Mistura.Descoberta, null));
@@ -363,6 +368,38 @@ public sealed class Escuta(Palco palco)
         if (Cruzou(sede, r, Bebedouro.Sede - 1.35) || Cruzou(sede, r, Bebedouro.Sede - .4)) Soar(Mistura.Beber, palco.Tigela);
         sede = r;
         if (Subiu(ref goles, f.Bebedouro.Goles) && goles % Bebedouro.Mochis == 0) Eventos.Add(new(Mistura.Inspiracao, null));
+    }
+
+    // --- Feira ---
+
+    // Segundos entre o caixote e a cesta, entre a sineta e o cumprimento e entre a última peça e o agradecimento.
+    const float AteACesta = .42f, Cumprimento = .55f, Obrigado = .75f;
+
+    void OuvirFeira(Feira feira)
+    {
+        foreach (var c in feira.Fregueses)
+        {
+            var p = palco.Balcao(c.Lugar);
+            int tem = 0;
+            foreach (var i in c.Itens) tem += i.Tem;
+            bool visto = fregueses.TryGetValue(c.Numero, out var antes);
+            fregueses[c.Numero] = (c.NoBalcao, tem, c.Saida != null);
+            if (!visto) continue;
+            if (c.NoBalcao && !antes.NoBalcao)
+            {
+                Soar(Mistura.Sineta, p);
+                Soar(Mistura.FreguesOi, p, Cumprimento);
+            }
+            if (tem > antes.Tem) Soar(Mistura.Cesta, p, AteACesta);
+            if (c.Saida != null && !antes.Saiu) Soar(c.Pago > 0 ? Mistura.FreguesFeliz : Mistura.FreguesTriste, p, c.Pago > 0 ? Obrigado : 0);
+        }
+        // Quem já voltou para a vila não é mais acompanhado.
+        if (fregueses.Count > feira.Fregueses.Count)
+            foreach (int n in fregueses.Keys) if (!feira.Fregueses.Exists(c => c.Numero == n)) fregueses.Remove(n);
+        if (Subiu(ref encomendas, feira.Entregas)) Eventos.Add(new(Mistura.Venda, null));
+        int vieram = 0;
+        foreach (var tipo in Feira.Bens) vieram += feira.Chegadas(tipo);
+        if (Subiu(ref chegadas, vieram)) Soar(Mistura.Roletes, palco.Roletes);
     }
 }
 

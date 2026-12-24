@@ -12,6 +12,8 @@ public sealed partial class SomDaFazenda(Passeio exterior, PortaDaFazenda porta)
     const int Juntas = 14, Reserva = 6, Toques = 14, Avisos = 5;
     // Metros por quadro que nenhum passo alcança. Acima disso, o jogador usou um atalho.
     const float Salto = 1.5f;
+    // Uma braçada leva mais longe que um passo.
+    const float Alcance = 1.7f;
     // No menu inicial, quem ouve está na entrada da fazenda.
     static readonly Vector3 Entrada = new(0, 1.6f, 8);
 
@@ -24,7 +26,7 @@ public sealed partial class SomDaFazenda(Passeio exterior, PortaDaFazenda porta)
     readonly Random sorte = new();
 
     readonly AudioListener3D ouvinte = new() { Name = "Ouvinte" };
-    readonly (Som Som, AudioStreamPlayer Saida)[] camadas = new (Som, AudioStreamPlayer)[7];
+    readonly (Som Som, AudioStreamPlayer Saida)[] camadas = new (Som, AudioStreamPlayer)[8];
     readonly AudioStreamPlayer3D[] motores = new AudioStreamPlayer3D[Juntas + Reserva], golpes = new AudioStreamPlayer3D[Toques];
     readonly AudioStreamPlayer[] sinais = new AudioStreamPlayer[Avisos];
     readonly (int Pista, AudioEffectLowPassFilter Filtro)[] paredes = new (int, AudioEffectLowPassFilter)[3];
@@ -43,8 +45,9 @@ public sealed partial class SomDaFazenda(Passeio exterior, PortaDaFazenda porta)
     Som? sinal;
     double relogio;
     float presenca = 1;
-    int pas, vez, pe = 1;
+    int pas, folegos, vez, pe = 1;
     bool agiu, aberta, andando;
+    Passeio.Banho banho;
     Vector2 pisada;
 
     // --- Montagem ---
@@ -62,7 +65,7 @@ public sealed partial class SomDaFazenda(Passeio exterior, PortaDaFazenda porta)
         }
         AddChild(ouvinte);
         ouvinte.MakeCurrent();
-        Som[] fundos = [Mistura.Vento, Mistura.Insetos, Mistura.Chuva, Mistura.ChuvaNoTelhado, Mistura.ChuvaNoVidro, Mistura.DentroDeCasa, Mistura.DentroDaEstufa];
+        Som[] fundos = [Mistura.Vento, Mistura.Insetos, Mistura.Chuva, Mistura.ChuvaNoTelhado, Mistura.ChuvaNoVidro, Mistura.DentroDeCasa, Mistura.DentroDaEstufa, Mistura.Submerso];
         for (int i = 0; i < camadas.Length; i++)
             camadas[i] = (fundos[i], Entrar(new AudioStreamPlayer { Name = "Fundo" + i, Stream = arquivos[fundos[i].Numero][0], Bus = fundos[i].Pista.ToString() }));
         for (int i = 0; i < motores.Length; i++) motores[i] = Entrar(NoLugar("Motor" + i));
@@ -151,6 +154,7 @@ public sealed partial class SomDaFazenda(Passeio exterior, PortaDaFazenda porta)
         if (camera == exterior.OlharExterior)
         {
             ouvinte.Transform = camera.Transform;
+            if (exterior.NoLago == Passeio.Banho.Mergulho) return Lugar.Submerso;
             return Ambiencia.Onde(camera.Position.X, camera.Position.Z, exterior.RedeAtiva, Do(HortaSolar.Estufa));
         }
         if (exterior.Aerea is { Ativa: true } vista && camera == vista.Camera)
@@ -174,7 +178,9 @@ public sealed partial class SomDaFazenda(Passeio exterior, PortaDaFazenda porta)
         bool jogando = lugar != null, parada = pausa || ritmo == 0;
         float molhado = jogando ? exterior.Molhado : 0;
         presenca = Mathf.MoveToward(presenca, jogando && pausa ? .6f : 1, dt * 2);
-        fundo = fundo.Rumo(Fundo.De(lugar ?? Lugar.Campo, molhado, porta.Abertura), dt / .6f);
+        // A água fecha os ouvidos bem mais depressa que uma porta.
+        float passagem = lugar == Lugar.Submerso || fundo.Agua > 0 ? .16f : .6f;
+        fundo = fundo.Rumo(Fundo.De(lugar ?? Lugar.Campo, molhado, porta.Abertura), dt / passagem);
         Forrar();
         Emparedar();
 
@@ -215,6 +221,11 @@ public sealed partial class SomDaFazenda(Passeio exterior, PortaDaFazenda porta)
             pas = exterior.PasQuePassaram;
             Soar(Mistura.Pa, exterior.CuboDoMoinho);
         }
+        if (exterior.Folegos != folegos)
+        {
+            folegos = exterior.Folegos;
+            Soar(Mistura.Bolhas, ouvinte.Position + Vector3.Down * .2f);
+        }
         if (porta.Abrindo != aberta)
         {
             aberta = porta.Abrindo;
@@ -227,7 +238,7 @@ public sealed partial class SomDaFazenda(Passeio exterior, PortaDaFazenda porta)
     // Camadas de fundo. Cada uma começa em um ponto qualquer do arquivo para o campo não soar sempre igual.
     void Forrar()
     {
-        ReadOnlySpan<float> pesos = [fundo.Vento, fundo.Insetos, fundo.Chuva, fundo.Telhado, fundo.Vidro, fundo.Casa, fundo.Estufa];
+        ReadOnlySpan<float> pesos = [fundo.Vento, fundo.Insetos, fundo.Chuva, fundo.Telhado, fundo.Vidro, fundo.Casa, fundo.Estufa, fundo.Agua];
         for (int i = 0; i < camadas.Length; i++)
         {
             var (som, saida) = camadas[i];
@@ -352,8 +363,22 @@ public sealed partial class SomDaFazenda(Passeio exterior, PortaDaFazenda porta)
         Vector2 p = new(olhos.Position.X, olhos.Position.Z), de = pisada;
         pisada = p;
         float metros = antes ? de.DistanceTo(p) : 0;
-        if (metros > Salto || !pegadas.Andar(metros, (float)delta)) return;
+        var vinha = banho;
+        banho = exterior.NoLago;
+        if (metros > Salto) return;
+        if (antes && banho != vinha) Mergulhar(vinha, olhos.Position + Vector3.Down * .3f);
+        bool nadando = banho >= Passeio.Banho.Nadando;
+        if (!pegadas.Andar(nadando ? metros / Alcance : metros, (float)delta)) return;
         pe = -pe;
-        Soar(exterior.Piso(), olhos.Position + Vector3.Down * 1.5f + olhos.Basis.X * (.16f * pe));
+        // Os pés ficam um metro e meio abaixo dos ouvidos. As mãos de quem nada, logo ali.
+        var (abaixo, aoLado) = nadando ? (.3f, .4f) : (1.5f, .16f);
+        Soar(exterior.Piso(), olhos.Position + Vector3.Down * abaixo + olhos.Basis.X * (aoLado * pe));
+    }
+
+    void Mergulhar(Passeio.Banho vinha, Vector3 onde)
+    {
+        if (banho == Passeio.Banho.Mergulho) Soar(Mistura.Mergulhar, onde);
+        else if (vinha == Passeio.Banho.Mergulho) Soar(Mistura.Emergir, onde);
+        else if (banho == Passeio.Banho.Nadando) Soar(Mistura.EntrarNaAgua, onde);
     }
 }

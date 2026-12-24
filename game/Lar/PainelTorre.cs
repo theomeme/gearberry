@@ -53,6 +53,11 @@ public sealed partial class DemoSolar
             sons.Agir(n>0 ? Mistura.Colocar : Mistura.Recusa);
             Avisar(n>0 ? $"{Porcoes(n)} na mesa dos Mochis." : Fazenda.Mesa.Proxima?.Dica ?? "Morango, pão e torta vão à mesa.",n>0 ? 3 : 5);
         }
+        else if (exterior.Foco == Passeio.Alvo.Feira)
+        {
+            EntregarNaFeira();
+            return;
+        }
         else if (Fazenda.Industria.LavouraPorId(exterior.ObraProxima) is {} campo)
         {
             int n = Fazenda.Colher(campo.Id);

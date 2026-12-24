@@ -11,7 +11,7 @@ body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.45
 main, header > div { max-width: 940px; margin: 0 auto; padding: 0 20px; }
 header { position: sticky; top: 0; z-index: 1; background: var(--fundo); border-bottom: 1px solid var(--linha); padding: 18px 0 14px; }
 h1 { margin: 0 0 4px; color: var(--creme); font: 700 30px/1.2 Georgia, "DejaVu Serif", serif; }
-h2 { margin: 34px 0 6px; color: var(--ouro); font: 700 21px/1.3 Georgia, "DejaVu Serif", serif; }
+h2 { margin: 34px 0 6px; scroll-margin: 190px; color: var(--ouro); font: 700 21px/1.3 Georgia, "DejaVu Serif", serif; }
 p { margin: 0 0 12px; max-width: 68ch; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
@@ -166,11 +166,28 @@ const sons = [
   {"grupo":"mochis","nome":"vista_sobe","continuo":false,"arquivos":["vista_sobe"],"texto":"A câmera sobe para a vista aérea. Sopro curto que se abre."},
   {"grupo":"mochis","nome":"vista_desce","continuo":false,"arquivos":["vista_desce"],"texto":"A câmera volta para o chão. O contrário."},
   {"grupo":"mochis","nome":"salvo","continuo":false,"arquivos":["salvo"],"texto":"A partida foi gravada. Um lápis curto no papel e uma nota."},
-  {"grupo":"mochis","nome":"comeco","continuo":false,"arquivos":["comeco"],"texto":"O jogador entra na fazenda pelo menu. Um arpejo aberto que convida."}
+  {"grupo":"mochis","nome":"comeco","continuo":false,"arquivos":["comeco"],"texto":"O jogador entra na fazenda pelo menu. Um arpejo aberto que convida."},
+  {"grupo":"feira","nome":"sineta","continuo":false,"arquivos":["sineta"],"texto":"Um freguês da vila chega ao balcão e toca a sineta de latão. Uma batida só, clara e curta, com um eco fraco dela mesma."},
+  {"grupo":"feira","nome":"cesta","continuo":false,"arquivos":["cesta1","cesta2","cesta3"],"texto":"Um pão, uma torta ou um punhado de morangos cai na cesta de palha do freguês. Peso macio e a palha que range."},
+  {"grupo":"feira","nome":"roletes","continuo":false,"arquivos":["roletes"],"texto":"Um item desce a mesa de roletes da porteira até a barraca e encosta na madeira. Roletes de madeira, baixos e regulares."},
+  {"grupo":"feira","nome":"venda","continuo":false,"arquivos":["venda"],"texto":"Uma encomenda inteira foi paga. Moedas caem em uma gaveta de madeira e três notas sobem. Mais contente que o som de crédito."},
+  {"grupo":"feira","nome":"fregues_oi1","continuo":false,"arquivos":["fregues_oi1"],"texto":"Um Mochi da vila cumprimenta do balcão. Duas sílabas, com a voz um pouco mais grave que a dos Mochis da casa."},
+  {"grupo":"feira","nome":"fregues_oi2","continuo":false,"arquivos":["fregues_oi2"],"texto":"Outro freguês, com outra vogal."},
+  {"grupo":"feira","nome":"fregues_feliz1","continuo":false,"arquivos":["fregues_feliz1"],"texto":"O freguês recebe a cesta cheia e agradece, contente."},
+  {"grupo":"feira","nome":"fregues_feliz2","continuo":false,"arquivos":["fregues_feliz2"],"texto":"Outro freguês contente."},
+  {"grupo":"feira","nome":"fregues_triste","continuo":false,"arquivos":["fregues_triste"],"texto":"O freguês cansou de esperar e vai embora. Uma decepção pequena, que desce, sem bronca."},
+  {"grupo":"agua","nome":"passo_agua","continuo":false,"arquivos":["passo_agua1","passo_agua2","passo_agua3","passo_agua4"],"texto":"Passo com água pela canela. A perna entra, empurra a água e sai pingando."},
+  {"grupo":"agua","nome":"bracada","continuo":false,"arquivos":["bracada1","bracada2","bracada3","bracada4"],"texto":"Uma braçada na superfície. A mão entra e puxa, a água passa pelo corpo e escorre do braço."},
+  {"grupo":"agua","nome":"bracada_funda","continuo":false,"arquivos":["bracada_funda1","bracada_funda2","bracada_funda3"],"texto":"Uma braçada embaixo da água. Só o empurrão grave, com poucas bolhas atrás da mão."},
+  {"grupo":"agua","nome":"entrar_na_agua","continuo":false,"arquivos":["entrar_na_agua"],"texto":"O chão some e o corpo passa a boiar. Um tchibum pequeno e redondo, com respingos."},
+  {"grupo":"agua","nome":"mergulhar","continuo":false,"arquivos":["mergulhar"],"texto":"A cabeça desce. O som de cima se fecha e sobram o grave e as bolhas."},
+  {"grupo":"agua","nome":"emergir","continuo":false,"arquivos":["emergir"],"texto":"A cabeça sai. O som se abre, a água escorre e pinga."},
+  {"grupo":"agua","nome":"bolhas","continuo":false,"arquivos":["bolhas1","bolhas2","bolhas3"],"texto":"O fôlego de quem mergulha sai em bolhas que sobem uma atrás da outra."},
+  {"grupo":"agua","nome":"submerso","continuo":true,"arquivos":["submerso"],"texto":"Dentro do lago. Ronco grave e macio, a superfície que passa por cima e uma bolha de vez em quando. Tem que dar calma, sem parecer motor."}
 ];
 // </lista>
 
-const pasta = "../game/Sons/", grupos = { ambiente: "Campo e casa", maquinas: "Máquinas", transporte: "Transporte e colheita", jogador: "Jogador", mochis: "Mochis e botões" };
+const pasta = "../game/Sons/", grupos = { ambiente: "Campo e casa", maquinas: "Máquinas", transporte: "Transporte e colheita", jogador: "Jogador", mochis: "Mochis e botões", feira: "Feira", agua: "Água" };
 const icone = { parado: "M4 2l12 7-12 7z", tocando: "M3 3h12v12H3z" };
 const guardado = "gearberry-sons", saida = new Audio(), fila = document.getElementById("fila");
 let marcados = new Set(), atual = 0, vez = 0, tocando = false, sequencia = false, espera = 0;
@@ -195,9 +212,11 @@ const linhas = sons.map((som, i) => {
   marcar.onclick = () => alternar(i);
   return linha;
 });
-for (const g in grupos) {
+// Os grupos vêm da lista. Um grupo novo aparece mesmo antes de ganhar um título aqui em cima.
+for (const g of new Set(sons.map(s => s.grupo))) {
   const titulo = document.createElement("h2"), ul = document.createElement("ul");
-  titulo.textContent = grupos[g];
+  titulo.id = g;
+  titulo.textContent = grupos[g] ?? g;
   ul.append(...linhas.filter((_, i) => sons[i].grupo === g));
   document.getElementById("sons").append(titulo, ul);
 }

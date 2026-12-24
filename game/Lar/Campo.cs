@@ -13,9 +13,10 @@ static class Campo
     public static float Altura(float x, float z)
     {
         if (x < -16) return 0;
+        float lago = Lago(x, z);
         float borda = SmoothStep(16, 25, Abs(x)) + (z < 0 ? SmoothStep(29, 36, -z) : SmoothStep(10, 22, z));
-        return borda * (.95f + .7f * Sin(x * .35f) + .54f * Cos(z * .32f))
-            * SmoothStep(1.1f, 1.8f, Lago(x, z)) - .8f * (1 - SmoothStep(.75f, 1.12f, Lago(x, z)));
+        float natural = borda * (.95f + .7f * Sin(x * .35f) + .54f * Cos(z * .32f)) * SmoothStep(1.1f, 1.8f, lago) + (float)Nado.Leito(lago);
+        return Praca.Altura(x, z, natural);
     }
 
     public static float Trilha(float x, float z)
@@ -68,7 +69,7 @@ static class Campo
             {
                 float x = (i - n / 2) * .25f - Max(0,80-i)*1.85f, z = (j - n / 2) * .25f;
                 float ondulacao = Ondulacao(x, z);
-                float margem = Min(Trilha(x, z), (Lago(x, z) - 1) * 6);
+                float margem = Min(Min(Trilha(x, z), Praca.Terra(x, z)), (Lago(x, z) - 1) * 6);
                 malha.SetColor(new Color("e4b77c").Lerp(Grama(x, z), SmoothStep(.91f, 1.13f, margem + .09f * ondulacao)));
                 malha.AddVertex(new(x, Altura(x, z), z));
                 if (i == 0 || j == 0) continue;

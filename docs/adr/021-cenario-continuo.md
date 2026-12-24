@@ -1,6 +1,6 @@
 # ADR 021 · Horizonte, clima e prado construídos por código
 
-**Status** — Aceito na V0.29. Aplica ao exterior a direção do [ADR 003](003-direcao-low-poly.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.29. Revisto em parte na V0.32, que abriu ao passeio o trecho depois da porteira e o lago. Ver [ADR 030](030-feira.md) e [ADR 031](031-lago-nadavel.md). Aplica ao exterior a direção do [ADR 003](003-direcao-low-poly.md). [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

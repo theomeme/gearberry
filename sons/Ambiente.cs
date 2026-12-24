@@ -10,29 +10,29 @@ public static class Ambiente
     // --- Auxiliares ---
 
     // Leva a camada a um nível médio conhecido, para a mistura ser escrita em dB.
-    static double[] Em(double[] x, double db)
+    internal static double[] Em(double[] x, double db)
     {
         double rms = Math.Sqrt(x.Average(v => v * v)) + 1e-12;
         return Vezes(x, Db(db) / rms);
     }
 
     // Instantes sorteados. A taxa, em eventos por segundo, pode mudar com o tempo.
-    static IEnumerable<double> Instantes(double segundos, Func<double, double> taxa, double teto, Acaso a)
+    internal static IEnumerable<double> Instantes(double segundos, Func<double, double> taxa, double teto, Acaso a)
     {
         for (double t = -Math.Log(1 - a.Real()) / teto; t < segundos; t += -Math.Log(1 - a.Real()) / teto)
             if (a.Real() * teto < taxa(t)) yield return t;
     }
 
     // Atrito de uma folha ou respingo: ruído curto em uma faixa.
-    static double[] Grao(double hz, double q, double sobe, double queda, Acaso a) =>
+    internal static double[] Grao(double hz, double q, double sobe, double queda, Acaso a) =>
         Vezes(Faixa(Ruido(sobe + queda, a), hz, q), t => Golpe(sobe, queda)(t) * Suave((sobe + queda - t) / (.25 * queda)));
 
     // Bolha que sobe de tom enquanto se fecha.
-    static double[] Bolha(double de, double ate, double d) =>
+    internal static double[] Bolha(double de, double ate, double d) =>
         Vezes(Tom(d, t => de * Math.Pow(ate / de, t / d)), t => Golpe(.003, d * 1.3)(t) * Suave((d - t) / (.3 * d)));
 
     // Muitas gotas fracas e poucas fortes, com um limite para nenhuma se destacar no ciclo.
-    static double Forca(Acaso a) => Math.Min(1.9, .4 * Math.Exp(.7 * a.Normal()));
+    internal static double Forca(Acaso a) => Math.Min(1.9, .4 * Math.Exp(.7 * a.Normal()));
 
     // Gota para um ponto do estéreo. O lado mais longe só perde volume.
     // Com abertura 1 ela cai em um lado só, e os agudos dos dois ficam independentes.
@@ -44,7 +44,7 @@ public static class Ambiente
     }
 
     // Os graves são os mesmos nos dois lados e o resto é de cada um.
-    static Som Lados(double[] meio, double[] e, double[] d) => new(Juntar(meio, e), Juntar(meio, d));
+    internal static Som Lados(double[] meio, double[] e, double[] d) => new(Juntar(meio, e), Juntar(meio, d));
 
     // As três chuvas usam o mesmo aguaceiro: mesma força média e mesmo passeio lento.
     static Func<double, double> Aguaceiro(double segundos, Acaso a) => Vagar(segundos, .6, .88, 1.08, a);

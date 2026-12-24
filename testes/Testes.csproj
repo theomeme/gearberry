@@ -15,11 +15,14 @@
     <Compile Include="../game/Lar/Galpao.cs" Link="Galpao.cs" />
     <Compile Include="../game/Lar/Lavoura.cs" Link="Lavoura.cs" />
     <Compile Include="../game/Lar/Mesa.cs" Link="Mesa.cs" />
+    <Compile Include="../game/Lar/Feira.cs" Link="Feira.cs" />
+    <Compile Include="../game/Lar/Nado.cs" Link="Nado.cs" />
     <Compile Include="../game/Lar/Logistica.cs" Link="Logistica.cs" />
     <Compile Include="../game/Lar/Central.cs" Link="Central.cs" />
     <Compile Include="../game/Lar/Celeiro.cs" Link="Celeiro.cs" />
     <Compile Include="../game/Lar/Irrigacao.cs" Link="Irrigacao.cs" />
     <Compile Include="../game/Lar/Rotina.cs" Link="Rotina.cs" />
+    <Compile Include="../game/Lar/Partida.cs" Link="Partida.cs" />
     <Compile Include="../game/Lar/Energia.cs" Link="Energia.cs" />
     <Compile Include="../game/Lar/Mistura.cs" Link="Mistura.cs" />
     <Compile Include="../game/Lar/Ambiencia.cs" Link="Ambiencia.cs" />

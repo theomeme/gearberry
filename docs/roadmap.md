@@ -25,12 +25,23 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.29 | Entregue | Construir tudo por uma vista aérea, sair da varanda para o quintal, levar a água do poço aos Mochis e ver um horizonte completo com sol e chuva. |
 | V0.30 | Entregue | Plantar trigo por área e moer no moinho, montar máquinas dentro de um galpão de vidro, colher morangos em uma torre e servir o lanche dos Mochis. |
 | V0.31 | Entregue | Ouvir o campo, a chuva, os passos, cada máquina e a resposta de cada comando, com volumes separados para ambiente e efeitos. |
+| V0.32 | Entregue | Vender farinha, morangos, pães e tortas a Mochis da vila, por esteira ou à mão, em uma feira depois da porteira. Nadar e mergulhar no lago. |
 
 ## Próximos experimentos
 
-**Primeiro passo.** O desenvolvedor ouve a V0.31 com fones e marca o que incomodar na [página de escuta](../sons/ouvir.html). Os sons foram medidos, e ninguém os ouviu antes do fechamento da versão. A lista marcada define o que refazer.
+O desenvolvedor aprovou os sons da V0.31 em 24/12/2026, sem pedir ajustes.
 
-Depois, observar duas ou três partidas antes de definir a próxima versão. A V0.31 deixa três perguntas para essas sessões.
+**Primeiro passo.** O desenvolvedor joga a V0.32 com fones. Os 29 sons da feira e da água foram medidos, e ninguém os ouviu. Preços, gorjeta e prazos saíram de contas e de simulação, e não de uma partida.
+
+Depois, observar duas ou três partidas antes de definir a próxima versão. A V0.32 deixa cinco perguntas para essas sessões.
+
+1. A pessoa descobre sozinha que pode sair pela porteira e entrar no lago? Descobre que **C** mergulha?
+2. Ela liga uma esteira à feira ou leva tudo à mão?
+3. Com a feira aberta, ela continua servindo a mesa dos Mochis?
+4. O prazo da gorjeta dá vontade de melhorar a linha ou aflige?
+5. Em que ela gasta os créditos que a feira rende?
+
+A V0.31 deixa outras três.
 
 1. Enquanto constrói pela vista aérea, a pessoa percebe pelo som que uma máquina parou?
 2. Depois de meia hora, algum som cansa? Ela baixa algum dos volumes?
@@ -52,9 +63,9 @@ As perguntas da V0.29 sobre a água da casa, a varanda e a primeira descoberta t
 - Trilha sonora. Ficou fora da V0.31 de propósito, para saber antes se os sons bastam. Uma opção é uma trilha que cresce com a fazenda e se cala quando alguém caminha.
 - Vozes diferentes para cada Mochi. Hoje os cinco dividem as mesmas falas.
 - Pomar com árvores plantadas pelo jogador e colheita própria. Fez parte das propostas da V0.30 e ficou para depois.
-- Encomendas ou uma feira para vender morangos, pães e tortas. Hoje eles só vão à mesa dos Mochis.
 - Necessidades individuais e evolução dos Mochis. O rodízio de água da V0.29 e o lanche da V0.30 são iguais para todos. Um prato preferido por Mochi seria o próximo passo.
 - Projetos reutilizáveis e construção automatizada.
-- Comércio, terrenos, sementes e decoração como usos de créditos.
+- Terrenos, sementes e decoração como usos de créditos. Ficou mais importante na V0.32, porque a feira continua rendendo créditos depois do décimo pedido.
+- Algo para fazer no lago, como pescar ou levar um Mochi para nadar. Na V0.32 ele é só passeio.
 
 Rever preços, receitas e vazão do celeiro após observar jogadores. A [arquitetura atual](arquitetura/system-design.md) mantém automáticas as saídas do celeiro para a grade.

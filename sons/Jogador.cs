@@ -49,24 +49,24 @@ public static class Jogador
 
     // Soma uma camada com energia fixa. O acaso muda o desenho e a mistura continua a mesma,
     // então nenhuma variação salta aos ouvidos.
-    static void Camada(double[] y, double[] x, double em, double forca)
+    internal static void Camada(double[] y, double[] x, double em, double forca)
     {
         double energia = Math.Sqrt(x.Sum(v => v * v)) + 1e-9;
         Somar(y, x, em, 20 * forca / energia);
     }
 
     // Arredonda só o estalo mais alto. Sem isso, um pico isolado deixaria o golpe fraco.
-    static double[] Macio(double[] y, double quanto) => Satura(Vezes(y, 1 / y.Max(Math.Abs)), quanto);
+    internal static double[] Macio(double[] y, double quanto) => Satura(Vezes(y, 1 / y.Max(Math.Abs)), quanto);
 
     // Peso que cai: grave que desce um pouco enquanto some.
-    static double[] Baque(double hz, double queda, double ataque = .003) =>
+    internal static double[] Baque(double hz, double queda, double ataque = .003) =>
         Vezes(Tom(queda, t => hz * (1 + .6 * Math.Exp(-t / .012))), Golpe(ataque, queda));
 
     // Atrito ou contato: ruído em uma faixa.
-    static double[] Atrito(Acaso a, double hz, double q, double ataque, double queda) =>
+    internal static double[] Atrito(Acaso a, double hz, double q, double ataque, double queda) =>
         Vezes(Faixa(Ruido(ataque + queda, a), hz, q), Golpe(ataque, queda));
 
-    static double[] Madeira(Acaso a, double hz, double queda, double brilho = 1) => Juntar(
+    internal static double[] Madeira(Acaso a, double hz, double queda, double brilho = 1) => Juntar(
         Modos(queda * 1.2,
             (hz, 1, queda),
             (Perto(a, hz * 2.76, .03), .45 * brilho, queda * .55),
@@ -74,7 +74,7 @@ public static class Jogador
             (Perto(a, hz * 8.93, .03), .08 * brilho, queda * .18)),
         Vezes(Atrito(a, 2000, .7, .0005, .012), .5 * brilho));
 
-    static double[] Latao(Acaso a, double hz, double queda, double brilho = 1) => Modos(queda * 1.1,
+    internal static double[] Latao(Acaso a, double hz, double queda, double brilho = 1) => Modos(queda * 1.1,
         (hz, 1, queda), (hz + 2.6, .5, queda * .9),
         (Perto(a, hz * 1.58, .015), .55 * brilho, queda * .6),
         (Perto(a, hz * 2.24, .015), .4 * brilho, queda * .42),
@@ -85,7 +85,7 @@ public static class Jogador
         (hz, 1, queda), (Perto(a, hz * 1.47, .03), .5, queda * .6), (Perto(a, hz * 2.09, .03), .22, queda * .35));
 
     // Nota de obra: lâmina de madeira com um fio de latão por cima.
-    static double[] NotaDeObra(Acaso a, double semitons, double queda, double latao = .25)
+    internal static double[] NotaDeObra(Acaso a, double semitons, double queda, double latao = .25)
     {
         double hz = Nota(semitons);
         return Juntar(
@@ -95,7 +95,7 @@ public static class Jogador
     }
 
     // Folhas, areia e lascas: muitos pedaços minúsculos ao redor de um instante.
-    static double[] Graos(Acaso a, double segundos, int quantos, double centro, double largura, double de, double ate, double curto, double longo)
+    internal static double[] Graos(Acaso a, double segundos, int quantos, double centro, double largura, double de, double ate, double curto, double longo)
     {
         var y = Vazio(segundos);
         for (int i = 0; i < quantos; i++)

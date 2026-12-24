@@ -81,7 +81,7 @@ Nenhum novo arquivo de modelo ou textura de terceiros foi importado.
 | Mesa, portinhola, roletes, pães, tortas e morangos | Primitivas do projeto | [MesaDosMochis.cs](../../game/Lar/MesaDosMochis.cs) e [EsteirasMina.cs](../../game/Lar/EsteirasMina.cs) |
 | Esteiras | `conveyor-long-sides.glb`, do pacote Factory já registrado acima | [EsteirasMina.cs](../../game/Lar/EsteirasMina.cs) |
 | Ícones novos | SVG desenhado pelo projeto | [Icones.cs](../../game/Lar/Icones.cs) |
-| Fotos do menu | Capturas do jogo em 1920 × 1080 | [entrada](../../game/Capas/v0.30-entrada.png), [galpão](../../game/Capas/v0.30-galpao.png), [mochis](../../game/Capas/v0.30-mochis.png), [campo](../../game/Capas/v0.30-campo.png), [moinho](../../game/Capas/v0.30-moinho.png) e [lago](../../game/Capas/v0.30-lago.png) |
+| Fotos do menu | Capturas do jogo em 1920 × 1080 | [entrada](../../game/Capas/v0.30-entrada.png), [galpão](../../game/Capas/v0.30-galpao.png), [mochis](../../game/Capas/v0.30-mochis.png), [campo](../../game/Capas/v0.30-campo.png) e [moinho](../../game/Capas/v0.30-moinho.png). A do lago foi trocada na V0.32, abaixo |
 
 O moinho do [KayKit](../../game/Modelos/Fazenda.md) continua intacto. O anexo é uma peça própria encostada nele.
 
@@ -105,3 +105,20 @@ Regra para um som novo:
 4. Guarde o WAV e o `.import` que o Godot cria ao lado dele. O `.import` traz a compactação escolhida.
 
 Se um dia uma gravação de terceiros entrar, registre autor, origem e licença nesta seção, como nos modelos. A [folha de ondas](../v0.31-sons.png) mostra oito exemplos, com o espectro de cada um. A foto de [Ajustes](../v0.31-ajustes.png) é uma captura do jogo.
+
+## V0.32 · Feira e lago
+
+Nenhum novo arquivo de modelo, textura ou som de terceiros foi importado.
+
+| Conteúdo | Origem | Arquivos |
+| --- | --- | --- |
+| Barraca, lousas, roletes, carroça, cesta e bandeirinhas | Primitivas do projeto, fundidas em poucas malhas | [Barraca.cs](../../game/Lar/Barraca.cs) e [Molde.cs](../../game/Lar/Molde.cs) |
+| Mochis da vila | Cópia em memória do Mochi branco de `Mochis.glb`, com outra tinta. O arquivo do modelo não muda | [Barraca.cs](../../game/Lar/Barraca.cs) |
+| Terreno do pátio e cerca | Malhas criadas pelo projeto | [Praca.cs](../../game/Lar/Praca.cs) e [Paisagem.cs](../../game/Lar/Paisagem.cs) |
+| Lago, plantas, peixes, bolhas, folhas e prainha | Malhas criadas pelo projeto | [Lagoa.cs](../../game/Lar/Lagoa.cs) |
+| Superfície, fundo, balanço e véu da água | Shaders do projeto | [Agua](../../game/Lar/Agua.gdshader), [Leito](../../game/Lar/Leito.gdshader), [Corrente](../../game/Lar/Corrente.gdshader) e [Mergulho](../../game/Lar/Mergulho.gdshader) |
+| Ícone da feira | SVG desenhado pelo projeto | [Icones.cs](../../game/Lar/Icones.cs) |
+| Sons da feira e da água | Gerados por código, como os da V0.31 | [Feira.cs](../../sons/Feira.cs) e [Agua.cs](../../sons/Agua.cs) |
+| Fotos do menu | Capturas do jogo em 1920 × 1080 | [feira](../../game/Capas/v0.32-feira.png) e [lago](../../game/Capas/v0.32-lago.png), que substitui a da V0.30 |
+
+São 29 WAVs novos, 11 da feira e 18 da água. A pasta [game/Sons](../../game/Sons) passou a ter 186 arquivos, com 12,7 MiB. Os 157 da V0.31, já aprovados, continuam iguais byte a byte. Os novos foram medidos, e ninguém os ouviu ainda.

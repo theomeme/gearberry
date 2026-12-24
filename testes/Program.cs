@@ -1846,7 +1846,7 @@ Console.WriteLine("V0.30 · galpão, ponte rolante, torre, trigo, silo, moinho, 
     Verificar(usados.Count==gravados,$"{gravados} arquivos para {usados.Count} sons");
     foreach(var tipo in Enum.GetValues<Extrator>())
         Verificar(Mistura.Trabalho(tipo)?.Nome==(tipo==Extrator.Silo ? null : tipo.ToString().ToLowerInvariant()),$"Som de {tipo}");
-    Console.WriteLine($"V0.31 · {Mistura.Todos.Count} sons em {gravados} arquivos, todos com volume, pista e alcance");
+    Console.WriteLine($"V0.32 · {Mistura.Todos.Count} sons em {gravados} arquivos, todos com volume, pista e alcance");
 }
 
 // O que toca muito perde volume e o recupera no silêncio.
@@ -1866,7 +1866,8 @@ foreach(int fps in new[]{5,15,30,60,144})
 {
     float dt=1f/fps;
     var palco=new Palco { Bomba=new(5.1f,.5f,3.55f),Estufa=new(-15.9f,1,2.65f),Serraria=new(-2.95f,1,16.1f),Pedreira=new(-6.05f,1,16.1f),Moenda=new(-14.65f,1,-7),
-        Celeiro=new(16,1,-3),Distribuidor=new(11.42f,1,-11.1f),Mesa=new(5.8f,.5f,-2.9f),Tigela=new(5.75f,.6f,-7.8f),Celula=c=>new(-60+c%10*3,1,-20+c/10*3) };
+        Celeiro=new(16,1,-3),Distribuidor=new(11.42f,1,-11.1f),Mesa=new(5.8f,.5f,-2.9f),Tigela=new(5.75f,.6f,-7.8f),Celula=c=>new(-60+c%10*3,1,-20+c/10*3),
+        Roletes=new(-3.4f,1.8f,19.5f),Balcao=l=>new(-3.15f,1.85f,20.6f+1.4f*l) };
 
     // Passos: o mesmo número em qualquer taxa de quadros, com passada mais longa na corrida.
     if(fps>=15)
@@ -2042,10 +2043,55 @@ foreach(int fps in new[]{5,15,30,60,144})
         Verificar(!c.ContainsKey("sala beber") || c["sala beber"]%2==0,"Goles pela metade");
         Juntar(c);
     }
+    // Feira: a sineta e um oi por freguês, um agradecimento e as moedas por cesta paga, um lamento para quem sai sem nada.
+    {
+        var f=Rica();
+        Aplicar(f.Plantar(new Lavoura { X=-60,Z=-10,Largura=8,Fundura=8 }));
+        f.Industria.Tracar(new(-1,8),Feira.Porta);
+        System.Numerics.Vector3 patio=new(-1.5f,1.5f,20);
+        HashSet<int> chegaram=[], pagos=[], tristes=[];
+        Dictionary<int,int> tinha=[];
+        int cestas=0;
+        var c=Ouvir(f,patio,240,"feira ",(e,i)=>
+        {
+            // Os itens da esteira chegam com folga entre eles. O terceiro freguês é dispensado assim que encosta no balcão.
+            if(i%(2*fps)==0) f.Industria.Volumes.Add(new(Insumo.Farinha) { Posicao=new(-1,8),Anterior=new(-1,8) });
+            foreach(var quem in f.Feira.Fregueses)
+            {
+                if(quem.NoBalcao) chegaram.Add(quem.Numero);
+                if(quem.Saida!=null) (quem.Pago>0 ? pagos : tristes).Add(quem.Numero);
+                int tem=quem.Itens.Sum(x=>x.Tem);
+                if(tem>tinha.GetValueOrDefault(quem.Numero)) cestas++;
+                tinha[quem.Numero]=tem;
+                if(quem.Numero==3 && quem.NoBalcao) Aplicar(f.Dispensar(3));
+            }
+        });
+        Verificar(chegaram.Count>=5 && pagos.Count==f.Feira.Entregas && pagos.Count>=3 && tristes.SetEquals([3]),$"Freguesia ouvida: {chegaram.Count}, {pagos.Count} e {string.Join(", ",tristes)}");
+        Verificar(c["feira sineta"]==chegaram.Count && c["feira fregues_oi"]==chegaram.Count,$"Sineta {c["feira sineta"]} para {chegaram.Count} fregueses");
+        Verificar(c["feira venda"]==pagos.Count && c["feira fregues_feliz"]==pagos.Count && c["feira fregues_triste"]==1,$"Despedidas {string.Join(", ",c)}");
+        Verificar(c["feira cesta"]==cestas && cestas>=25 && c["feira roletes"]==Feira.Bens.Sum(f.Feira.Chegadas),$"Cestas {c["feira cesta"]} de {cestas}, roletes {c["feira roletes"]}");
+        Juntar(c);
+        // De longe, só a venda se ouve, porque ela é um aviso. Quem chega depois não ouve a sineta que passou.
+        f=Rica();
+        Aplicar(f.Plantar(new Lavoura { X=-60,Z=-10,Largura=8,Fundura=8 }));
+        f.Avancar(11);
+        f.Bolsa.Itens[Insumo.Farinha]=9;
+        var escuta=new Escuta(palco);
+        List<string> longe=[];
+        for(int i=0;i<4*fps;i++)
+        {
+            f.Avancar(1.0/fps);
+            if(i==2*fps) f.Entregar();
+            escuta.Observar(f,new(-70,1.5f,-10),false,dt);
+            longe.AddRange(escuta.Eventos.Where(e=>e.Som.Nome is not "graos").Select(e=>e.Som.Nome));
+        }
+        escuta.Observar(f,patio,false,dt);
+        Verificar(f.Feira.Entregas==1 && longe.SequenceEqual(["venda"]) && !escuta.Eventos.Exists(e=>e.Som==Mistura.Sineta || e.Som==Mistura.Cesta),$"Feira ouvida de longe: {string.Join(", ",longe)}");
+    }
     eventosDeReferencia??=tudo;
     foreach(var (nome,n) in tudo) Verificar(eventosDeReferencia.GetValueOrDefault(nome)==n,$"{nome}: {n} a {fps} FPS e {eventosDeReferencia.GetValueOrDefault(nome)} a 5 FPS");
     Verificar(eventosDeReferencia.Count==tudo.Count,"Sons diferentes entre taxas de quadros");
-    if(fps==60) Console.WriteLine($"V0.31 · {tudo.Values.Sum()} eventos iguais de 5 a 144 FPS");
+    if(fps==60) Console.WriteLine($"V0.32 · {tudo.Values.Sum()} eventos iguais de 5 a 144 FPS");
 
     // Vozes: nunca mais do que o elenco, sem revezar máquinas iguais e sem corte seco.
     {
@@ -2103,6 +2149,16 @@ foreach(int fps in new[]{5,15,30,60,144})
     Verificar(casa is { Telhado:1,Casa:1,Abafado:1,Interno:0 } && sol.Interno==1 && aberta.Abafado is >0 and <1 && Fundo.De(Lugar.Varanda,0,1).Interno<1,"Paredes");
     Verificar(Fundo.Corte(1)<701 && Fundo.Corte(0)==18000 && Fundo.Corte(.45f) is >2000 and <8000 && Fundo.Perda(0)==0 && Fundo.Perda(1)==-8,"Filtro da parede");
     Verificar(Fundo.De(Lugar.Galpao,1,0) is { Vidro:1,Estufa:>0 } && Fundo.De(Lugar.Alto,0,0) is { Abafado:0,Interno:0 },"Vidro e vista aérea");
+    // Debaixo d'água, o que vem de cima e de dentro fica abafado, com ou sem chuva. Fora dela, o fundo do lago não se ouve.
+    foreach(float molhado in new[]{0f,1f})
+    {
+        var lago=Fundo.De(Lugar.Submerso,molhado,1);
+        Verificar(lago is { Agua:1,Abafado:1,Interno:1,Telhado:0,Vidro:0,Casa:0 } && lago.Vento<.5f && lago.Chuva<=.5f,"Dentro do lago");
+        foreach(var lugar in Enum.GetValues<Lugar>()) if(lugar!=Lugar.Submerso) Verificar(Fundo.De(lugar,molhado,1).Agua==0,$"Água em {lugar}");
+        var molhada=Fundo.De(Lugar.Campo,molhado,0);
+        for(int i=0;i<4;i++) { molhada=molhada.Rumo(lago,.25f); Verificar(Math.Abs(molhada.Agua-.25f*(i+1))<1e-6,"Passagem para a água"); }
+        Verificar(molhada==lago,"Fim da passagem para a água");
+    }
     var passagem=sol;
     for(int i=0;i<4;i++) passagem=passagem.Rumo(casa,.25f);
     Verificar(passagem==casa,"Passagem entre dois lugares");
@@ -2110,3 +2166,355 @@ foreach(int fps in new[]{5,15,30,60,144})
     Verificar(Math.Abs(margem.X-7)<.001f && Ambiencia.Margem(new(13,1.5f,11)).X==13,"Margem do lago");
 }
 Console.WriteLine("V0.31 · passos, máquinas, ponte, mesa, vozes, campo e paredes OK");
+
+// --- V0.32 · feira ---
+string? feiraDeReferencia=null;
+foreach(int fps in new[]{5,15,30,60,144})
+{
+    void Passar(Fazenda f,int segundos) { for(int i=0;i<segundos*fps;i++) f.Avancar(1.0/fps); }
+    int Tem(Fazenda f,Insumo tipo) => f.Bolsa.Quantidade(tipo);
+    Fazenda Rica()
+    {
+        var g=Plantar();
+        Equipar(g);
+        foreach(var (tipo,n) in new[]{(Insumo.Tabua,200),(Insumo.Pedra,200),(Insumo.Ferro,200),(Insumo.Vidro,200),(Insumo.Componente,60)}) g.Bolsa.Itens[tipo]=n;
+        return g;
+    }
+    // Uma linha que faz cada bem, sem depender do que ela produz durante o teste.
+    void Produzir(Fazenda f,params Insumo[] bens)
+    {
+        if(bens.Contains(Insumo.Farinha)) Aplicar(f.Plantar(new Lavoura { X=-60,Z=-10,Largura=8,Fundura=8 }));
+        if(bens.Contains(Insumo.Morango)) Aplicar(f.Montar(Extrator.Torre,new(-75,0,0)));
+        if(!bens.Contains(Insumo.Pao) && !bens.Contains(Insumo.Torta)) return;
+        Aplicar(f.Erguer(new(-40,0,0)));
+        var casa=f.Industria.Galpoes[^1];
+        if(bens.Contains(Insumo.Pao)) Aplicar(f.Montar(Extrator.Padaria,casa.Vaga(0)));
+        if(!bens.Contains(Insumo.Torta)) return;
+        Aplicar(f.Montar(Extrator.Padaria,casa.Vaga(1)));
+        Aplicar(f.TrocarReceita(f.Industria.Maquinas[^1].Id));
+    }
+
+    // A feira só abre quando há o que vender, e o primeiro freguês pede farinha.
+    var f=Rica();
+    Passar(f,60);
+    Verificar(!f.Feira.Aberta && f.Feira.Fregueses.Count==0 && f.Feira.Dica.Contains("abre") && f.PodeEntregar()==0,"Feira aberta sem produção");
+    Produzir(f,Insumo.Farinha);
+    Passar(f,11);
+    var primeiro=f.Feira.Fregueses.Single();
+    Verificar(f.Feira.Aberta && !primeiro.NoBalcao && primeiro is { Numero: 1,Lugar: 0 } && primeiro.Itens.Single() is { Tipo: Insumo.Farinha,Pede: 9,Tem: 0 },"Primeiro freguês");
+    f.Bolsa.Itens[Insumo.Farinha]=20;
+    Verificar(f.PodeEntregar()==0 && f.Entregar()==0 && f.Dispensar(1)!=null,"Entrega a quem ainda está na estrada");
+    Passar(f,2);
+    Verificar(primeiro.NoBalcao && f.PodeEntregar()==9 && Math.Abs(primeiro.Resta-primeiro.Prazo)<1.3,"Chegada ao balcão");
+
+    // À mão, só o que falta. O pagamento sai na hora, com gorjeta dentro do prazo.
+    f.Bolsa.Itens[Insumo.Farinha]=4;
+    int creditos=f.Creditos;
+    Verificar(f.Entregar()==4 && primeiro.Falta==5 && f.Creditos==creditos && f.Feira.Entregas==0 && Tem(f,Insumo.Farinha)==0,"Entrega parcial");
+    f=Reabrir(f);
+    primeiro=f.Feira.Fregueses.Single();
+    f.Bolsa.Itens[Insumo.Farinha]=20;
+    Verificar(f.Entregar()==5 && Tem(f,Insumo.Farinha)==15 && f.Creditos==creditos+9+5 && f.Feira is { Entregas: 1,NoPrazo: 1,Ganho: 14 } && !primeiro.NoBalcao && primeiro.Pago==14,"Pagamento com gorjeta");
+    Verificar(f.Entregar()==0 && f.Dispensar(1)!=null,"Freguês atendido duas vezes");
+    Passar(f,13);
+    Verificar(f.Feira.Fregueses.Count==0,"Freguês que não foi embora");
+    Passar(f,18);
+    Verificar(f.Feira.Fregueses.Count==0,"Freguês cedo demais");
+    Passar(f,3);
+    Verificar(f.Feira.Fregueses.Single() is { Numero: 2,NoBalcao: false },"Segundo freguês");
+
+    // O atraso custa só a gorjeta.
+    Passar(f,150);
+    var segundo=f.Feira.Fregueses.Single();
+    Verificar(segundo is { NoBalcao: true,Resta: 0,Paciencia: >50 and <70 },"Freguês impaciente");
+    int valor=segundo.Valor;
+    creditos=f.Creditos;
+    f.Bolsa.Itens[Insumo.Farinha]=40;
+    f.Entregar();
+    Verificar(f.Creditos==creditos+valor && f.Feira is { Entregas: 2,NoPrazo: 1 } && segundo.Pago==valor,"Pagamento em atraso");
+
+    // Dispensar devolve tudo e não paga.
+    Passar(f,50);
+    f.Bolsa.Itens[Insumo.Farinha]=3;
+    f.Entregar();
+    creditos=f.Creditos;
+    var terceiro=f.Feira.Fregueses.Single();
+    Verificar(Tem(f,Insumo.Farinha)==0 && terceiro.Falta==6,"Cesta pela metade");
+    Aplicar(f.Dispensar(3));
+    Verificar(Tem(f,Insumo.Farinha)==3 && f.Creditos==creditos && f.Feira.Entregas==2 && terceiro is { NoBalcao: false,Pago: 0 } && Reabrir(f).Valida,"Dispensa");
+
+    // Quem nunca é atendido desiste, deixa a cesta e abre o lugar para o próximo.
+    int ganho=f.Feira.Ganho;
+    Passar(f,45);
+    f.Entregar();
+    var quarto=f.Feira.Fregueses.Single();
+    Verificar(quarto is { Numero: 4,NoBalcao: true,Falta: 6 } && Tem(f,Insumo.Farinha)==0,"Quarto freguês");
+    int espera=0;
+    while(quarto.NoBalcao && espera<400) { Passar(f,1); espera++; }
+    Verificar(espera is >190 and <203 && Tem(f,Insumo.Farinha)==3 && f.Feira.Ganho==ganho && f.Feira.Entregas==2 && f.Valida,$"Desistência em {espera} s");
+    Passar(f,34);
+    Verificar(f.Feira.Fregueses.Single().Numero==5,"Lugar que não abriu");
+
+    // A freguesia cresce com as entregas e nunca pede o que a fazenda não faz. Com a padaria, a farinha sai da lista.
+    var g=Rica();
+    Produzir(g,Insumo.Farinha,Insumo.Morango,Insumo.Pao);
+    HashSet<Insumo> pedidos=[];
+    int maior=0, duplos=0;
+    for(int s=0;s<900 && g.Feira.Entregas<14;s++)
+    {
+        Passar(g,1);
+        Verificar(g.Feira.Fregueses.Count<=g.Feira.Lugares && g.Feira.Lugares==(g.Feira.Entregas>=8 ? 3 : g.Feira.Entregas>=3 ? 2 : 1),"Lugares no balcão");
+        foreach(var c in g.Feira.Fregueses)
+        {
+            pedidos.UnionWith(c.Itens.Select(i=>i.Tipo));
+            maior=Math.Max(maior,c.Itens.Max(i=>i.Pede));
+            if(c.Itens.Count==2) duplos++;
+        }
+        g.Bolsa.Itens[Insumo.Morango]=g.Bolsa.Itens[Insumo.Pao]=40;
+        g.Entregar();
+    }
+    Verificar(g.Feira.Entregas>=14 && g.Feira.NoPrazo==g.Feira.Entregas && pedidos.SetEquals([Insumo.Morango,Insumo.Pao]) && maior==12 && duplos>0,
+        $"Freguesia {g.Feira.Entregas}, {string.Join(", ",pedidos)}, maior {maior}, duplos {duplos}");
+    Verificar(g.Feira.ParaOutroLugar==0 && g.Feira.Dica.Contains("gorjeta"),"Dica do balcão completo");
+
+    // Pela esteira, a banca enche até o limite, a sobra vai para o inventário e nada se perde.
+    var h=Rica();
+    Produzir(h,Insumo.Farinha,Insumo.Pao,Insumo.Torta);
+    h.Industria.Tracar(new(-1,8),Feira.Porta);
+    foreach(var bem in Feira.Bens) h.Bolsa.Itens[bem]=0;
+    int postos=0;
+    for(int s=0;s<400;s++)
+    {
+        var tipo=Feira.Bens[s%4];
+        if(s<240) { h.Industria.Volumes.Add(new(tipo) { Posicao=new(-1,8),Anterior=new(-1,8) }); postos++; }
+        Passar(h,1);
+        if(s==200) h=Reabrir(h);
+        Verificar(Feira.Bens.All(b=>h.Feira.Quantidade(b)<=Feira.Limite),"Banca cheia demais");
+    }
+    int parado=Feira.Bens.Sum(b=>h.Feira.Quantidade(b)+Tem(h,b));
+    Verificar(h.Feira.Entregas>=5 && h.Feira.Ganho>0 && h.Industria.Parados==0 && !h.Industria.Volumes.Exists(v=>Feira.Vende(v.Tipo)),
+        $"Linha da feira: {h.Feira.Entregas} entregas, {h.Industria.Parados} parados");
+    Verificar(h.Valida && !h.Industria.TemRota(new(-1,8),Insumo.Trigo) && h.PodeMontar(Extrator.Silo,new(-1,16,0))!=null,"Porta da feira");
+
+    // O mesmo dia, em qualquer taxa de quadros.
+    string resumo=JsonSerializer.Serialize(h.Feira)+$" {parado} de {postos}";
+    feiraDeReferencia??=resumo;
+    Verificar(resumo==feiraDeReferencia,$"Feira diferente a {fps} FPS:\n{resumo}\n{feiraDeReferencia}");
+}
+
+// Nenhum item some entre a esteira, a banca, as cestas, o inventário e quem já levou o pedido.
+{
+    var f=Plantar();
+    Equipar(f);
+    f.Industria.Tracar(new(-1,8),Feira.Porta);
+    int postos=0, dispensados=0;
+    Dictionary<int,int> cestas=[];
+    for(int i=0;i<4*600;i++)
+    {
+        if(i%4==0 && i<4*300) { f.Industria.Volumes.Add(new(Insumo.Morango) { Posicao=new(-1,8),Anterior=new(-1,8) }); postos++; }
+        f.Avancar(.25);
+        // Um freguês em cada três é dispensado com a cesta pela metade.
+        if(f.Feira.Esperando.FirstOrDefault() is {} quem && quem.Numero%3==0 && quem.Itens[0].Tem>=2) { Aplicar(f.Dispensar(quem.Numero)); dispensados++; }
+        foreach(var c in f.Feira.Fregueses) cestas[c.Numero]=c.Itens.Sum(x=>x.Tem);
+        int total=f.Bolsa.Quantidade(Insumo.Morango)+f.Feira.Quantidade(Insumo.Morango)+cestas.Values.Sum()+f.Industria.Volumes.Count(v=>v.Tipo==Insumo.Morango);
+        Verificar(total==postos,$"Morangos {total} de {postos} no passo {i}");
+    }
+    Verificar(f.Feira.Entregas>=4 && dispensados>=1 && f.Bolsa.Quantidade(Insumo.Morango)>0,$"Feira de morangos: {f.Feira.Entregas} entregas e {dispensados} dispensas");
+}
+
+// Pedidos variados, iguais em toda partida e dentro das medidas.
+{
+    foreach(int lugares in new[]{1,2,3})
+    {
+        Dictionary<Insumo,int> vezes=[];
+        int duplos=0;
+        for(int n=1;n<=400;n++)
+        {
+            var itens=Feira.Montar(n,lugares,[..Feira.Bens]);
+            Verificar(itens.Count is 1 or 2 && itens.DistinctBy(i=>i.Tipo).Count()==itens.Count && itens.All(i=>i.Pede is >=4 and <=15 && i.Tem==0),"Pedido fora da medida");
+            var c=new Fregues { Numero=n,Itens=itens };
+            Verificar(c.Prazo is >= 80 and <= 260 && c.Valor is >= 9 and <= 130 && c.Gorjeta*2-c.Valor is 0 or 1,$"Pedido {n}: {c.Valor} em {c.Prazo} s");
+            foreach(var i in itens) vezes[i.Tipo]=vezes.GetValueOrDefault(i.Tipo)+1;
+            if(itens.Count==2) duplos++;
+        }
+        Verificar(vezes[Insumo.Torta]>200 && Feira.Bens.All(b=>vezes[b]>30) && (lugares==1 ? duplos==0 : duplos is >150 and <250),$"Sorteio com {lugares}: {string.Join(", ",vezes)}, {duplos} duplos");
+    }
+    Verificar(Feira.Bens.All(b=>Feira.Preco(b)==(b==Insumo.Farinha ? 1 : 2*Mesa.Valor(b))),"Preços");
+}
+
+// Gravações quebradas são recusadas. A V0.31 não conhece a feira, e a partida dela ganha uma nova.
+{
+    var f=Plantar();
+    Equipar(f);
+    foreach(var tipo in new[]{Insumo.Tabua,Insumo.Pedra,Insumo.Ferro}) f.Bolsa.Itens[tipo]=200;
+    Aplicar(f.Plantar(new Lavoura { X=-60,Z=-10,Largura=8,Fundura=8 }));
+    f.Avancar(30);
+    f.Bolsa.Itens[Insumo.Farinha]=5;
+    f.Entregar();
+    string inteira=JsonSerializer.Serialize(f);
+    bool Aceita(Action<System.Text.Json.Nodes.JsonObject> estragar)
+    {
+        var no=System.Text.Json.Nodes.JsonNode.Parse(inteira)!.AsObject();
+        estragar(no["Feira"]!.AsObject());
+        try { return JsonSerializer.Deserialize<Fazenda>(no.ToJsonString())!.Valida; }
+        catch(JsonException) { return false; }
+    }
+    System.Text.Json.Nodes.JsonObject Primeiro(System.Text.Json.Nodes.JsonObject feira) => feira["Fregueses"]![0]!.AsObject();
+    Verificar(Aceita(_=>{}),"Feira em andamento");
+    foreach(var (nome,estrago) in new (string,Action<System.Text.Json.Nodes.JsonObject>)[]
+    {
+        ("banca cheia",n=>n["Banca"]!["Farinha"]=13), ("bem estranho",n=>n["Banca"]!["Madeira"]=1), ("sem lista",n=>n["Fregueses"]=null),
+        ("espera longa",n=>n["Espera"]=21), ("fechada com pedidos",n=>n["Aberta"]=false), ("mais entregas que pedidos",n=>n["Entregas"]=9),
+        ("mais no prazo que entregas",n=>n["NoPrazo"]=1), ("número futuro",n=>Primeiro(n)["Numero"]=7), ("fora do balcão",n=>Primeiro(n)["Lugar"]=3),
+        ("cesta cheia demais",n=>Primeiro(n)["Itens"]![0]!["Tem"]=99), ("pedido vazio",n=>Primeiro(n)["Itens"]=new System.Text.Json.Nodes.JsonArray()),
+        ("pedido enorme",n=>Primeiro(n)["Itens"]![0]!["Pede"]=25), ("bem não vendido",n=>Primeiro(n)["Itens"]![0]!["Tipo"]=(int)Insumo.Trigo),
+        ("pago sem sair",n=>Primeiro(n)["Pago"]=5), ("saída no futuro",n=>Primeiro(n)["Saida"]=999), ("relógio negativo",n=>Primeiro(n)["Relogio"]=-1),
+        ("freguês repetido",n=>n["Fregueses"]!.AsArray().Add(Primeiro(n).DeepClone()))
+    })
+        Verificar(!Aceita(estrago),$"Aceitou feira com {nome}");
+    var velha=System.Text.Json.Nodes.JsonNode.Parse(inteira)!.AsObject();
+    Verificar(velha.Remove("Feira"),"Campo Feira ausente");
+    var nova=JsonSerializer.Deserialize<Fazenda>(velha.ToJsonString())!;
+    Verificar(nova.Valida && !nova.Feira.Aberta && nova.Creditos==f.Creditos,"Migração da V0.31");
+    nova.Avancar(15);
+    Verificar(nova.Valida && nova.Feira is { Aberta: true,Pedidos: 1 },"Feira na partida antiga");
+}
+
+// A linha inteira, do trigo ao balcão: um campo, uma torre e duas padarias em um galpão.
+// Na segunda volta, alguém passa pela feira a cada minuto e completa as cestas com o inventário.
+foreach(bool visita in new[]{false,true})
+{
+    var f=Plantar();
+    Equipar(f);
+    foreach(var tipo in new[]{Insumo.Tabua,Insumo.Pedra,Insumo.Ferro,Insumo.Vidro,Insumo.Componente}) f.Bolsa.Itens[tipo]=200;
+    Aplicar(f.Instalar(Tipo.Painel,0));
+    Aplicar(f.Plantar(new Lavoura { X=-45,Z=-26,Largura=12,Fundura=8 }));
+    var r=f.Industria;
+    r.Tracar(r.Lavouras[0].Porta,new(-18,-18),new(-18,-8),r.Moinho.Entradas[0]);
+    Aplicar(f.Erguer(new(-28,8,0)));
+    var g=r.Galpoes[0];
+    Aplicar(f.Montar(Extrator.Padaria,g.Vaga(0)));
+    Aplicar(f.Montar(Extrator.Padaria,g.Vaga(1)));
+    Aplicar(f.TrocarReceita(r.Maquinas[^1].Id));
+    r.Tracar(r.Moinho.PortaSaida,new(-20,-6),new(-20,2),g.Entrada);
+    Aplicar(f.Montar(Extrator.Torre,new(-26,-5,2)));
+    r.Tracar(r.Maquinas[^1].PortaSaida,new(-20,-3));
+    r.Tracar(g.Saida,new(-36,2),new(-36,15),new(-1,15),Feira.Porta);
+    int colhidos=f.Horta.Colheitas, creditos=f.Creditos, primeira=0;
+    for(int s=1;s<=1500;s++)
+    {
+        for(int i=0;i<4;i++) f.Avancar(.25);
+        if(visita && s%60==0) f.Entregar();
+        if(primeira==0 && f.Feira.Entregas>0) primeira=s;
+    }
+    var bolsa=string.Join(", ",Feira.Bens.Select(b=>$"{f.Bolsa.Quantidade(b)} {b}"));
+    Verificar(f.Valida && f.Feira.Entregas>=6 && f.Creditos-creditos-(f.Horta.EnviarRede ? 0 : f.Horta.Colheitas-colhidos)==f.Feira.Ganho,$"Linha completa: {f.Feira.Entregas} entregas, {f.Feira.Ganho} créditos");
+    Console.WriteLine($"V0.32 · linha completa em 1.500 s{(visita ? ", com uma visita por minuto" : "")}: {f.Feira.Entregas} de {f.Feira.Pedidos} pedidos, {f.Feira.NoPrazo} no prazo, {f.Feira.Ganho} créditos, primeira entrega aos {primeira} s, sobra de {bolsa}");
+}
+Console.WriteLine("V0.32 · fregueses, balcão, gorjeta, atraso, dispensa, esteira, sobra, gravação e migração OK");
+
+// --- V0.32 · nado ---
+{
+    // A margem não muda e o fundo desce sem degraus até passar da altura de uma pessoa.
+    double Antigo(double r) { double u=Math.Clamp((r-.75)/.37,0,1); return -.8*(1-u*u*(3-2*u)); }
+    for(double r=1;r<2;r+=.01) Verificar(Math.Abs(Nado.Leito(r)-Antigo(r))<1e-9 && (r<1.12 || Nado.Leito(r)==0),$"Margem mudou em {r}");
+    for(double r=0;r<1.12;r+=.01) Verificar(Nado.Leito(r)<=Nado.Leito(r+.01)+1e-9 && Nado.Leito(r+.01)-Nado.Leito(r)<.08,$"Degrau no fundo em {r}");
+    Verificar(Nado.Leito(0) is < -2.4 and > -2.5 && Nado.Agua(Nado.Leito(0))>2.2 && Nado.Agua(Nado.Leito(1.05))==0,"Profundidade");
+    Verificar(Nado.Ritmo(0)==1 && Nado.Ritmo(-2) is > .55 and < .6,"Ritmo");
+}
+double[]? mergulhos=null;
+foreach(int fps in new[]{5,15,30,60,144})
+{
+    double dt=1.0/fps;
+    var corpo=new Nado();
+    double x=1.4, anterior=corpo.Olhos(Nado.Leito(x)), maior=0;
+    List<double> marcas=[];
+    void Passar(double segundos,double rumo,bool mergulhar)
+    {
+        for(int i=0;i<(int)Math.Round(segundos*fps);i++)
+        {
+            // No eixo menor do lago, um raio tem 4,5 m.
+            x+=rumo*dt*3.25*Nado.Ritmo(Nado.Leito(x))/4.5;
+            corpo.Avancar(dt,Nado.Leito(x),mergulhar);
+            double olhos=corpo.Olhos(Nado.Leito(x));
+            maior=Math.Max(maior,Math.Abs(olhos-anterior)*fps);
+            anterior=olhos;
+            Verificar(olhos>=Nado.Leito(x)+Nado.Rente-1e-9,"Olhos dentro do fundo");
+        }
+        marcas.Add(corpo.Olhos(Nado.Leito(x)));
+    }
+    // Da margem ao meio, sem mergulhar: os olhos nunca entram na água.
+    Verificar(corpo.Olhos(0)==1.55 && !corpo.Submerso(0),"Em terra");
+    while(x>0) { Passar(dt,-1,false); Verificar(!corpo.Submerso(Nado.Leito(x)),"Afogado sem mergulhar"); }
+    marcas.Clear();
+    x=0;
+    Verificar(Math.Abs(corpo.Olhos(Nado.Leito(0))-(Nado.Nivel+Nado.Tona))<1e-9 && corpo.Flutua(Nado.Leito(0))==1 && corpo.Flutua(0)==0,"Boiando");
+    Passar(1,0,true);
+    Passar(3,0,true);
+    Verificar(corpo.Submerso(Nado.Leito(0)) && marcas[^1]<Nado.Leito(0)+Nado.Rente+.05,"Mergulho até o fundo");
+    // Soltar a tecla traz de volta à tona.
+    Passar(1,0,false);
+    Passar(3,0,false);
+    Verificar(!corpo.Submerso(Nado.Leito(0)) && marcas[^1]>Nado.Nivel+Nado.Tona-.02,"Volta à tona");
+    // Nadar rente ao fundo até a margem empurra para cima, sem salto, e termina de pé.
+    Passar(3,0,true);
+    maior=0;
+    Passar(3,1,true);
+    Verificar(maior<4.5 && x>1.12 && Math.Abs(corpo.Olhos(0)-Nado.Abaixado)<.05,$"Saída da água a {maior} m/s em {x}");
+    Passar(1,0,false);
+    Verificar(corpo.Olhos(0)==1.55,"De pé na margem");
+    // Quem solta a tecla no fundo e nada para fora chega à margem já à tona.
+    x=0;
+    Passar(3,0,true);
+    maior=0;
+    Passar(4,1,false);
+    Verificar(maior<4.5 && x>1.12 && corpo.Olhos(0)==1.55,$"Subida até a margem a {maior} m/s em {x}");
+    // Em terra, abaixar continua imediato.
+    corpo.Avancar(dt,0,true);
+    Verificar(Math.Abs(corpo.Olhos(0)-Nado.Abaixado)<1e-9,"Abaixar em terra");
+    corpo.Avancar(dt,0,false);
+    Verificar(corpo.Olhos(0)==1.55,"Levantar em terra");
+    // Quem gravou no fundo continua no fundo. Fora da água, a profundidade gravada não vale.
+    double fundo=Nado.Leito(.2);
+    corpo.Restaurar(fundo,1.1);
+    Verificar(corpo.Descida==1.1 && corpo.Submerso(fundo),"Mergulho retomado");
+    corpo.Restaurar(fundo,99);
+    Verificar(Math.Abs(corpo.Olhos(fundo)-fundo-Nado.Rente)<1e-9,"Mergulho além do fundo");
+    corpo.Restaurar(0,1.1);
+    Verificar(corpo.Olhos(0)==1.55,"Mergulho em terra");
+    double[] parados=[marcas[0],marcas[1],marcas[2],marcas[3]];
+    mergulhos??=parados;
+    Verificar(parados.Zip(mergulhos).All(p=>Math.Abs(p.First-p.Second)<1e-6),$"Mergulho diferente a {fps} FPS: {string.Join(", ",parados)}");
+}
+Console.WriteLine("V0.32 · fundo do lago, vau, nado, mergulho, saída e retomada OK");
+
+// A partida guarda quem está no pátio da feira ou dentro da água. Uma gravação sem esses campos continua valendo.
+{
+    string arquivo=System.IO.Path.Combine(System.IO.Path.GetTempPath(),$"gearberry-{Guid.NewGuid():N}.json");
+    Partida Em(Caminhada onde) => new(0,1.55f,2,0,0,false,false,new(new(false,0,0),0,0,1,0),new(new Fazenda(),false,1,false,onde));
+    Partida? Ler(string texto)
+    {
+        System.IO.File.WriteAllText(arquivo,texto);
+        return Partida.Ler(arquivo);
+    }
+    try
+    {
+        foreach(var onde in new Caminhada[]{new(0,11.6f,0,0,false),new(-2,18,180,-.1f,false,6.5f),new(13,11,90,.2f,false,0,1.75f)})
+        {
+            Verificar(Em(onde).Salvar(arquivo) && Partida.Ler(arquivo)?.Solar?.Passeio==onde,$"Ida e volta de {onde}");
+        }
+        foreach(var onde in new Caminhada[]{new(0,18,0,0,false,8.1f),new(0,18,0,0,false,-1),new(0,12,0,0,false,2),new(13,11,0,0,false,0,3.1f),new(13,11,0,0,false,0,-.1f),
+            new(0,18.1f,0,0,false),new(0,18,0,0,false,float.NaN),new(13,11,0,0,false,0,float.NaN)})
+        {
+            Verificar(!onde.Valida && !Em(onde).Salvar(arquivo),$"Gravou {onde}");
+        }
+        // A V0.31 não escreve os campos novos, e ignora os que não conhece.
+        var no=System.Text.Json.Nodes.JsonNode.Parse(Em(new(4,9,30,0,false)).Serializar())!;
+        var passeio=no["Solar"]!["Passeio"]!.AsObject();
+        Verificar(passeio.Remove("Alem") && passeio.Remove("Fundo") && Ler(no.ToJsonString())?.Solar?.Passeio==new Caminhada(4,9,30,0,false),"Passeio da V0.31");
+        passeio["Alem"]=2;
+        Verificar(Ler(no.ToJsonString())==null,"Além da cerca com Z de dentro");
+    }
+    finally { System.IO.File.Delete(arquivo); }
+}
+Console.WriteLine("V0.32 · passeio gravado no pátio e na água, e partida anterior OK");

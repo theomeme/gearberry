@@ -281,6 +281,7 @@ public sealed partial class DemoSolar
         bool daGrade=Editando || voltarAGrade;
         sons.Sinal(Mistura.Aba);
         if (mochila.Visible) AbrirBolsa(false);
+        if (quadro.Visible) AbrirFeira(false);
         if (torre.Visible) ExibirTorre(false);
         FecharCamadas();
         Editando=false;
@@ -352,6 +353,7 @@ public sealed partial class DemoSolar
         if (comandos.Visible) { AbrirComandos(false); return true; }
         if (mochila.Visible) { AbrirBolsa(false); return true; }
         if (torre.Visible) { ExibirTorre(false); return true; }
+        if (quadro.Visible) { AbrirFeira(false); return true; }
         if (previa.Visible && esquina!=null) { SoltarCanto(); AtualizarObra(); return true; }
         if (FecharCamada()) return true;
         if (!previa.Visible) return false;

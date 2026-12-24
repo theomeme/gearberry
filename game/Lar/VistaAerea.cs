@@ -108,7 +108,7 @@ public sealed class VistaAerea
 
     public void Girar() => meta = meta with { Giro = meta.Giro + Pi / 2 };
 
-    static Vector2 Dentro(Vector2 p) => new(Clamp(p.X, Campo.Oeste, Campo.Leste), Clamp(p.Y, Campo.Norte - 2, Campo.Sul + 2));
+    static Vector2 Dentro(Vector2 p) => new(Clamp(p.X, Campo.Oeste, Campo.Leste), Clamp(p.Y, Campo.Norte - 2, Praca.Sul));
 
     // O terreno acompanha a mão, sem suavização.
     public void Arrastar(Vector2 pixels)

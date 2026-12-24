@@ -8,6 +8,8 @@ public partial class Passeio
 {
     // Em qual galpão o jogador está, contando a calçada da porta. Zero fora deles.
     public int NoGalpao => RedeAtiva?.Industria.Galpoes.Find(g=>g.Planta.Tem(pos.X,pos.Y,3.6f))?.Id ?? 0;
+    // Da porteira para fora.
+    public bool NaFeira => Integrado && pos.Y>Campo.Sul;
     public bool VistaMina => (MaquinaProxima>0 && ObraProxima==0 && !VistaCultivo || new Rect2(-15.4f,7.9f,7.6f,9).HasPoint(pos)) && !NaBancada && AlvoColeta==null;
     public bool VistaCultivo => Foco is Alvo.Moinho or Alvo.Lavoura or Alvo.Mesa ||
         RedeAtiva?.Industria.PorId(MaquinaProxima)?.Tipo is Extrator.Torre or Extrator.Silo or Extrator.Padaria;
@@ -17,7 +19,7 @@ public partial class Passeio
         pos=new(-19.8f,7.1f);
         giro=Pi/2;
         inclinacao=-.21f;
-        Olhar();
+        Chegar();
     }
 
     (Vector2,float,float) VisitaEstufa()
@@ -58,7 +60,7 @@ public partial class Passeio
         }
         giro=g.Local.Giro*Pi/2+Pi;
         inclinacao=dentro ? -.3f : -.06f;
-        Olhar();
+        Chegar();
         if (RedeAtiva!=null) AtualizarColeta(RedeAtiva,false);
     }
 }

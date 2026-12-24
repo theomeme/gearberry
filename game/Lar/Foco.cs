@@ -4,11 +4,13 @@ namespace Gearberry;
 
 public partial class Passeio
 {
-    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator, Mina, Bebedouro, Mochi, Mesa, Galpao, Lavoura, Moinho }
+    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator, Mina, Bebedouro, Mochi, Mesa, Galpao, Lavoura, Moinho, Feira }
     public Alvo Foco { get; private set; }
     public Vector3 Ancora { get; private set; }
     public int Modulo { get; private set; } = -1;
     public int MochiProximo { get; private set; } = -1;
+    // Lugar do balcão da feira.
+    public int LugarProximo { get; private set; } = -1;
     // Galpão ou campo na mira.
     public int ObraProxima { get; private set; }
     public bool NaBancada => Foco == Alvo.Bancada;
@@ -22,7 +24,7 @@ public partial class Passeio
     public void Mirar(Fazenda fazenda, bool grade)
     {
         Foco=Alvo.Nenhum;
-        Modulo=MochiProximo=-1;
+        Modulo=MochiProximo=LugarProximo=-1;
         ExtratorProximo=null;
         MaquinaProxima=ObraProxima=0;
         AlvoColeta=null;
@@ -83,6 +85,15 @@ public partial class Passeio
         foreach(var l in fazenda.Industria.Lavouras)
             Candidato(Alvo.Lavoura,Cacamba(l),2.8f,.95f,l.Id);
         Candidato(Alvo.Moinho,new(-15.4f,-7),3.1f,1.15f);
+        if (NaFeira)
+        {
+            // A entrega serve a todos. A ficha mostra quem espera, ou um lugar vago quando não há ninguém.
+            var feira=fazenda.Feira;
+            bool alguem=feira.Fregueses.Exists(static c=>c.NoBalcao);
+            for(int i=0;i<Feira.Balcao;i++)
+                if (alguem ? feira.Fregueses.Exists(c=>c.Lugar==i && c.NoBalcao) : feira.Aberta ? i<feira.Lugares : i==1)
+                    Candidato(Alvo.Feira,new(Barraca.Balcao(i).X,Barraca.Balcao(i).Z),4,Barraca.Balcao(i).Y,i);
+        }
         Candidato(Alvo.Mesa,new(MesaDosMochis.Portinhola.X,MesaDosMochis.Portinhola.Z),2.6f,MesaDosMochis.Portinhola.Y);
         for(int i=0;i<fontes.Count;i++)
             Candidato(Alvo.Fonte,fontes[i].Centro,2.26f,fontes[i].Tipo==Insumo.Pedra ? 1.04f : 1.36f,i);
@@ -103,6 +114,7 @@ public partial class Passeio
             if (area.HasPoint(camera.UnprojectPosition(baseMesa))) Ancora=baseMesa;
         }
         if (Foco==Alvo.Modulo) Modulo=indice;
+        if (Foco==Alvo.Feira) LugarProximo=indice;
         if (Foco==Alvo.Fonte) AlvoColeta=fontes[indice];
         if (Foco==Alvo.Mina) MaquinaProxima=indice;
         if (Foco is Alvo.Galpao or Alvo.Lavoura) ObraProxima=indice;

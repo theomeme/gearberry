@@ -10,8 +10,8 @@ public static class Mochis
     // --- Voz ---
 
     // Ressonâncias de uma boca pequena. Tudo fica uns 30% acima da fala de gente.
-    readonly record struct Vogal(double F1, double F2, double F3);
-    static readonly Vogal M = new(420, 900, 2700), U = new(520, 980, 2900), O = new(740, 1250, 3000),
+    internal readonly record struct Vogal(double F1, double F2, double F3);
+    internal static readonly Vogal M = new(420, 900, 2700), U = new(520, 980, 2900), O = new(740, 1250, 3000),
         A = new(1080, 1750, 3200), E = new(800, 2250, 3300), I = new(540, 2700, 3500);
 
     // Curva suave por pontos iguais no tempo. Em razão, para o ouvido sentir passos iguais.
@@ -23,7 +23,7 @@ public static class Mochis
     }
 
     // Uma sílaba. O tom e a vogal passam pelos pontos dados. Brilho abre a boca, sopro mistura o ar.
-    static double[] Silaba(Acaso a, double d, double[] tom, Vogal[] boca, double brilho = 1, double sopro = .3, double sobe = .02)
+    internal static double[] Silaba(Acaso a, double d, double[] tom, Vogal[] boca, double brilho = 1, double sopro = .3, double sobe = .02)
     {
         double[] f1 = [.. boca.Select(v => v.F1 * a.Entre(.96, 1.04))], f2 = [.. boca.Select(v => v.F2 * a.Entre(.96, 1.04))], f3 = [.. boca.Select(v => v.F3)];
         var treme = Vagar(d, 22, -.012, .012, a);
@@ -47,7 +47,7 @@ public static class Mochis
         return Juntar(Vezes(voz, forca), Vezes(Boca(ar, 1.6), t => sopro * respira(t)));
     }
 
-    static double[] Falar(double total, params (double Em, double Forca, double[] Som)[] silabas)
+    internal static double[] Falar(double total, params (double Em, double Forca, double[] Som)[] silabas)
     {
         var y = Vazio(total);
         foreach (var (em, forca, som) in silabas) Somar(y, som, em, forca);

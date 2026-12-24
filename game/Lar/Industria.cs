@@ -241,6 +241,7 @@ public sealed class Industria : RedeCampo
         foreach (var o in Obras()) if (nova.Conflito(o)) return "Muito perto de outra construção.";
         if (nova.Planta.Tem(Doca,.6f)) return "Deixe livre a entrada da bancada.";
         if (nova.Planta.Tem(Mesa.Porta,.6f)) return "Deixe livre a entrada da mesa dos Mochis.";
+        if (nova.Planta.Tem(Feira.Porta,.6f)) return "Deixe livre a entrada da feira.";
         foreach (var p in Moinho.Portas) if (nova.Planta.Tem(p,.6f)) return "Deixe livres as portas do moinho.";
         foreach (var c in Canos) if (nova.Planta.Tem(c.A) || nova.Planta.Tem(c.B)) return "Há uma esteira neste lugar.";
         foreach (var e in Elevadas)
@@ -528,6 +529,7 @@ public sealed class Industria : RedeCampo
             foreach (var (p,lista) in entradas) if (tipo is not {} t || lista.Exists(m=>m.Limite(t)>0)) Marcar(new(p,false),0);
             foreach (var (p,g) in chegadas) if (tipo is not {} t || g.Aceita(Dentro(g),t)) Marcar(new(p,false),0);
             if (tipo is not {} comida || Mesa.Serve(comida)) Marcar(new(Mesa.Porta,false),0);
+            if (tipo is not {} bem || Feira.Vende(bem)) Marcar(new(Feira.Porta,false),0);
         }
         while (fila.TryDequeue(out var n))
         {
@@ -583,7 +585,7 @@ public sealed class Industria : RedeCampo
             pendentes.Add(v);
         }
         // Repetir enquanto alguém andar faz a fila inteira avançar junta, em qualquer traçado.
-        // Quem parou na porta do galpão ou da mesa vai para o inventário, e a fila atrás dele volta a andar.
+        // Quem parou na porta do galpão, da mesa ou da feira vai para o inventário, e a fila atrás dele volta a andar.
         do while (pendentes.RemoveAll(v=>Mover(v,f))>0) { }
         while (pendentes.RemoveAll(v=>Sobrar(v,f))>0);
         foreach (var v in pendentes) v.Parada=true;
@@ -621,14 +623,14 @@ public sealed class Industria : RedeCampo
     {
         if (entradas.TryGetValue(p,out var lista)) foreach (var m in lista) if (m.Receber(tipo)) return true;
         if (chegadas.TryGetValue(p,out var g) && g.Receber(Dentro(g),tipo)) return true;
-        return p==Mesa.Porta && f.Mesa.Receber(tipo);
+        return p==Mesa.Porta && f.Mesa.Receber(tipo) || p==Feira.Porta && f.Feira.Receber(tipo);
     }
 
-    // Uma linha mista travaria no primeiro item sem lugar. Estas duas portas guardam a sobra na bancada.
+    // Uma linha mista travaria no primeiro item sem lugar. Estas três portas guardam a sobra na bancada.
     bool Sobrar(Volume v,Fazenda f)
     {
         var p=v.Posicao;
-        bool aceita=chegadas.TryGetValue(p,out var g) && g.Aceita(Dentro(g),v.Tipo) || p==Mesa.Porta && Mesa.Serve(v.Tipo);
+        bool aceita=chegadas.TryGetValue(p,out var g) && g.Aceita(Dentro(g),v.Tipo) || p==Mesa.Porta && Mesa.Serve(v.Tipo) || p==Feira.Porta && Feira.Vende(v.Tipo);
         if (v.Alto || !aceita || !f.Bolsa.Guardar(v.Tipo,1)) return false;
         ocupadas.Remove(new(p,false));
         Volumes.Remove(v);

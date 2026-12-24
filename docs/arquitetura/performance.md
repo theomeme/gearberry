@@ -46,11 +46,14 @@ Escolha o percurso pela mudança:
 
 - **Toda mudança.** Rode os três comandos de regras e integração.
 - **Movimento ou colisão.** Percorra o trecho alterado com `andar` e inclua um obstáculo com `parado`.
-- **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto. A parte `construcoes` repete a medida em volta do galpão, do campo, do silo e das torres.
+- **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto. A parte `construcoes` repete a medida em volta do galpão, do campo, do silo e das torres. Desde a V0.32, a parte `colisao` também mede o pátio da feira.
 - **Galpão, campo, torre, moinho ou mesa.** Rode os três casos de [construcoes.gd](../../testes/construcoes.gd).
+- **Feira, porteira ou pátio.** Rode o caso `feira` de [feira.gd](../../testes/feira.gd). Ele traça uma esteira até a porteira com o mouse e falha se algo bloquear a entrada.
+- **Lago, terreno da margem ou altura da câmera.** Rode o caso `lago` do mesmo roteiro.
 - **Som, comando novo ou máquina nova.** Rode [som.gd](../../testes/som.gd) sem o nome de um caso. Ele falha se um comando ficar mudo, se responder com outro som ou se um arquivo nunca for usado.
 - **Visual.** Faça as mesmas capturas antes e depois, em pastas separadas, abra as imagens e compare. Código de saída 0 não avalia a aparência.
 - **Desempenho.** Siga a seção abaixo, sem outros testes em paralelo.
+- **Fim de uma versão.** Troque `versao` em [project.godot](../../game/project.godot). O menu, os títulos das janelas e o painel F3 leem dali desde a V0.32.
 
 A distância é medida em linha reta entre as posições da câmera. Na V0.14, a câmera permanece a mesma na soleira. Desde a V0.29, a segunda rota atravessa a casa até o quintal, volta à varanda e para no canto do guarda-corpo. O roteiro não avalia som nem sensação de controle.
 
@@ -552,8 +555,79 @@ A diferença vai de −0,32 a +0,18 ms, dentro da variação entre rodadas. Sem 
 
 **Inspeção** — As ondas e os espectros dos 157 arquivos foram vistos em folhas como [esta](../v0.31-sons.png), sem falhas nas emendas ou nos cortes. A tela de [Ajustes](../v0.31-ajustes.png) foi fotografada com as cinco barras, a partir do menu inicial e da pausa.
 
-**Limites** — Ninguém ouviu os sons antes do fechamento desta versão. Volume, emenda e duração foram medidos. Timbre, cansaço e semelhança com o material real dependem do ouvido. Em caixas pequenas, os motores graves podem ficar finos, em especial torre, serraria, oficina e forno. Falta observar se alguém percebe pelo som que uma máquina parou.
+**Limites** — Volume, emenda e duração foram medidos. O desenvolvedor aprovou os sons em 24/12/2026, depois do fechamento da versão. Cansaço em sessões longas e a opinião de outros jogadores ainda não foram observados. Em caixas pequenas, os motores graves podem ficar finos, em especial torre, serraria, oficina e forno. Falta observar se alguém percebe pelo som que uma máquina parou.
 
 **Regressão** — Os testes de domínio e 33 roteiros do Godot passaram sem janela, seis por vez, em 20 segundos. Os arquivos das regras, da partida e do inventário são idênticos aos da V0.30, exceto uma consulta de água que mudou de lugar em [Tubulacao.cs](../../game/Lar/Tubulacao.cs). Por isso a medição de colisões da V0.30 não foi repetida.
 
 A cópia arquivada passou com `./Jogar.command --versao V0.31 --headless --quit-after 60000 --script "$PWD/testes/som.gd" --fixed-fps 20 -- /tmp/gear31zip`, nos três casos de `construcoes.gd` e em 18 casos de `solar.gd`. A oficina gerou os 157 sons outra vez, byte a byte iguais. Os 21 diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.
+
+## V0.32 · Feira e lago
+
+**Referência e critério** — Partir da V0.31, em que a porteira ficava fechada e o lago barrava o passo. Levar comida à feira por esteira e à mão, receber com e sem gorjeta, conservar todos os itens e repetir a mesma feira em qualquer taxa de quadros. Entrar na água, nadar, mergulhar e sair sem salto da câmera. Os dez pedidos da grade e as metas da mesa não mudam. Longe do lago, as vistas que já existiam podem ficar até 5% mais lentas. Todas as vistas novas devem ficar abaixo de 16,7 ms em uma tela de 1920 × 1080.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. O quinto comando precisa de janela.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/feira.gd" --fixed-fps 20 -- /tmp/gear32 feira
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/feira.gd" --fixed-fps 20 -- /tmp/gear32 lago
+./Jogar.command --headless --quit-after 60000 --script "$PWD/testes/som.gd" --fixed-fps 20 -- /tmp/gear32
+./Jogar.command --script "$PWD/testes/cenario.gd" --fixed-fps 30 -- /tmp/gear32 colisao
+./sons/gerar.command
+```
+
+**Testes automatizados** — A 5, 15, 30, 60 e 144 passos por segundo, passaram a abertura da feira, a chegada, a entrega parcial, a gorjeta, o atraso, a dispensa, a desistência, os três lugares do balcão, a banca cheia, a sobra e a partida reaberta no meio de um pedido. A soma de morangos entre esteira, banca, cestas e inventário bateu em cada um dos 2.400 passos de uma simulação de 600 segundos. Dezessete gravações adulteradas foram recusadas. O nado deu a mesma altura dos olhos nas cinco taxas.
+
+- `feira` traça a esteira até a porteira, entrega à mão, recebe a gorjeta, dispensa um freguês e reabre a partida no pátio.
+- `lago` entra pela trilha, nada a 1,9 m/s, mergulha a 1,8 m, fica meio minuto embaixo, reabre a partida no fundo e sai pela praia. Também abre uma partida sem os campos novos.
+- `som` confere os 116 sons. Os 29 arquivos novos tocam pela ação certa, e os 157 da V0.31 continuam iguais byte a byte.
+- `cenario` mediu no pátio 0,7 m² de parede invisível e nenhum trecho atravessável, com limites de 1 e 0,4 m². As outras áreas ficaram dentro dos limites de antes.
+
+**Economia simulada** — Um campo de 12 por 8, uma torre e duas padarias em um galpão, por 1.500 segundos.
+
+| | Sem ninguém na feira | Com uma visita por minuto |
+| --- | --- | --- |
+| Pedidos entregues | 7 de 14 | 11 de 19 |
+| Entregues no prazo | 6 | 10 |
+| Créditos | 524 | 950 |
+
+A primeira entrega saiu aos 212 segundos. Nos dois casos sobraram pães e tortas, e o morango foi o gargalo. Os números descrevem uma linha pequena e não dizem se o ritmo agrada.
+
+**Medição gráfica** — Metal Forward+, janela de 1600 × 900, sem sincronização vertical, a mesma partida com galpão, campo, torre e três fregueses nas duas versões, em rodadas alternadas. Média em milissegundos, V0.31 → V0.32. Com sol foram duas rodadas, e com chuva, uma.
+
+| Vista | Sol | Chuva |
+| --- | --- | --- |
+| Entrada | 10,8 → 10,9 | 11,1 → 11,1 |
+| Porteira | 6,6 → 6,8 | 6,9 → 7,1 |
+| Galpão | 6,9 → 7,0 | 7,3 → 7,2 |
+| Vista aérea | 8,1 → 8,3 | 8,3 → 8,3 |
+| Lago, da trilha | 7,9 → 8,7 | 8,4 → 8,9 |
+| Lago, do norte | 7,5 → 8,1 | 7,8 → 8,3 |
+| Feira, no balcão | 9,1 | 9,1 |
+| Feira, da cancela para a fazenda | 11,5 | 11,7 |
+| Nadando no meio do lago | 12,9 | 13,2 |
+| Mergulhando no meio do lago | 11,5 | 11,4 |
+
+Longe do lago, a diferença vai de −1% a +4%. Diante dele, a água transparente custa de 6% a 9%. A memória de vídeo passou de 518 para 519 MiB na mesma partida.
+
+Em uma janela de 1920 × 1018, o maior tamanho que a tela de teste não cobre, nadar levou de 15,6 a 15,8 ms, com P95 de até 16,5. O mergulho ficou em 13,9 ms e a entrada entre 13,2 e 13,7. A tela de 2560 × 1440 não foi medida nesta versão.
+
+**Partidas** — A mesma partida passou pela V0.32, pela V0.31 e de novo pela V0.32, gravada em cada uma. Máquinas, campo, esteiras, itens e créditos ficaram iguais. O que se perde ao gravar na V0.31 está na [persistência](persistencia.md#v032--feira-pátio-e-mergulho).
+
+**O que a medição e a revisão mudaram**
+
+- A colisão dos roletes invadia em 4 cm o metro da porta, e o editor recusava qualquer esteira até a feira. Os testes de regra passavam, porque não conhecem a colisão. O roteiro com mouse achou o defeito.
+- Nadar levava 16,7 ms em 1920 × 1018. O fundo do lago passou a calcular a luz com quatro células em vez de nove, e no máximo 0,12% dos pixels mudaram de forma visível.
+- O pano do guarda-sol ficava na altura da cabeça e foi levantado. Os caixotes vazios e o vaso da barraca ganharam colisão.
+- Duas conferências do próprio roteiro passavam sem conferir nada, por procurar o objeto errado. As duas foram refeitas e falham quando deveriam.
+- No painel de encomendas, a resposta a **Dispensar** e a **Entregar** sumia em 0,2 s, porque a dica era reescrita a cada passo da fazenda. Agora ela fica quatro segundos, e o caso `feira` confere.
+- A página de escuta tinha uma lista fixa de cinco grupos e escondia os 29 arquivos novos. Os grupos agora saem da própria lista de sons, e os 130 itens aparecem.
+- O número da versão era repetido em quatro lugares, e o painel F3 ainda dizia V0.31. Agora ele fica só em `project.godot`.
+
+**Inspeção visual** — Conferir o [antes e depois](../v0.32-antes.png), a [feira](../v0.32-feira.png), as [encomendas](../v0.32-encomendas.png), a [esteira](../v0.32-esteira.png), o [nado](../v0.32-nado.png) e o [mergulho](../v0.32-mergulho.png).
+
+**Limites** — Ninguém jogou esta versão ainda. Os sons novos foram medidos e não foram ouvidos. Preços, gorjeta e prazos saíram de contas. As medidas gráficas são de um M1 só, com a câmera parada.
+
+**Regressão** — Os testes de regra e os 35 roteiros sem janela terminaram com código 0. Entre eles estão 19 casos de `solar.gd`, com a campanha e a montagem, os três de `construcoes.gd` e as cenas antigas.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.32 --headless --quit-after 9000 --script "$PWD/testes/feira.gd" --fixed-fps 20 -- /tmp/gear32zip feira`, no caso `lago`, em `som.gd`, nos três casos de `construcoes.gd` e em 19 casos de `solar.gd`. Os 40 arquivos anteriores de `versoes/` continuam com a mesma soma. Os 23 diagramas Mermaid foram renderizados e os 1.437 links relativos encontraram todos os arquivos.

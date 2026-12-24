@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.32](V0.32.zip), execute `./Jogar.command --versao V0.32`. Pressione **4** e segure **W** para entrar no [lago](../docs/v0.32-nado.png), e depois segure **C** para mergulhar. Na V0.31, a caminhada para na margem. Pressione **1**, dê meia-volta e saia pela porteira até a [feira](../docs/v0.32-feira.png). Na V0.31, ela fica fechada. O [antes e depois](../docs/v0.32-antes.png) mostra os dois lugares. As duas versões abrem as mesmas partidas, mas salvar na V0.31 descarta os pedidos e a comida que estava na barraca. [Guia](../README.md).
+
 Na [V0.31](V0.31.zip), execute `./Jogar.command --versao V0.31`. Fique um minuto parado na entrada, ande até a clareira e entre na casa. Repita na V0.30, em que o campo, os passos e as máquinas são mudos. Abra **Ajustes** para baixar o [ambiente ou os efeitos](../docs/v0.31-ajustes.png). As duas versões abrem as mesmas partidas nos dois sentidos, e a V0.30 ignora os dois volumes novos. [Guia](../README.md).
 
 Na [V0.30](V0.30.zip), execute `./Jogar.command --versao V0.30`. Pressione **I**, abra **Cultivo** e escolha **Ir ao moinho** para ver o [anexo](../docs/v0.30-moinho.png) que mói o trigo. Na V0.29, use **2** e dê a volta pela esquerda. As pás giram, mas o moinho não produz nada. Abra **B** e **N** nas duas versões para comparar as [obras](../docs/v0.30-obras.png). A V0.29 recusa uma partida com itens ou máquinas novas e deixa o arquivo intacto. Sem eles, ela abre, e salvar por lá descarta galpões, campos, moinho e mesa. [Guia](../README.md).

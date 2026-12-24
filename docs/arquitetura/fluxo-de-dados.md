@@ -345,7 +345,7 @@ flowchart LR
     CH -->|interrompe os painéis| T
 ```
 
-Todas as setas entre construções são esteiras da indústria, com as regras da [V0.27](#v027--para-onde-vai-cada-item). O jogador também pode levar cada item com **E**. Um galpão com padaria de torta fica com todos os morangos que recebe. Para servir morangos, uma torre alimenta a mesa por uma linha própria.
+Todas as setas entre construções são esteiras da indústria, com as regras da [V0.27](#v027--para-onde-vai-cada-item). O jogador também pode levar cada item com **E**. Um galpão com padaria de torta fica com todos os morangos que recebe. Para servir morangos, uma torre alimenta a mesa por uma linha própria. Desde a V0.32, a mesma linha também pode terminar na [feira](#v032--da-linha-ao-freguês).
 
 ## V0.30 · Dentro do galpão
 
@@ -398,7 +398,7 @@ flowchart LR
     P[Passeio] -->|lugar, céu e piso| AM[Ambiencia e Pegadas]
     F[Fazenda] -->|estado do quadro| ES[Escuta]
     D[Painéis e editores] -->|resultado do comando| CO[Sinal ou Agir]
-    AM -->|cômodo e tempo| FU[Fundos, 7 camadas]
+    AM -->|cômodo e tempo| FU[Fundos, 8 camadas]
     AM -->|pássaro, trovão, passo| TO[Toques no mundo, 14 saídas]
     ES -->|lote, item, colheita| TO
     ES -->|motor ligado| EL[Elenco, 14 vozes]
@@ -440,5 +440,57 @@ flowchart LR
 | Casa | Abafado, ou em parte com a porta aberta | Aberto | Cômodo e chuva no telhado |
 | Estufa e galpão | Um pouco abafado | Abafado | Estufa e chuva no vidro |
 | Vista aérea | Aberto, com mais vento e menos grilos | Aberto, porque o telhado some | Vento e chuva |
+| Dentro do lago, desde a V0.32 | Abafado | Abafado | Água |
 
-Uma parede fechada tira 8 dB e corta os agudos acima de 700 Hz. A passagem entre dois lugares leva 0,6 s. **Espaço** cala as máquinas e conserva o campo. No menu de pausa, o campo baixa para 60%. O ritmo 3× sobe o tom dos motores em 12%, e a descoberta dos motores, em mais 6%. Ver o [ADR 029](../adr/029-som.md).
+Uma parede fechada tira 8 dB e corta os agudos acima de 700 Hz. A passagem entre dois lugares leva 0,6 s, e a entrada na água, 0,16 s. **Espaço** cala as máquinas e conserva o campo. No menu de pausa, o campo baixa para 60%. O ritmo 3× sobe o tom dos motores em 12%, e a descoberta dos motores, em mais 6%. Ver o [ADR 029](../adr/029-som.md).
+
+## V0.32 · Da linha ao freguês
+
+```mermaid
+flowchart TD
+    ES[Esteira da indústria] --> PO{Porta da feira}
+    PO -->|cabe, até 12 do tipo| BA[Banca]
+    PO -->|não cabe| IN[Inventário]
+    VI[Freguês sai da vila com um pedido] -->|12 s de estrada| BL[Lugar no balcão]
+    BL --> CE[Cesta]
+    BA -->|um item a cada 0,5 s| CE
+    IN -->|E no balcão ou botão do painel| CE
+    CE -->|completa no prazo| GO[Valor e gorjeta]
+    CE -->|completa depois do prazo| VA[Só o valor]
+    CE -->|120 s depois do prazo, ou Dispensar| SP[Vai embora sem pagar]
+    SP -->|itens da cesta| IN
+    GO --> CR[Créditos]
+    VA --> CR
+    CR -->|3 e 8 entregas| LU[Mais um lugar no balcão]
+```
+
+A feira avança no mesmo passo de 0,25 s da fazenda, depois da mesa. Nada acontece antes da primeira farinha, morango, pão ou torta. Os itens vão primeiro para quem chegou antes, tanto pela esteira quanto à mão.
+
+Um lugar só recebe outro pedido depois que o freguês anterior chega em casa. São 12 segundos de volta, 20 de intervalo e mais 12 de ida. Com o balcão cheio, o intervalo não corre.
+
+O pedido sai de um sorteio que depende do número dele, do tamanho do balcão e do que as máquinas da fazenda produzem naquele momento. Montar a primeira padaria muda os pedidos seguintes, e não os que já estão no balcão. Ver o [ADR 030](../adr/030-feira.md).
+
+## V0.32 · Da margem ao fundo
+
+```mermaid
+flowchart LR
+    CH[Altura do chão] --> NA[Nado]
+    TC[Tecla C] --> NA
+    NA -->|altura dos olhos| CA[Câmera]
+    NA -->|ritmo| PA[Passo do jogador]
+    NA -->|praia, vau, nadando ou mergulho| ON{Onde está}
+    ON --> HU[Dicas do HUD]
+    ON --> LA[Lagoa - marolas, peixes e bolhas]
+    ON -->|mergulho| CL[Clima - neblina da água]
+    ON -->|mergulho| SO[Som - fundo e filtros]
+    CA -->|lugar e profundidade| GR[Partida]
+```
+
+| Onde se está | Quando | Altura dos olhos | Ritmo do passo |
+| --- | --- | --- | --- |
+| Praia | Na areia da margem | 1,55 m acima do chão | 100% |
+| Vau | De 8 cm a 1,3 m de água | 1,55 m acima do chão | Cai aos poucos |
+| Nadando | Onde não dá pé | 26 cm acima da água | 58% |
+| Mergulho | Com **C** presa | Até 45 cm do fundo | 58% |
+
+O passeio informa a altura do chão, e `Nado` devolve o resto. Nenhuma seta volta para a Fazenda. A simulação continua no mesmo ritmo enquanto o jogador nada, e **Espaço** também para o tempo dentro da água. Ver o [ADR 031](../adr/031-lago-nadavel.md).

@@ -6,10 +6,15 @@ namespace Gearberry;
 
 public sealed record EstadoDosPets(Rotina.Estado Ciclo, float Tempo, float Jogada, int Lado, float Espiral, int Brinquedos = 0);
 
-public sealed record Caminhada(float X, float Z, float Giro, float Inclinacao, bool Interior)
+// Alem conta os metros depois da cerca, no pátio da feira, e Fundo, a descida de quem mergulha. Z para na cerca,
+// e por isso uma versão anterior também abre a partida.
+public sealed record Caminhada(float X, float Z, float Giro, float Inclinacao, bool Interior, float Alem = 0, float Fundo = 0)
 {
+    public const float Cerca = 18;
+
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool Valida => X is >= Terreno.LimiteOeste and <= 22 && Z is >= -29 and <= 18 &&
+    public bool Valida => X is >= Terreno.LimiteOeste and <= 22 && Z is >= -29 and <= Cerca &&
+        Alem is >= 0 and <= 8 && (Alem == 0 || Z == Cerca) && Fundo is >= 0 and <= 3 &&
         float.IsFinite(Giro) && Inclinacao is >= -1.38f and <= 1.38f;
 }
 

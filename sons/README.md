@@ -1,12 +1,12 @@
 # Oficina de sons do Gearberry
 
-[System Design](../docs/arquitetura/system-design.md) · [ADR 029](../docs/adr/029-som.md) · [Inventário de assets](../docs/arquitetura/gerenciamento-de-assets.md#v031--sons)
+[System Design](../docs/arquitetura/system-design.md) · [ADR 029](../docs/adr/029-som.md) · Inventário de assets da [V0.31](../docs/arquitetura/gerenciamento-de-assets.md#v031--sons) e da [V0.32](../docs/arquitetura/gerenciamento-de-assets.md#v032--feira-e-lago)
 
-Todos os sons da V0.31 saem deste código em C#. Não há gravações, amostras de terceiros nem pacotes. O jogo só usa os WAVs prontos em [game/Sons](../game/Sons).
+Todos os sons do jogo saem deste código em C#. Não há gravações, amostras de terceiros nem pacotes. O jogo só usa os WAVs prontos em [game/Sons](../game/Sons).
 
 ## Ouvir e gerar
 
-Abra [ouvir.html](ouvir.html) no navegador para tocar os 157 arquivos fora do jogo. Marque o que incomodar e copie a lista no fim da página. No navegador, um som contínuo pode ter uma pequena falha na emenda. No jogo, ele repete sem pausa.
+Abra [ouvir.html](ouvir.html) no navegador para tocar os 186 arquivos fora do jogo. Os 29 da V0.32 estão nos grupos da feira e da água, e ainda não foram ouvidos por ninguém. Marque o que incomodar e copie a lista no fim da página. No navegador, um som contínuo pode ter uma pequena falha na emenda. No jogo, ele repete sem pausa.
 
 Regrave tudo e confira a medida de cada som:
 
@@ -25,7 +25,7 @@ As folhas ficam em `.tools/sons`, com até 16 sons em cada uma. A última linha 
 ## Criar ou mudar um som
 
 1. Escreva o pedido em [pedido.txt](pedido.txt): nome, classe, duração mínima e máxima, `m` para mono ou `s` para estéreo e uma descrição do que se deve ouvir.
-2. Faça o som na família dele: [Ambiente](Ambiente.cs), [Maquinas](Maquinas.cs), [Transporte](Transporte.cs), [Jogador](Jogador.cs) ou [Mochis](Mochis.cs). [Estudio](Estudio.cs) tem as fontes, os filtros, os envelopes e a montagem.
+2. Faça o som na família dele: [Ambiente](Ambiente.cs), [Maquinas](Maquinas.cs), [Transporte](Transporte.cs), [Jogador](Jogador.cs), [Mochis](Mochis.cs), [Feira](Feira.cs) ou [Agua](Agua.cs). [Estudio](Estudio.cs) tem as fontes, os filtros, os envelopes e a montagem.
 3. Gere, veja a folha e ouça na página.
 4. Abra o jogo com `./Jogar.command`, que importa os arquivos novos.
 5. Um som novo precisa de uma linha em [Mistura](../game/Lar/Mistura.cs), com volume, alcance e pista, e de algo no jogo que o peça. O teste [som.gd](../testes/som.gd) falha se um arquivo da pasta nunca tocar.

@@ -4,10 +4,10 @@ using System.Numerics;
 
 namespace Gearberry;
 
-public enum Lugar { Campo, Varanda, Casa, Estufa, Galpao, Alto }
+public enum Lugar { Campo, Varanda, Casa, Estufa, Galpao, Alto, Submerso }
 
 // Volume de cada camada do fundo e quanto as paredes seguram, de 0 a 1: do que vem de fora e do que soa na casa.
-public readonly record struct Fundo(float Vento, float Insetos, float Chuva, float Telhado, float Vidro, float Casa, float Estufa, float Abafado, float Interno)
+public readonly record struct Fundo(float Vento, float Insetos, float Chuva, float Telhado, float Vidro, float Casa, float Estufa, float Abafado, float Interno, float Agua = 0)
 {
     // Molhado acompanha o céu, de sol a chuva. A porta aberta deixa o quintal entrar na casa.
     public static Fundo De(Lugar lugar, float molhado, float porta)
@@ -21,6 +21,8 @@ public readonly record struct Fundo(float Vento, float Insetos, float Chuva, flo
             Lugar.Galpao => new(.6f, .6f, .4f, 0, 1, 0, .8f, .13f, 1),
             // Do alto venta mais, os grilos ficam no chão e a casa está sem telhado.
             Lugar.Alto => new(1.2f, .45f, .85f, 0, 0, 0, 0, 0, 0),
+            // Debaixo d'água, tudo o que vem de cima chega como por trás de uma parede.
+            Lugar.Submerso => new(.35f, .2f, .5f, 0, 0, 0, 0, 1, 1, 1),
             _ => new(1, 1, 1, 0, 0, 0, 0, 0, parede)
         };
         float seco = 1 - molhado;
@@ -30,7 +32,7 @@ public readonly record struct Fundo(float Vento, float Insetos, float Chuva, flo
     static float Rumo(float de, float para, float passo) => Math.Abs(para - de) <= passo ? para : de + MathF.CopySign(passo, para - de);
 
     public Fundo Rumo(Fundo alvo, float passo) => new(Rumo(Vento, alvo.Vento, passo), Rumo(Insetos, alvo.Insetos, passo), Rumo(Chuva, alvo.Chuva, passo),
-        Rumo(Telhado, alvo.Telhado, passo), Rumo(Vidro, alvo.Vidro, passo), Rumo(Casa, alvo.Casa, passo), Rumo(Estufa, alvo.Estufa, passo), Rumo(Abafado, alvo.Abafado, passo), Rumo(Interno, alvo.Interno, passo));
+        Rumo(Telhado, alvo.Telhado, passo), Rumo(Vidro, alvo.Vidro, passo), Rumo(Casa, alvo.Casa, passo), Rumo(Estufa, alvo.Estufa, passo), Rumo(Abafado, alvo.Abafado, passo), Rumo(Interno, alvo.Interno, passo), Rumo(Agua, alvo.Agua, passo));
 
     // O filtro de uma parede: aberto em 18 kHz e fechado em 700 Hz, com 8 dB a menos.
     public static float Corte(float parede) => 18000 * MathF.Pow(700f / 18000, parede);

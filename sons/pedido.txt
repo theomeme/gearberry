@@ -160,3 +160,34 @@ vista_sobe     Passagem .4 1.5 m | A câmera sobe para a vista aérea. Sopro cur
 vista_desce    Passagem .4 1.5 m | A câmera volta para o chão. O contrário.
 salvo          Sinal    .15 1 m | A partida foi gravada. Um lápis curto no papel e uma nota.
 comeco         Sinal    .6 2.8 m | O jogador entra na fazenda pelo menu. Um arpejo aberto que convida.
+# feira
+sineta         Toque    .6 1.8 m | Um freguês da vila chega ao balcão e toca a sineta de latão. Uma batida só, clara e curta, com um eco fraco dela mesma.
+cesta1         Toque    .08 .5 m | Um pão, uma torta ou um punhado de morangos cai na cesta de palha do freguês. Peso macio e a palha que range.
+cesta2         Toque    .08 .5 m | Variação do mesmo gesto.
+cesta3         Toque    .08 .5 m | Variação do mesmo gesto.
+roletes        Passagem .8 2.4 m | Um item desce a mesa de roletes da porteira até a barraca e encosta na madeira. Roletes de madeira, baixos e regulares.
+venda          Sinal    .4 1.6 m | Uma encomenda inteira foi paga. Moedas caem em uma gaveta de madeira e três notas sobem. Mais contente que o som de crédito.
+fregues_oi1    Voz      .12 .8 m | Um Mochi da vila cumprimenta do balcão. Duas sílabas, com a voz um pouco mais grave que a dos Mochis da casa.
+fregues_oi2    Voz      .12 .8 m | Outro freguês, com outra vogal.
+fregues_feliz1 Voz      .3 1.3 m | O freguês recebe a cesta cheia e agradece, contente.
+fregues_feliz2 Voz      .3 1.3 m | Outro freguês contente.
+fregues_triste Voz      .3 1.2 m | O freguês cansou de esperar e vai embora. Uma decepção pequena, que desce, sem bronca.
+# agua
+passo_agua1    Toque    .2 .8 m  | Passo com água pela canela. A perna entra, empurra a água e sai pingando.
+passo_agua2    Toque    .2 .8 m  | Variação do mesmo passo.
+passo_agua3    Toque    .2 .8 m  | Variação do mesmo passo.
+passo_agua4    Toque    .2 .8 m  | Variação do mesmo passo.
+bracada1       Passagem .4 1.2 m | Uma braçada na superfície. A mão entra e puxa, a água passa pelo corpo e escorre do braço.
+bracada2       Passagem .4 1.2 m | Variação da mesma braçada.
+bracada3       Passagem .4 1.2 m | Variação da mesma braçada.
+bracada4       Passagem .4 1.2 m | Variação da mesma braçada.
+bracada_funda1 Passagem .4 1.2 m | Uma braçada embaixo da água. Só o empurrão grave, com poucas bolhas atrás da mão.
+bracada_funda2 Passagem .4 1.2 m | Variação da mesma braçada.
+bracada_funda3 Passagem .4 1.2 m | Variação da mesma braçada.
+entrar_na_agua Toque    .5 1.5 m | O chão some e o corpo passa a boiar. Um tchibum pequeno e redondo, com respingos.
+mergulhar      Passagem .6 1.6 m | A cabeça desce. O som de cima se fecha e sobram o grave e as bolhas.
+emergir        Passagem .6 1.6 m | A cabeça sai. O som se abre, a água escorre e pinga.
+bolhas1        Toque    .2 1.2 m | O fôlego de quem mergulha sai em bolhas que sobem uma atrás da outra.
+bolhas2        Toque    .2 1.2 m | Variação das mesmas bolhas.
+bolhas3        Toque    .2 1.2 m | Variação das mesmas bolhas.
+submerso       Leito    10 14 s  | Dentro do lago. Ronco grave e macio, a superfície que passa por cima e uma bolha de vez em quando. Tem que dar calma, sem parecer motor.

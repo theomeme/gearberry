@@ -17,7 +17,7 @@ public sealed partial class DemoSolar
     readonly Button[] comandosExtracao = [new(),new()];
     readonly Label[] estadosExtracao = [new(),new()];
     readonly Dictionary<Peca,(Label Descricao, Label NoTerreno, Button Posicionar)> projetos = new();
-    readonly Label estadoMoinho = new(), estadoMesa = new();
+    readonly Label estadoMoinho = new(), estadoMesa = new(), estadoFeira = new();
     // Cada ingrediente fica verde ou coral conforme o estoque.
     readonly List<(Label Texto, Parcela Item)> ingredientes = new();
     static readonly Insumo[] Materiais=[Insumo.Madeira,Insumo.Pedra,Insumo.Tabua,Insumo.Minerio,Insumo.Areia,Insumo.Ferro,Insumo.Vidro,Insumo.Componente],
@@ -182,7 +182,7 @@ public sealed partial class DemoSolar
         var fundo=new Panel { Position=new(28,y), Size=new(804,altura) };
         fundo.AddThemeStyleboxOverride("panel",Caixa("173a34","2c544a",12));
         pai.AddChild(fundo);
-        Texto(fundo,new(),16,altura<60 ? 1 : 7,300,26,18,texto:nome);
+        Texto(fundo,new(),16,altura<60 ? altura/2-23 : 7,300,26,18,texto:nome);
         return fundo;
     }
 
@@ -190,13 +190,13 @@ public sealed partial class DemoSolar
     void LinhaDeProjeto(Control pagina,int y,int altura,Peca p)
     {
         var linha=Linha(pagina,y,Titulo(p),altura);
-        bool baixa=altura<60;
+        int alto=altura/2-24;
         Label descricao=new(), noTerreno=new();
         var botao=new Button();
-        Ingredientes(linha,Custo(p).Entradas,162,baixa ? 2 : 8);
-        Texto(linha,descricao,16,baixa ? 25 : 35,baixa ? 430 : 520,baixa ? 20 : 24,baixa ? 14 : 15,Claro);
-        Texto(linha,noTerreno,baixa ? 446 : 560,baixa ? 25 : 1,baixa ? 100 : 0,20,14,Ouro,HorizontalAlignment.Right);
-        Botao(linha,botao,p.ToString(),"",556,baixa ? 6 : 11,232,baixa ? 36 : 44,()=>Planejar(p));
+        Ingredientes(linha,Custo(p).Entradas,162,alto+2);
+        Texto(linha,descricao,16,alto+25,430,20,14,Claro);
+        Texto(linha,noTerreno,446,alto+25,100,20,14,Ouro,HorizontalAlignment.Right);
+        Botao(linha,botao,p.ToString(),"",556,alto+6,232,36,()=>Planejar(p));
         projetos[p]=(descricao,noTerreno,botao);
     }
 
@@ -254,13 +254,20 @@ public sealed partial class DemoSolar
         Texto(linha,estadoPesquisa,16,25,530,20,14,Claro);
         Botao(linha,new(),"IrPesquisa","U   Abrir pesquisa",556,6,232,36,()=>{ AbrirBolsa(false); AbrirPesquisa(); });
 
-        for (int i=1;i<paginas[0].Length;i++) LinhaDeProjeto(paginaCultivo,164+73*(i-1),66,paginas[0][i]);
-        linha=Linha(paginaCultivo,383,"Moinho");
-        Texto(linha,estadoMoinho,16,35,520,24,15,Claro);
-        Botao(linha,new(),"IrMoinho","Ir ao moinho",556,11,232,44,()=>{ AbrirBolsa(false); VisitarLinha(17); });
-        linha=Linha(paginaCultivo,456,"Mesa dos Mochis");
-        Texto(linha,estadoMesa,16,35,530,24,15,Claro);
-        Botao(linha,new(),"IrMesa","Ir à mesa",556,11,232,44,()=>{ AbrirBolsa(false); Tecla(Key.Key6); });
+        for (int i=1;i<paginas[0].Length;i++) LinhaDeProjeto(paginaCultivo,161+60*(i-1),54,paginas[0][i]);
+        (string Nome,Label Estado,string Id,string Ir,System.Action Acao)[] lugares=
+        [
+            ("Moinho",estadoMoinho,"IrMoinho","Ir ao moinho",()=>{ AbrirBolsa(false); VisitarLinha(17); }),
+            ("Mesa dos Mochis",estadoMesa,"IrMesa","Ir à mesa",()=>{ AbrirBolsa(false); Tecla(Key.Key6); }),
+            ("Feira da porteira",estadoFeira,"VerFeira","O   Ver encomendas",()=>AbrirFeira(true))
+        ];
+        for (int i=0;i<lugares.Length;i++)
+        {
+            var (nome,estado,id,ir,acao)=lugares[i];
+            linha=Linha(paginaCultivo,161+60*(paginas[0].Length-1+i),nome,54);
+            Texto(linha,estado,16,27,530,20,14,Claro);
+            Botao(linha,new(),id,ir,556,9,232,36,acao);
+        }
 
         Texto(mochila,estadoBolsa,30,534,800,30,16,Verde);
         Texto(mochila,ajudaBolsa,30,572,800,30,15,Ouro);
@@ -342,10 +349,12 @@ public sealed partial class DemoSolar
         estadoMoinho.Text=EstadoDaMaquina(industria.Moinho);
         var mesa=Fazenda.Mesa;
         estadoMesa.Text=mesa.Proxima is {} meta ? meta.Dica : $"{Porcoes(mesa.Total)}   ·   {mesa.Lanches} lanches servidos";
+        var feira=Fazenda.Feira;
+        estadoFeira.Text=feira.Entregas==0 || feira.ParaOutroLugar>0 ? feira.Dica : $"{feira.Entregas} entregas   ·   {feira.NoPrazo} no prazo   ·   +{feira.Ganho} créditos";
         estadoPesquisa.Text=$"{Fazenda.Pesquisa.Total}/{Pesquisa.Todas.Length} descobertas     ·     "+(Disponiveis is var prontas and > 0 ? $"{prontas} ao seu alcance" : $"{Fazenda.Pesquisa.Inspiracao} de inspiração");
         ajudaBolsa.Text=paginaBolsa>0 ? !b.Construida ? "H   Ir à bancada" : paginaBolsa==1 ?
                 "M   Ir à mina          L   Ligar esteiras          Termine a linha na bancada para guardar a sobra" :
-                "L   Ligar esteiras          Morango, pão e torta seguem por elas até a mesa dos Mochis" :
+                "L   Ligar esteiras          Morango, pão e torta seguem até a mesa dos Mochis ou até a feira" :
             !b.Construida ? "Colete com E na clareira. A árvore fica à esquerda e a rocha à direita." :
             Fazenda.Horta.Etapa!=MontagemRural.Completa ? "Monte o poço com 9 e três toques em E. Depois, a estufa com 0 e dois toques em E." :
             $"H   Bancada          M   Extração          G   Logística          J   Última estufa          {Fazenda.Linha.Total} de {Logistica.Maximo} estufas";

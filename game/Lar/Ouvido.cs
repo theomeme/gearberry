@@ -29,7 +29,9 @@ public partial class Passeio
         Distribuidor = new(11.42f, 1, -11.1f),
         Mesa = Medida(MesaDosMochis.Lugar),
         Tigela = Medida(SalaDosPets.LugarDaAgua),
-        Celula = static c => Medida(QuintalSolar.Pos(c) + Vector3.Up)
+        Celula = static c => Medida(QuintalSolar.Pos(c) + Vector3.Up),
+        Roletes = new(-3.4f, Praca.Piso + .81f, 19.45f),
+        Balcao = static lugar => Medida(Barraca.Balcao(lugar))
     };
 
     static Ponto Medida(Vector3 p) => new(p.X, p.Y, p.Z);
@@ -43,11 +45,13 @@ public partial class Passeio
     {
         if (AlturaPonte(pos) > .3f) return Mistura.PassoNoVidro;
         if (Dentro) return Mistura.PassoNaMadeira;
+        if (NoLago is >= Banho.Vau and var banho) return banho == Banho.Mergulho ? Mistura.BracadaFunda : banho == Banho.Nadando ? Mistura.Bracada : Mistura.PassoNaAgua;
         if (RedeAtiva is { } f)
         {
             if (f.Industria.Galpoes.Exists(g => g.Planta.Tem(pos.X, pos.Y, .2f))) return Mistura.PassoNaPedra;
             if (f.Industria.Lavouras.Exists(l => l.Planta.Tem(pos.X, pos.Y))) return Mistura.PassoNaTerra;
         }
-        return Campo.Trilha(pos.X, pos.Y) < 1 || NoPatio(pos.X, pos.Y) ? Mistura.PassoNaTerra : Mistura.PassoNaGrama;
+        bool terra = Campo.Trilha(pos.X, pos.Y) < 1 || NoPatio(pos.X, pos.Y) || Integrado && (Praca.Terra(pos.X, pos.Y) < 1 || Campo.Lago(pos.X, pos.Y) < 1.17f);
+        return terra ? Mistura.PassoNaTerra : Mistura.PassoNaGrama;
     }
 }
