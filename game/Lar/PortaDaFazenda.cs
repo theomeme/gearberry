@@ -4,12 +4,16 @@ namespace Gearberry;
 
 public sealed class PortaDaFazenda
 {
-    readonly Node3D esquerda, direita;
-    float abertura;
+    readonly Node3D marco, esquerda, direita;
+
+    // De fechada, em 0, a aberta, em 1.
+    public float Abertura { get; private set; }
+    public bool Abrindo { get; private set; }
+    public Vector3 Lugar => marco.GlobalPosition + Vector3.Up * 1.2f;
 
     public PortaDaFazenda(Node3D casa, Oficina f)
     {
-        var marco = Grupo(casa, "PortaVerde", new(1.8f, 0, 4));
+        marco = Grupo(casa, "PortaVerde", new(1.8f, 0, 4));
         foreach (int s in new[] { -1, 1 })
         {
             var placa = Grupo(marco, "Placa", new(0, 2.72f, s * .19f), s == 1 ? 0 : 180);
@@ -33,9 +37,9 @@ public sealed class PortaDaFazenda
 
     public void Animar(float lateral, float distancia, float dt)
     {
-        float alvo = Mathf.Abs(lateral) < 1.65f && Mathf.Abs(distancia) < 2.15f ? 1 : 0;
-        abertura = Mathf.MoveToward(abertura, alvo, dt * 5);
-        float x = .46f + .91f * Mathf.SmoothStep(0, 1, abertura);
+        Abrindo = Mathf.Abs(lateral) < 1.65f && Mathf.Abs(distancia) < 2.15f;
+        Abertura = Mathf.MoveToward(Abertura, Abrindo ? 1 : 0, dt * 5);
+        float x = .46f + .91f * Mathf.SmoothStep(0, 1, Abertura);
         esquerda.Position = new(-x, 0, 0);
         direita.Position = new(x, 0, 0);
     }

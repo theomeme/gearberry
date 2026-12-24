@@ -15,6 +15,10 @@ flowchart TD
     F -. opcional .-> I[Bolsa - materiais, bancada e reposições]
     I -. opcional .-> EX[Serraria e Pedreira - instalação, atividade e progresso]
     F -. opcional .-> IN[Industria - máquinas, esteiras e itens]
+    IN -. opcional .-> GA[Galpoes - lugar, balcão e viagem da ponte]
+    IN -. opcional .-> LA[Lavouras - medidas, crescimento e caçamba]
+    IN -. opcional .-> MO2[Moinho - insumos, progresso e farinha]
+    F -. opcional .-> ME[Mesa - comida, lanche e metas]
     F -. opcional .-> PQ[Pesquisa - inspiração e descobertas]
     F --> H[Horta - Irrigacao]
     F -. opcional em versões antigas .-> TB[Tubos - segmentos A e B em XZ]
@@ -103,3 +107,32 @@ Uma partida sem `Pesquisa` recebe as descobertas das melhorias já compradas e i
 Sem `Bebedouro`, a partida começa com a tigela vazia. `EstadoDosPets` perdeu `Agua` e `Jato`, que só controlavam a animação antiga. Uma partida da V0.29 abre na V0.28, que devolve à sala quem parou na nova saída da varanda. Salvar por lá descarta a tigela. Ver [ADR 023](../adr/023-agua-na-casa.md).
 
 O carinho nos Mochis e a pose da câmera aérea são transitórios. A preferência `nitidez`, na seção `jogo` de `user://preferencias.cfg`, só existe quando o jogador escolhe um valor diferente do sugerido. Ver [ADR 024](../adr/024-nitidez.md).
+
+## V0.30 · Galpões, campos, moinho e mesa
+
+`Fazenda.Industria` ganha três campos. Os que faltam em uma partida antiga começam vazios.
+
+| Campo | O que guarda |
+| --- | --- |
+| `Galpoes` | `Id`, `Local`, `Estoque` do balcão, `Parada` e `Uso` da ponte, a última vaga atendida e o último item enviado. `Ponte` guarda a viagem em andamento, com origem, destino, item, carga e tempo |
+| `Lavouras` | `Id`, canto noroeste em `X` e `Z`, `Largura`, `Fundura`, `Canto` da saída, `Crescimento`, `Colhido` em metros, `Volta` e `Saida`, a caçamba |
+| `Moinho` | Uma máquina no formato das outras, com `Id` 0 e lugar fixo |
+
+`Fazenda.Mesa` guarda `Comida`, `Espera`, `Servindo`, `Relogio`, `Porcoes`, `Comidas`, `Lanches` e `Feitas`, a quantidade de metas cumpridas. Uma máquina dentro de um galpão leva o número dele em `Galpao`. O campo `Vidro` das máquinas continua com esse nome no arquivo e passou a indicar a segunda receita, do forno ou da padaria. `Itens` aceita `Morango`, `Trigo`, `Farinha`, `Pao` e `Torta`. Os tipos de máquina são gravados pelo número, por isso os novos entram no fim da lista.
+
+A validação recusa galpões, campos e máquinas sobrepostos, máquina fora de uma vaga do seu galpão, padaria ao ar livre, moinho em outro lugar, campo fora das medidas, caçamba acima de 12, viagem com mais de oito itens e refeição com mais porções que a mesa. A luz das torres é recalculada no primeiro passo e não fica gravada.
+
+Uma partida da V0.29 abre com o moinho parado, a mesa vazia e as máquinas nos mesmos lugares. No sentido contrário, a V0.29 recusa uma partida com itens ou máquinas novas e deixa o arquivo como está. Sem eles, ela abre, e salvar por lá descarta galpões, campos, moinho e mesa. Ver os ADRs [025](../adr/025-galpao-de-vidro.md), [026](../adr/026-torre-de-cultivo.md), [027](../adr/027-trigo-e-moinho.md) e [028](../adr/028-mesa-dos-mochis.md).
+
+## V0.31 · Volumes
+
+O formato da partida não mudou. As classes que ela grava são as mesmas da V0.30, e o som não guarda nada sobre a fazenda.
+
+`user://preferencias.cfg` ganha duas chaves na seção `jogo`, ao lado de `volume`, `mouse` e `nitidez`.
+
+| Chave | Valores | O que controla |
+| --- | --- | --- |
+| `ambiente` | 0 a 100, com 100 na primeira vez | Campo, chuva e cômodos |
+| `efeitos` | 0 a 100, com 100 na primeira vez | Máquinas, passos, Mochis e botões |
+
+`volume` continua como volume geral e vale para os dois. Um valor fora da faixa ou de outro tipo volta para dentro dela. A V0.30 lê o mesmo arquivo e conserva as chaves que não conhece. Ver o [ADR 029](../adr/029-som.md).

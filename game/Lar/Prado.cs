@@ -10,6 +10,8 @@ public partial class Passeio
     sealed record Canteiro(MultiMesh Malha, List<Transform3D> Formas, List<Vector2> Lugares);
     readonly List<Canteiro> canteiros = new();
     int construidos;
+    // Resumo das áreas da indústria, refeito só quando ela muda.
+    (Industria? Dona, int Revisao, int Resumo) obrasAparadas;
 
     // As faces recebem a normal do gramado, para o mato não escurecer contra a luz.
     static void Lamina(SurfaceTool t, Vector3 pe, Vector3 ponta, float largura, Vector3 normal, Color cor)
@@ -131,25 +133,35 @@ public partial class Passeio
         AddChild(new MultiMeshInstance3D { Multimesh = lote, MaterialOverride = f.Cor(cor) });
     }
 
-    // O mato some sob uma estufa nova e volta quando ela muda de lugar.
+    // O mato some sob as construções e volta quando elas saem.
     void Aparar()
     {
-        if (RedeAtiva?.Linha is not {} linha) return;
+        if (RedeAtiva is not {} fazenda) return;
+        var linha = fazenda.Linha;
         var resumo = new System.HashCode();
         for (int i = 0; i < linha.Modulos.Count; i++) resumo.Add(linha.Local(i));
+        var industria = fazenda.Industria;
+        if (obrasAparadas.Dona != industria || obrasAparadas.Revisao != industria.Revisao)
+        {
+            var areas = new System.HashCode();
+            foreach (var obra in industria.Obras()) areas.Add(obra.Planta);
+            obrasAparadas = (industria, industria.Revisao, areas.ToHashCode());
+        }
+        resumo.Add(obrasAparadas.Resumo);
         int atual = resumo.ToHashCode();
         if (atual == construidos) return;
         construidos = atual;
+        List<Area> cobertas = [];
+        for (int i = 0; i < linha.Modulos.Count; i++) cobertas.Add(Area.Em(linha.Local(i).X, linha.Local(i).Z, 3, 3));
+        foreach (var obra in industria.Obras()) cobertas.Add(obra.Planta);
+        clima.Cobrir(industria.Galpoes.ConvertAll(static g => g.Planta));
         var some = new Transform3D(Basis.FromScale(Vector3.One * .0001f), Vector3.Down * 5);
         foreach (var c in canteiros)
             for (int i = 0; i < c.Lugares.Count; i++)
             {
+                var p = c.Lugares[i];
                 bool coberto = false;
-                for (int j = 0; j < linha.Modulos.Count && !coberto; j++)
-                {
-                    var local = linha.Local(j);
-                    coberto = Abs(c.Lugares[i].X - local.X) < 3 && Abs(c.Lugares[i].Y - local.Z) < 3;
-                }
+                for (int j = 0; j < cobertas.Count && !coberto; j++) coberto = cobertas[j].Tem(p.X, p.Y, .12f);
                 c.Malha.SetInstanceTransform(i, coberto ? some : c.Formas[i]);
             }
     }

@@ -31,6 +31,8 @@ public sealed class VistaAerea
     public Vector2 Alvo => atual.Alvo;
     public float Distancia => atual.Distancia;
     public float Giro => atual.Giro;
+    // Para onde a câmera vai olhar no fim do movimento.
+    public float Rumo => meta.Giro;
     // Pixels por metro no centro da tela.
     public float Escala => foco / atual.Distancia;
 

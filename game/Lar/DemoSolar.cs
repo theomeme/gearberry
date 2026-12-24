@@ -10,7 +10,7 @@ public sealed partial class DemoSolar
 
     readonly QuintalSolar mundo;
     readonly HortaSolar horta;
-    readonly Sons sons;
+    readonly SomDaFazenda sons;
     readonly Casa casa;
     readonly Passeio exterior;
     readonly Action<Key> visitar;
@@ -31,7 +31,7 @@ public sealed partial class DemoSolar
     public Fazenda Fazenda { get; private set; } = new();
     public int Velocidade => pausada ? 0 : ritmo;
 
-    public DemoSolar(Casa casa, Node3D sala, Oficina oficina, Sons sons, Action<Key> visitar, Passeio exterior)
+    public DemoSolar(Casa casa, Node3D sala, Oficina oficina, SomDaFazenda sons, Action<Key> visitar, Passeio exterior)
     {
         this.casa = casa;
         this.exterior = exterior;
@@ -45,6 +45,7 @@ public sealed partial class DemoSolar
         mundo = new QuintalSolar(casa, sala, oficina, vista);
         casa.AddChild(camada);
         MontarInterface();
+        Fotos(DisplayServer.GetName() != "headless");
         Ocultar();
     }
 
@@ -102,6 +103,7 @@ public sealed partial class DemoSolar
         }
         else
         {
+            if (vista.Ativa) sons.Sinal(Mistura.VistaDesce);
             camada.Show();
             vista.Fechar();
             casa.Destelhar(false);
@@ -137,7 +139,11 @@ public sealed partial class DemoSolar
     {
         camada.Show();
         Input.MouseMode = Input.MouseModeEnum.Visible;
-        if (!vista.Ativa) cursor = camada.GetViewport().GetMousePosition();
+        if (!vista.Ativa)
+        {
+            cursor = camada.GetViewport().GetMousePosition();
+            sons.Sinal(Mistura.VistaSobe);
+        }
         var olhar = exterior.OlharExterior;
         vista.Abrir(new(olhar.Position.X, olhar.Position.Z), olhar.Rotation.Y);
         casa.Destelhar(true);
@@ -146,6 +152,7 @@ public sealed partial class DemoSolar
     // Grade, obras, água, coleta e mina, na ordem das abas.
     void MudarCamada(int modo)
     {
+        sons.Sinal(Mistura.Aba);
         if (modo == 0) { FecharCamadas(); TrocarVista(true); }
         else if (modo == 1) Planejar();
         else AbrirTubos((Camada)(modo - 2));
@@ -156,6 +163,7 @@ public sealed partial class DemoSolar
     bool FecharCamada()
     {
         if (!vista.Ativa || !editorTubos.Visible && !previa.Visible) return false;
+        sons.Sinal(Mistura.Aba);
         FecharCamadas();
         TrocarVista(voltarAGrade);
         return true;
@@ -169,12 +177,14 @@ public sealed partial class DemoSolar
     void Acelerar()
     {
         ritmo = ritmo == 1 ? 3 : 1;
+        sons.Sinal(ritmo == 1 ? Mistura.Ritmo1 : Mistura.Ritmo3);
         AtualizarInterface();
     }
 
     void Pausar()
     {
         pausada = !pausada;
+        sons.Sinal(pausada ? Mistura.Pausar : Mistura.Retomar);
         AtualizarInterface();
     }
 
@@ -200,6 +210,14 @@ public sealed partial class DemoSolar
         avisoHud.Text = texto;
     }
 
+    void Recusar(string motivo, float segundos = 3)
+    {
+        sons.Sinal(Mistura.Recusa);
+        Avisar(motivo, segundos);
+    }
+
+    void Chave(bool ligada) => sons.Agir(ligada ? Mistura.Liga : Mistura.Desliga);
+
     void Selecionar(Maquina? maquina, Tipo? instalar = null)
     {
         selecionada = maquina;
@@ -212,14 +230,15 @@ public sealed partial class DemoSolar
 
     void Escolher(Tipo tipo)
     {
-        if (!Fazenda.Liberada(tipo)) { Avisar("Cumpra os objetivos para liberar esta máquina."); return; }
+        if (!Fazenda.Liberada(tipo)) { Recusar("Cumpra os objetivos para liberar esta máquina."); return; }
         Selecionar(null, tipo);
+        sons.Sinal(Mistura.Toque);
     }
 
-    bool Confirmar(string? erro)
+    bool Confirmar(string? erro, Som som, int celula)
     {
-        if (erro != null) { Avisar(erro); return false; }
-        sons.Clicar();
+        if (erro != null) { Recusar(erro); return false; }
+        sons.Agir(som, QuintalSolar.Pos(celula));
         Selecionar(selecionada);
         return true;
     }
@@ -234,6 +253,7 @@ public sealed partial class DemoSolar
         if (comandos.Visible) return;
         if (vista.Ativa && vista.Gesto(evento)) return;
         if (evento is InputEventMouseButton { Pressed: true } mouse) Clique(mouse);
+        else if (previa.Visible && evento is InputEventMouseButton { ButtonIndex: MouseButton.Left }) SoltarObra();
     }
 
     void Clique(InputEventMouseButton mouse)
@@ -241,7 +261,7 @@ public sealed partial class DemoSolar
         if (previa.Visible)
         {
             if (mouse.ButtonIndex==MouseButton.Right) CancelarObra();
-            else if (mouse.ButtonIndex==MouseButton.Left) ConfirmarObra();
+            else if (mouse.ButtonIndex==MouseButton.Left) PressionarObra();
             else if (mouse.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
                 ajusteDistancia=Mathf.Clamp(ajusteDistancia+(mouse.ButtonIndex==MouseButton.WheelUp ? 1 : -1),-8,8);
             return;
@@ -257,23 +277,28 @@ public sealed partial class DemoSolar
         if (celula < 0) return;
         var alvo = Fazenda.Em(celula);
         if (acao == Acao.Mover)
-            Confirmar(Fazenda.Mover(selecionada!.Id, celula));
+            Confirmar(Fazenda.Mover(selecionada!.Id, celula), Mistura.Colocar, celula);
         else if (acao == Acao.Ligar)
         {
-            if (alvo == null) Avisar("Clique numa máquina de destino. Botão direito cancela.");
-            else if (Confirmar(Fazenda.Ligar(selecionada!.Id, alvo.Id)))
+            if (alvo == null) Recusar("Clique numa máquina de destino. Botão direito cancela.");
+            else if (Confirmar(Fazenda.Ligar(selecionada!.Id, alvo.Id), Mistura.LigarTubo, celula))
                 Avisar($"Ligação com {Fazenda.Nome(alvo.Tipo)} pronta. Use L para criar outro ramal.");
         }
-        else if (alvo != null) Selecionar(alvo);
+        else if (alvo != null)
+        {
+            Selecionar(alvo);
+            sons.Sinal(Mistura.Toque);
+        }
         else if (compra is Tipo tipo)
         {
-            if (Confirmar(Fazenda.Instalar(tipo, celula))) Selecionar(Fazenda.Em(celula));
+            if (Confirmar(Fazenda.Instalar(tipo, celula), Mistura.Construir, celula)) Selecionar(Fazenda.Em(celula));
         }
         else Selecionar(null);
     }
 
     void AbrirComandos(bool abrir)
     {
+        sons.Sinal(abrir ? Mistura.Abrir : Mistura.Fechar);
         camada.Show();
         comandos.Visible = abrir;
         // Por cima de outro painel ou da vista de cima, o cursor já está solto.
@@ -293,8 +318,8 @@ public sealed partial class DemoSolar
         switch (tecla)
         {
             // Enquadrada, a fazenda continua inteira na tela depois do giro.
-            case Key.E: vista.Girar(); if (!vista.Solta) Enquadrar(); return true;
-            case Key.F: Enquadrar(); return true;
+            case Key.E: vista.Girar(); sons.Sinal(Mistura.Girar); if (!vista.Solta) Enquadrar(); return true;
+            case Key.F: Enquadrar(); sons.Sinal(Mistura.Toque); return true;
             case Key.Space: Pausar(); return true;
             case Key.W: case Key.A: case Key.S: case Key.D: return true;
             case Key.Up: case Key.Down: case Key.Left: case Key.Right: return true;
@@ -326,7 +351,7 @@ public sealed partial class DemoSolar
             else TeclaObra(tecla);
             return true;
         }
-        if (mochila.Visible && paginaMina.Visible && tecla==Key.L)
+        if (mochila.Visible && paginaBolsa>0 && tecla==Key.L)
         {
             AbrirBolsa(false);
             AbrirTubos(Camada.Mina);
@@ -337,11 +362,22 @@ public sealed partial class DemoSolar
         if (tecla == Key.N && !mochila.Visible && !torre.Visible) { Planejar(); return true; }
         if (!Editando && tecla == Key.M)
         {
-            bool naMina=mochila.Visible && paginaMina.Visible;
+            bool naMina=mochila.Visible && paginaBolsa==1;
             if (mochila.Visible) AbrirBolsa(false);
             if (torre.Visible) ExibirTorre(false);
-            // M alterna entre a clareira e a mina.
-            VisitarLinha(naMina || exterior.VistaExtracao ? 16 : 15);
+            // M dá a volta pela clareira, pela mina e pelos galpões.
+            var galpoes=Fazenda.Industria.Galpoes;
+            int neste=galpoes.FindIndex(g=>g.Id==exterior.NoGalpao);
+            if (naMina || exterior.VistaExtracao) VisitarLinha(16);
+            else if ((neste>=0 || exterior.VistaMina) && neste+1<galpoes.Count)
+            {
+                camada.Show();
+                duracaoAviso=0;
+                exterior.IrAoGalpao(galpoes[neste+1]);
+                sons.Sinal(Mistura.Aba);
+                AtualizarInterface();
+            }
+            else VisitarLinha(15);
             return true;
         }
         if (mochila.Visible && tecla != Key.Escape)
@@ -373,6 +409,8 @@ public sealed partial class DemoSolar
             default:
                 if (!Editando)
                 {
+                    // Os atalhos que levam a outro lugar soam como a troca de uma página.
+                    if (tecla is Key.T or >= Key.Key0 and <= Key.Key9) sons.Sinal(Mistura.Aba);
                     if (tecla == Key.Tab) camada.Visible = !camada.Visible;
                     else if (tecla == Key.H) VisitarLinha(14);
                     else if (tecla == Key.I) AbrirBolsa(true);
@@ -409,14 +447,14 @@ public sealed partial class DemoSolar
                     else return tecla == Key.E;
                     return true;
                 }
-                if (tecla == Key.T) Avisar("Use B para passear. A torre do moinho abre a pé, com T.");
+                if (tecla == Key.T) Recusar("Use B para passear. A torre do moinho abre a pé, com T.");
                 else if (tecla is >= Key.Key1 and <= Key.Key6)
                     Escolher(Catalogo[(int)tecla - (int)Key.Key1]);
                 // Com uma máquina escolhida, P pausa e L liga. Sem ela, abrem as redes.
                 else if (tecla == Key.V || selecionada == null && tecla is Key.P or Key.L) AbrirTubos(Rede(tecla)!.Value);
                 else if (tecla is Key.L or Key.M or Key.Delete or Key.Backspace or Key.P or Key.U)
                 {
-                    if (selecionada == null) Avisar("Selecione uma máquina na grade.");
+                    if (selecionada == null) Recusar("Selecione uma máquina na grade.");
                     else Comandar(tecla, selecionada);
                 }
                 return true;
@@ -429,18 +467,25 @@ public sealed partial class DemoSolar
         switch (tecla)
         {
             case Key.L:
-                if (!TemSaida(m)) { Avisar("Selecione uma bomba, estufa, cozinha ou oficina para enviar recursos."); return; }
+                if (!TemSaida(m)) { Recusar("Selecione uma bomba, estufa, cozinha ou oficina para enviar recursos."); return; }
                 acao = acao == Acao.Ligar ? Acao.Selecionar : Acao.Ligar;
+                sons.Sinal(Mistura.Toque);
                 break;
-            case Key.M: acao = acao == Acao.Mover ? Acao.Selecionar : Acao.Mover; break;
+            case Key.M:
+                acao = acao == Acao.Mover ? Acao.Selecionar : Acao.Mover;
+                sons.Sinal(Mistura.Toque);
+                break;
             case Key.Delete:
             case Key.Backspace:
                 var erro = Fazenda.Remover(m.Id);
                 if (erro == null) selecionada = null;
-                Confirmar(erro);
+                Confirmar(erro, Mistura.Desmontar, m.Celula);
                 break;
-            case Key.P: Confirmar(Fazenda.Alternar(m.Id)); break;
-            case Key.U: Confirmar(Fazenda.Melhorar(m.Id)); break;
+            case Key.P:
+                var falha = Fazenda.Alternar(m.Id);
+                Confirmar(falha, m.Ativa ? Mistura.Liga : Mistura.Desliga, m.Celula);
+                break;
+            case Key.U: Confirmar(Fazenda.Melhorar(m.Id), Mistura.Construir, m.Celula); break;
         }
         AtualizarInterface();
     }
@@ -456,14 +501,26 @@ public sealed partial class DemoSolar
         int etapa = Fazenda.Etapa;
         string premio = Fazenda.Recompensa;
         bool estreia = Fazenda.Bebedouro.Goles < Bebedouro.Mochis;
+        int metas = Fazenda.Mesa.Feitas;
         if (Velocidade > 0 && dt > 0) Fazenda.Avancar(dt * Velocidade);
         if (Fazenda.Etapa != etapa)
         {
-            sons.Chamar();
             Avisar($"Objetivo {etapa + 1} concluído!   {premio}", 5);
         }
         if (estreia && Fazenda.Bebedouro.Goles >= Bebedouro.Mochis)
             Avisar($"Os cinco Mochis beberam!   +{Pesquisa.PorRodada} de inspiração a cada rodada", 5);
+        // Um lanche caprichado cumpre mais de uma meta.
+        if (Fazenda.Mesa.Feitas > metas)
+        {
+            string nomes = "";
+            int ganho = 0;
+            for (int i = metas; i < Fazenda.Mesa.Feitas; i++)
+            {
+                nomes += (nomes == "" ? "" : i == Fazenda.Mesa.Feitas - 1 ? " e " : ", ") + Mesa.Objetivo(i).Nome;
+                ganho += Mesa.Objetivo(i).Premio;
+            }
+            Avisar($"{nomes}!   +{ganho} créditos", 5);
+        }
         voce.Visible = vista.Ativa;
         if (vista.Ativa) Navegar(dt);
         int hover = Editando && camada.GetViewport().GuiGetHoveredControl() == null ? mundo.Celula(cursor) : -1;
@@ -474,7 +531,8 @@ public sealed partial class DemoSolar
         horta.Atualizar(Fazenda, Editando, exterior.Modulo);
         mundo.Atualizar(Fazenda, Editando, hover, id, acao == Acao.Ligar ? id : -1,
             acao == Acao.Mover ? selecionada?.Tipo : compra);
-        var zona=(exterior.Foco,exterior.Modulo,exterior.MochiProximo,exterior.AlvoColeta?.Id,exterior.ExtratorProximo,exterior.MaquinaProxima,exterior.Dentro,exterior.VistaExtracao || exterior.VistaMina);
+        var zona=(exterior.Foco,exterior.Modulo,exterior.MochiProximo,exterior.AlvoColeta?.Id,exterior.ExtratorProximo,exterior.MaquinaProxima+exterior.ObraProxima,
+            exterior.Dentro,exterior.NoGalpao,exterior.VistaExtracao || exterior.VistaMina);
         if (Fazenda.Tempo != tempoAnterior || avisando && duracaoAviso <= 0 || zona != zonaAnterior)
             AtualizarInterface();
         zonaAnterior = zona;
@@ -499,5 +557,5 @@ public sealed partial class DemoSolar
         if (editorTubos.Visible && vista.Moveu) mapaTubos.QueueRedraw();
     }
 
-    (Passeio.Alvo, int, int, int?, Extrator?, int, bool, bool) zonaAnterior;
+    (Passeio.Alvo, int, int, int?, Extrator?, int, bool, int, bool) zonaAnterior;
 }

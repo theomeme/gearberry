@@ -9,18 +9,19 @@ sealed partial class Comandos : Panel
     [
         [
             ("A pé", [("WASD", "Andar"), ("Shift", "Correr"), ("Mouse", "Olhar"), ("E", "Usar o que está na mira"), ("Q", "Trocar destino ou receita"),
-                ("Del", "Desmontar máquina"), ("C", "Abaixar"), ("F", "Jogar a bolinha"), ("Tab", "Esconder a interface")]),
+                ("Del", "Desmontar construção"), ("C", "Abaixar"), ("F", "Jogar a bolinha"), ("Tab", "Esconder a interface")]),
             ("Telas", [("I", "Inventário"), ("U", "Pesquisa"), ("G", "Logística"), ("Espaço", "Pausar o tempo"), ("R", "Acelerar o tempo"), ("Esc", "Fechar ou abrir o menu")])
         ],
         [
             ("Lugares", [("1", "Entrada"), ("2", "Moinho"), ("3", "Celeiro"), ("4", "Lago"), ("5", "Pátio da grade"), ("6", "Sala dos Mochis"), ("7", "Casa"),
-                ("8", "Varanda"), ("9", "Poço"), ("0", "Estufa principal"), ("H", "Bancada"), ("M", "Extração e mina"), ("J", "Última estufa"),
+                ("8", "Varanda"), ("9", "Poço"), ("0", "Estufa principal"), ("H", "Bancada"), ("M", "Extração, mina e galpões"), ("J", "Última estufa"),
                 ("K", "Distribuidor"), ("T", "Torre do moinho")])
         ],
         [
-            ("Construir, vista de cima", [("B", "Grade"), ("N", "Estufas e máquinas"), ("P", "Tubos de água"), ("V", "Esteiras da coleta"), ("L", "Esteiras da mina"),
+            ("Construir, vista de cima", [("B", "Grade"), ("N", "Obras"), ("P", "Tubos de água"), ("V", "Esteiras da coleta"), ("L", "Esteiras da indústria"),
                 ("WASD", "Mover a câmera"), ("Roda", "Aproximar e afastar"), ("Meio", "Arrastar o terreno"), ("E", "Girar a câmera"), ("F", "Centralizar"),
-                ("1–6", "Escolher a peça"), ("R", "Girar a peça ou a curva"), ("Z", "Desfazer tubo ou esteira"), ("Del", "Remover"), ("Esc", "Voltar")])
+                ("Q", "Cultivo ou indústria"), ("1–6", "Escolher a peça"), ("R", "Girar a peça ou a curva"), ("Z", "Desfazer tubo ou esteira"),
+                ("Del", "Desmontar ou remover"), ("Esc", "Voltar")])
         ]
     ];
 

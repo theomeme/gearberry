@@ -4,12 +4,13 @@ using System.Text.Json.Serialization;
 
 namespace Gearberry;
 
-public enum Insumo { Madeira, Pedra, Tabua, Minerio, Areia, Ferro, Vidro, Componente }
+public enum Insumo { Madeira, Pedra, Tabua, Minerio, Areia, Ferro, Vidro, Componente, Morango, Trigo, Farinha, Pao, Torta }
 public readonly record struct Parcela(Insumo Tipo, int Quantidade);
 public sealed record Receita(Parcela[] Entradas, Parcela[] Saidas);
 
-public sealed record ProjetoExtrator(Receita Instalacao, Receita Lote);
-public enum Extrator { Serraria, Pedreira, Perfuratriz, Draga, Forno, Montadora }
+public sealed record ProjetoExtrator(Receita Instalacao, Receita Lote, Receita? Segunda = null, int Segundos = Producao.Ciclo);
+// O número de cada tipo está nas partidas salvas. Tipos novos entram no fim.
+public enum Extrator { Serraria, Pedreira, Perfuratriz, Draga, Forno, Montadora, Torre, Silo, Moinho, Padaria }
 
 public sealed class Producao
 {
@@ -65,35 +66,37 @@ public sealed class Inventario
         Extrator.Pedreira => Pedreira,
         _ => throw new ArgumentOutOfRangeException(nameof(tipo))
     };
-    static readonly ProjetoExtrator Serra = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,1)], []), new([], [new(Insumo.Tabua,4)]));
-    static readonly ProjetoExtrator Mina = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,2)], []), new([], [new(Insumo.Pedra,3)]));
-    static readonly ProjetoExtrator Broca = new(new([new(Insumo.Tabua,4),new(Insumo.Pedra,4)], []), new([], [new(Insumo.Minerio,2)]));
-    static readonly ProjetoExtrator Areal = new(new([new(Insumo.Tabua,4),new(Insumo.Pedra,2)], []), new([], [new(Insumo.Areia,2)]));
-    static readonly ProjetoExtrator Fornalha = new(new([new(Insumo.Tabua,2),new(Insumo.Pedra,8)], []),
-        new([new(Insumo.Minerio,2)], [new(Insumo.Ferro,2)]));
-    static readonly ProjetoExtrator Bancadao = new(new([new(Insumo.Tabua,4),new(Insumo.Ferro,4)], []),
-        new([new(Insumo.Ferro,2),new(Insumo.Vidro,1)], [new(Insumo.Componente,1)]));
-    static readonly Receita Vidraria = new([new(Insumo.Areia,2)], [new(Insumo.Vidro,2)]);
-
-    public static ProjetoExtrator Projeto(Extrator tipo) => tipo switch
+    static ProjetoExtrator Projetar(Parcela[] custo,Parcela[] entra,Parcela sai,Receita? segunda=null,int segundos=Producao.Ciclo) =>
+        new(new(custo,[]),new(entra,[sai]),segunda,segundos);
+    static readonly Dictionary<Extrator,ProjetoExtrator> projetos = new()
     {
-        Extrator.Serraria => Serra,
-        Extrator.Pedreira => Mina,
-        Extrator.Perfuratriz => Broca,
-        Extrator.Draga => Areal,
-        Extrator.Forno => Fornalha,
-        _ => Bancadao
+        [Extrator.Serraria] = Projetar([new(Insumo.Tabua,2),new(Insumo.Pedra,1)],[],new(Insumo.Tabua,4)),
+        [Extrator.Pedreira] = Projetar([new(Insumo.Tabua,2),new(Insumo.Pedra,2)],[],new(Insumo.Pedra,3)),
+        [Extrator.Perfuratriz] = Projetar([new(Insumo.Tabua,4),new(Insumo.Pedra,4)],[],new(Insumo.Minerio,2)),
+        [Extrator.Draga] = Projetar([new(Insumo.Tabua,4),new(Insumo.Pedra,2)],[],new(Insumo.Areia,2)),
+        [Extrator.Forno] = Projetar([new(Insumo.Tabua,2),new(Insumo.Pedra,8)],[new(Insumo.Minerio,2)],new(Insumo.Ferro,2),
+            new([new(Insumo.Areia,2)],[new(Insumo.Vidro,2)])),
+        [Extrator.Montadora] = Projetar([new(Insumo.Tabua,4),new(Insumo.Ferro,4)],[new(Insumo.Ferro,2),new(Insumo.Vidro,1)],new(Insumo.Componente,1)),
+        [Extrator.Torre] = Projetar([new(Insumo.Vidro,6),new(Insumo.Ferro,4),new(Insumo.Componente,4)],[],new(Insumo.Morango,4),segundos:24),
+        [Extrator.Silo] = Projetar([new(Insumo.Tabua,6),new(Insumo.Ferro,4)],[new(Insumo.Trigo,1)],new(Insumo.Trigo,1)),
+        [Extrator.Moinho] = Projetar([],[new(Insumo.Trigo,6)],new(Insumo.Farinha,3)),
+        [Extrator.Padaria] = Projetar([new(Insumo.Pedra,8),new(Insumo.Ferro,2)],[new(Insumo.Farinha,2)],new(Insumo.Pao,2),
+            new([new(Insumo.Farinha,2),new(Insumo.Morango,2)],[new(Insumo.Torta,2)]))
     };
-    public static Receita Lote(Extrator tipo,bool vidro=false) => tipo == Extrator.Forno && vidro ? Vidraria : Projeto(tipo).Lote;
+
+    public static ProjetoExtrator Projeto(Extrator tipo) => projetos[tipo];
+    public static Receita Lote(Extrator tipo,bool segunda=false) => segunda ? projetos[tipo].Segunda ?? projetos[tipo].Lote : projetos[tipo].Lote;
 
     internal bool Guardar(Insumo tipo,int n)
     {
         if (Quantidade(tipo) > int.MaxValue-n) return false;
+        if (n==0) return true;
         Itens[tipo] = Quantidade(tipo)+n;
         return true;
     }
     internal void Retirar(Insumo tipo,int n) => Itens[tipo] = Quantidade(tipo)-n;
-    internal string? PagarMaquina(Extrator tipo) => Construida ? Aplicar(Projeto(tipo).Instalacao,1) : "Construa a bancada com H e E.";
+    internal string? Pagar(Receita custo) => Construida ? Aplicar(custo,1) : "Construa a bancada com H e E.";
+    internal void Devolver(Receita custo) { foreach (var item in custo.Entradas) Guardar(item.Tipo,item.Quantidade); }
 
     internal void Motorizar() => Motores = true;
 
@@ -127,6 +130,7 @@ public sealed class Inventario
     public static readonly Receita Bancada = new([new(Insumo.Madeira,4),new(Insumo.Pedra,2)], []);
     public static readonly Receita Serragem = new([new(Insumo.Madeira,2)], [new(Insumo.Tabua,2)]);
     public static readonly Receita Estufa = new([new(Insumo.Tabua,4),new(Insumo.Pedra,3)], []);
+    public static readonly Receita Galpao = new([new(Insumo.Tabua,12),new(Insumo.Vidro,12),new(Insumo.Ferro,8)], []);
 
     [JsonInclude] public bool Construida { get; private set; }
     [JsonInclude] internal Dictionary<Insumo,int> Itens { get; private set; } = [];

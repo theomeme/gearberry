@@ -1,6 +1,6 @@
 # ADR 008 · Regras da torre do moinho
 
-**Status** — Aceito na V0.17. Complementa o [ADR 007](007-celeiro.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.17. Complementa o [ADR 007](007-celeiro.md). Desde a V0.30, um anexo ao lado da torre mói trigo, conforme o [ADR 027](027-trigo-e-moinho.md). A central não mudou. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

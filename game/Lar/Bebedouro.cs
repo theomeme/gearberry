@@ -29,16 +29,19 @@ public sealed class Bebedouro
     public static bool PelaGrade(Fazenda f) => f.Ligacoes.Exists(l => l.Destino == 1 && l.Recurso == Recurso.Agua);
     public bool Enchendo(Fazenda f, bool chuva) => Agua < Capacidade && f.Horta.BombaLigada && !chuva && Ligado(f);
 
+    // Sem água, ou durante o lanche, ninguém sai para beber.
+    double Teto(Fazenda f) => Agua > 0 && !f.Mesa.Servindo ? Sede : Sede - Visita;
     // Segundos desde o último gole, contínuos entre os passos da simulação.
-    public double Relogio(Fazenda f) => Math.Min(Espera + f.Fracao, Agua > 0 ? Sede : Sede - Visita);
+    public double Relogio(Fazenda f) => Math.Min(Espera + f.Fracao, Teto(f));
+    // O último já voltou e o próximo ainda não saiu.
+    [JsonIgnore] internal bool TodosEmCasa => Espera >= Visita && Espera <= Sede - Visita || Goles == 0 && Espera <= Sede - Visita;
 
     internal void Receber() => Agua = Math.Min(Capacidade, Agua + 1);
 
     // Devolve verdadeiro quando os cinco terminam uma rodada.
     internal bool Avancar(double passo, bool chuva, Fazenda f)
     {
-        // Com a tigela vazia ninguém sai do lugar.
-        Espera = Math.Min(Espera + passo, Agua > 0 ? Sede : Sede - Visita);
+        Espera = Math.Min(Espera + passo, Teto(f));
         bool bebeu = Espera >= Sede;
         if (bebeu)
         {

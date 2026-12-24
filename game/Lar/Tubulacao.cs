@@ -133,6 +133,19 @@ public sealed class Tubulacao : RedeCampo
         return new((int)MathF.Round(p.X+x*1.3f),(int)MathF.Round(p.Z+z*1.3f));
     }
 
+    // Há água andando enquanto alguém ligado à rede ainda tem lugar para ela.
+    public bool Corre(Fazenda f)
+    {
+        if(!f.Horta.BombaLigada || f.Chuva) return false;
+        if(f.Bebedouro.Enchendo(f,false)) return true;
+        for(int i=0;i<f.Linha.Total;i++)
+        {
+            var h=i==0 ? f.Horta : f.Linha.Modulos[i-1];
+            if(!h.PausaLocal && h.Agua<Irrigacao.Capacidade && Ligada(f.Linha,i)) return true;
+        }
+        return false;
+    }
+
     internal void Importar(Logistica linha)
     {
         var desvio=new Junta(Poco.X,6);

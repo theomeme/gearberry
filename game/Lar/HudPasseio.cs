@@ -9,7 +9,8 @@ public sealed partial class DemoSolar
     readonly Label metaHud=new(), passoHud=new(), avisoHud=new(), tempoHud=new(), guiaHud=new();
     readonly Label[] recursosHud=[new(),new(),new(),new(),new()], nomesHud=[new(),new(),new(),new(),new()];
     readonly TextureRect[] figurasHud=new TextureRect[5];
-    static readonly Insumo[] NaMina=[Insumo.Minerio,Insumo.Areia,Insumo.Ferro,Insumo.Vidro], NaFazenda=[Insumo.Madeira,Insumo.Pedra,Insumo.Tabua];
+    static readonly Insumo[] NaMina=[Insumo.Minerio,Insumo.Areia,Insumo.Ferro,Insumo.Vidro], NaFazenda=[Insumo.Madeira,Insumo.Pedra,Insumo.Tabua],
+        NoCultivo=[Insumo.Trigo,Insumo.Farinha,Insumo.Morango,Insumo.Pao], NaMesa=[Insumo.Morango,Insumo.Pao,Insumo.Torta];
     // Na ordem do rodízio da tigela.
     static readonly string[] Mochis=["Amarelo","Azul","Preto","Branco","Cinza"];
     readonly Label tituloAlvo=new() { Name="Nome" }, estadoAlvo=new(), acaoAlvo=new() { Name="Acao" }, extraAlvo=new();
@@ -116,6 +117,28 @@ public sealed partial class DemoSolar
         conector.SetPointPosition(1,cartao.Position+new Vector2(direita ? 0 : cartao.Size.X,72));
     }
 
+    static string Porcoes(int n) => $"{n} {(n==1 ? "porção" : "porções")}";
+    // As placas numeram os galpões pela ordem em que foram construídos.
+    string NomeDoGalpao(Galpao g) => $"Galpão {Fazenda.Industria.Galpoes.IndexOf(g)+1}";
+    string Vagas(Galpao g)
+    {
+        int livres=System.Array.FindAll(Fazenda.Industria.Dentro(g),static m=>m==null).Length;
+        return livres==0 ? "Todas as vagas em uso" : livres==1 ? "1 vaga livre" : $"{livres} vagas livres";
+    }
+
+    // O que a máquina está fazendo e quanto já guardou.
+    string EstadoDaMaquina(MaquinaMina m)
+    {
+        string guardado=$"{m.Saida}/{m.LimiteSaida} {Nome(m.Produto.Tipo,2)}";
+        if (m.Armazena) return $"Guardado   ·   {guardado}";
+        if (m.Cheia) return $"Saída cheia   ·   {guardado}";
+        if (m.Falta() is {} insumo) return $"Falta {Nome(insumo)}   ·   {guardado}";
+        // As torres andam com a sobra de energia. As outras, com os motores.
+        double ritmo=m.Tipo==Extrator.Torre ? Fazenda.Industria.Luz : Fazenda.Bolsa.Ritmo;
+        return ritmo<.05 ? $"Sem energia de sobra   ·   {guardado}" :
+            $"+{Lista(m.Lote.Saidas)} em {System.Math.Ceiling((m.Segundos-m.Progresso)/ritmo)} s   ·   {guardado}";
+    }
+
     void AtualizarPasseio()
     {
         var f=Fazenda;
@@ -131,16 +154,21 @@ public sealed partial class DemoSolar
             MontagemRural.Coletor=>"Instalar coletor", _=>"" };
         bool poco=h.Etapa<MontagemRural.Aspersores;
         bool semTubo=!poco && !f.Tubos.Ligada(f.Linha,0);
+        var industria=f.Industria;
+        var galpao=industria.GalpaoPorId(exterior.NoGalpao);
+        bool cultivo=exterior.VistaCultivo, fabrica=exterior.VistaMina || cultivo || galpao!=null;
         // A faixa da esquerda só aparece quando o lugar tem comandos próprios.
         guiaHud.Text=exterior.Dentro ? "6   Mochis      7   Casa      8   Varanda" :
-            exterior.VistaMina ? "N   Construir      L   Ligar esteiras" :
+            fabrica ? "N   Construir      L   Ligar esteiras" :
             exterior.VistaExtracao ? "H   Bancada      M   Mina" :
             pronto ? "" : "WASD   Andar      Mouse   Olhar      E   Usar";
         ajudaHud.Visible=guiaHud.Text!="";
-        metaHud.Text=exterior.Dentro ? "Casa dos Mochis" : exterior.VistaMina ? "Mineração" : exterior.VistaExtracao ? "Extração" : pronto ? $"Fazenda   ·   {f.Linha.Total} estufa"+(f.Linha.Total==1?"":"s") : $"Primeira colheita   ·   {(int)h.Etapa+1}/5";
+        metaHud.Text=exterior.Dentro ? "Casa dos Mochis" : galpao!=null ? NomeDoGalpao(galpao) : cultivo ? "Cultivo" : exterior.VistaMina ? "Indústria" : exterior.VistaExtracao ? "Extração" : pronto ? $"Fazenda   ·   {f.Linha.Total} estufa"+(f.Linha.Total==1?"":"s") : $"Primeira colheita   ·   {(int)h.Etapa+1}/5";
         bool casaLigada=Bebedouro.Ligado(f), daGrade=Bebedouro.PelaGrade(f), comSede=!casaLigada && !daGrade;
-        passoHud.Text=exterior.Dentro ? !comSede ? $"Água {f.Bebedouro.Agua}/{Bebedouro.Capacidade}     •     F   Bolinha" :
+        passoHud.Text=exterior.Dentro ? !comSede ? $"Água {f.Bebedouro.Agua}/{Bebedouro.Capacidade}     •     "+(f.Mesa.Total>0 ? $"Mesa {Porcoes(f.Mesa.Total)}" : "F   Bolinha") :
                 poco ? "9   Montar o poço     •     F   Bolinha" : "P   Ligar o poço à tigela" :
+            galpao!=null ? $"{Vagas(galpao)}     •     Ponte {galpao.Uso:0%}" :
+            cultivo ? f.Mesa.Proxima is {} meta ? $"Meta   •   {meta.Nome}" : $"{f.Mesa.Lanches} lanches servidos" :
             exterior.VistaMina ? $"Componentes {b.Quantidade(Insumo.Componente)}   •   "+(f.Industria.Parados>0 ? $"{f.Industria.Parados} na fila" : $"{f.Industria.Volumes.Count} em trânsito") :
             exterior.VistaExtracao ? $"Estufas possíveis   •   {b.Lotes(Inventario.Estufa)}" :
             semTubo ? "P   Ligar o poço à estufa 1" :
@@ -150,9 +178,9 @@ public sealed partial class DemoSolar
             pronto ? $"Colheitas {h.Colheitas}   •   Celeiro {c.Estoque}/{Celeiro.Capacidade}" :
             $"{etapa}     •     {(poco ? "9   Ir ao poço" : "0   Ir à estufa")}";
         barraMeta.Value=pronto ? (double)c.Estoque/Celeiro.Capacidade : (int)h.Etapa/5.0;
-        barraMeta.Visible=!exterior.Dentro && !exterior.VistaExtracao && !exterior.VistaMina;
-        bool mina=exterior.VistaMina && !exterior.Dentro;
-        var lista=mina ? NaMina : NaFazenda;
+        barraMeta.Visible=!exterior.Dentro && !exterior.VistaExtracao && !fabrica;
+        bool comida=cultivo || galpao!=null && System.Array.Exists(industria.Dentro(galpao),m=>m?.Tipo==Extrator.Padaria);
+        var lista=exterior.Dentro ? cultivo ? NaMesa : NaFazenda : comida ? NoCultivo : fabrica ? NaMina : NaFazenda;
         for(int i=0;i<4;i++)
         {
             bool material=i<lista.Length;
@@ -176,6 +204,14 @@ public sealed partial class DemoSolar
             extraAlvo.Text=extra;
             barraAlvo.Visible=valor>=0;
             barraAlvo.Value=valor;
+        }
+        void MostrarMaquina(MaquinaMina m,string nome,string extra)
+        {
+            var (recolher,abastecer)=f.Manual(m);
+            Mostrar(nome,EstadoDaMaquina(m),
+                recolher>0 && abastecer>0 ? "Recolher e abastecer" : recolher>0 ? $"Recolher {Quantos(recolher,m.Produto.Tipo)}" :
+                abastecer>0 ? "Abastecer à mão" : m.Armazena ? "Silo vazio" : m.Falta() is {} falta ? $"Sem {Nome(falta)} para abastecer" : "Nada para carregar",
+                extra,m.Armazena ? m.Saida/(double)m.LimiteSaida : m.Progresso/m.Segundos);
         }
         string rota=h.EnviarRede ? "Q   Vender próximos brotos" : "Q   Enviar ao celeiro";
         switch(exterior.Foco)
@@ -232,16 +268,35 @@ public sealed partial class DemoSolar
                     falta>0 ? "Consultar reposição" : arvore ? "Cortar árvore" : "Quebrar rocha","H   Ir à bancada",1-falta/(double)Inventario.Reposicao);
                 break;
             case Alvo.Mina:
-                var m=f.Industria.PorId(exterior.MaquinaProxima)!;
-                var (recolher,abastecer)=f.Manual(m);
-                string produto=Nome(m.Produto.Tipo,2);
-                string guardado=$"{m.Saida}/{m.LimiteSaida} {produto}";
-                double resta=System.Math.Ceiling((Producao.Ciclo-m.Progresso)/b.Ritmo);
-                Mostrar($"{m.Tipo} {m.Id}",m.Cheia ? $"Saída cheia   ·   {guardado}" : m.Falta() is {} insumo ? $"Falta {Nome(insumo)}   ·   {guardado}" :
-                    $"+{Lista(m.Lote.Saidas)} em {resta} s   ·   {guardado}",
-                    recolher>0 && abastecer>0 ? "Recolher e abastecer" : recolher>0 ? $"Recolher {Quantos(recolher,m.Produto.Tipo)}" :
-                    abastecer>0 ? "Abastecer à mão" : m.Falta() is {} f2 ? $"Sem {Nome(f2)} para abastecer" : "Nada para carregar",
-                    (m.Tipo==Extrator.Forno ? $"Q  {(m.Vidro ? "Ferro" : "Vidro")}    " : "")+"L  Ligar    Del  Desmontar",m.Progresso/Producao.Ciclo);
+                var m=industria.PorId(exterior.MaquinaProxima)!;
+                MostrarMaquina(m,$"{Nome(m.Tipo)} {m.Id}",(m.TemOutraReceita ? $"Q  {Rotulo(Inventario.Lote(m.Tipo,!m.Segunda).Saidas[0].Tipo)}    " : "")+
+                    (m.Galpao>0 ? "" : "L  Ligar    ")+"Del  Desmontar");
+                break;
+            case Alvo.Moinho:
+                MostrarMaquina(industria.Moinho,"Moinho","L   Ligar esteiras");
+                break;
+            case Alvo.Galpao:
+                var casaDeVidro=industria.GalpaoPorId(exterior.ObraProxima)!;
+                var (leva,traz)=f.Manual(casaDeVidro);
+                Mostrar(NomeDoGalpao(casaDeVidro),$"{Vagas(casaDeVidro)}   ·   Ponte {casaDeVidro.Uso:0%}",
+                    leva>0 && traz>0 ? "Recolher e abastecer" : leva>0 ? $"Recolher {leva} {(leva==1 ? "item" : "itens")}" : traz>0 ? "Abastecer o balcão" : "Nada para carregar",
+                    "N  Construir    L  Ligar    Del  Desmontar",casaDeVidro.Uso);
+                break;
+            case Alvo.Lavoura:
+                var campo=industria.LavouraPorId(exterior.ObraProxima)!;
+                double feito=campo.Maduro ? campo.Colhido/campo.Largura : campo.Crescimento/Lavoura.Crescer;
+                string cacamba=$"Caçamba {campo.Saida}/{Lavoura.Cacamba}";
+                Mostrar($"Campo de {campo.Largura} por {campo.Fundura} m",(campo.Esperando ? "Pórtico esperando" : campo.Maduro ? $"Colhendo {feito:0%}" :
+                    $"Crescendo {feito:0%}"+(f.Chuva ? " com chuva" : ""))+$"   ·   {cacamba}",
+                    campo.Saida>0 ? $"Recolher {Quantos(campo.Saida,Insumo.Trigo)}" : "Caçamba vazia","L   Ligar ao moinho     Del   Desmontar",feito);
+                break;
+            case Alvo.Mesa:
+                var mesa=f.Mesa;
+                int cabem=f.PodeServir();
+                Mostrar("Mesa dos Mochis",mesa.Servindo ? "Hora do lanche" : mesa.Total<Mesa.Minimo ? $"{Porcoes(mesa.Total)}   ·   O lanche começa com {Mesa.Minimo}" :
+                    mesa.Falta>0 ? $"{Porcoes(mesa.Total)}   ·   Lanche em {System.Math.Ceiling(mesa.Falta)} s" : $"{Porcoes(mesa.Total)}   ·   Chamando os Mochis",
+                    cabem>0 ? $"Servir {Porcoes(cabem)}" : "Nada para servir",mesa.Proxima is {} proxima ? $"Meta   ·   {proxima.Nome}   ·   +{proxima.Premio} cr" : $"{mesa.Lanches} lanches servidos",
+                    mesa.Total/(double)(Mesa.Limite*Mesa.Cardapio.Length));
                 break;
             case Alvo.Extrator:
                 var tipo=exterior.ExtratorProximo!.Value;

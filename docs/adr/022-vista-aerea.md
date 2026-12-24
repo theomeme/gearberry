@@ -1,6 +1,6 @@
 # ADR 022 · Uma vista aérea para construir tudo
 
-**Status** — Aceito na V0.29. Substitui a câmera ortográfica própria da grade, mantida pelo [ADR 005](005-casa-no-terreno.md), e o mapa plano de tela cheia do [ADR 014](014-tubulacoes.md), usado também pelos ADRs [015](015-esteiras.md) e [018](018-industria-modular.md). Acrescenta obras vistas de cima ao [ADR 013](013-posicionamento.md). [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.29. Substitui a câmera ortográfica própria da grade, mantida pelo [ADR 005](005-casa-no-terreno.md), e o mapa plano de tela cheia do [ADR 014](014-tubulacoes.md), usado também pelos ADRs [015](015-esteiras.md) e [018](018-industria-modular.md). Acrescenta obras vistas de cima ao [ADR 013](013-posicionamento.md). O desenvolvedor aprovou essa vista depois de jogar a V0.29, e construções novas entram nela. [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 
@@ -26,6 +26,8 @@ O jogador pediu para repensar a visão de grid. Na V0.28 a grade tinha uma câme
 | Mina | L | Esteiras das máquinas à bancada |
 
 WASD ou o botão do meio movem, a roda aproxima, E gira e F centraliza. Na camada aberta, o telhado da casa some e mostra os cômodos. As redes são desenhadas sobre as peças reais. As regras de traçar, remover, desfazer e validar continuam nos mesmos arquivos de simulação.
+
+**Na V0.30.** Obras ganhou duas páginas, Cultivo e Indústria, trocadas com **Q**. Cada peça tem um cartão com foto e quantas o inventário permite. Um [campo de trigo](027-trigo-e-moinho.md) se planta com um arrasto, e as vagas livres de um [galpão](025-galpao-de-vidro.md) acendem quando a peça escolhida cabe nelas. A camada **L** passou a se chamar Esteiras, porque atende também o cultivo e a mesa dos Mochis.
 
 Os ícones são desenhados em [Icones](../../game/Lar/Icones.cs). A tecla F1 abre a lista de [comandos](../v0.29-comandos.png). Esc fecha primeiro o que estiver por cima.
 

@@ -17,12 +17,15 @@ sealed class Trajeto
 {
     const float Velocidade = 1.4f, Arranque = .45f, Curva = .22f;
     // Segundos com o focinho na tigela, antes e depois do gole.
-    const float Antes = 1.5f, Depois = 1.2f;
+    float antes = 1.5f, focinho = 1.5f;
+    public float Depois { get; init; } = 1.2f;
+    // No lanche, todos saem juntos e esperam na mesa. O instante 0 é o começo da refeição.
+    public float Partida { init => (antes, focinho) = (value - duracao, 0); }
     readonly Passada[] pontos;
     readonly float[] marcas;
     readonly float duracao, giroFinal;
     float Comprimento => marcas[^1];
-    public float Saida => duracao + Antes;
+    public float Saida => duracao + antes;
 
     public Trajeto(Vector3 tigela, params Passada[] pontos)
     {
@@ -64,7 +67,7 @@ sealed class Trajeto
         float solto = Suave(d / .5f), chegando = Suave((Comprimento - d) / .5f);
         giro = LerpAngle(giroFinal, LerpAngle(DegToRad(casa.Giro), giro, solto), chegando);
         float andar = Clamp(Min(u, 1 - u) / r, 0, 1);
-        float beber = d < Comprimento - .02f ? 0 : Suave(Min(t + Antes, Depois - t) / .35f);
+        float beber = d < Comprimento - .02f ? 0 : Suave(Min(t + focinho, Depois - t) / .35f);
         return new(lugar, RadToDeg(giro), casa.Inclinacao * (1 - solto) + beber * (21 + 4 * Sin(tempo * 11)),
             Max(andar, casa.Andar * (1 - solto)), casa.Repouso * (1 - Suave(d / .3f)));
     }

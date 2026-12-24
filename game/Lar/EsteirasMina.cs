@@ -68,6 +68,19 @@ public sealed class EsteirasMina
             Peca(Insumo.Vidro,cubo,"9fe3e6",new(0,.3f,0),new(.4f,.42f,.07f))];
         itens[Insumo.Componente]=[Peca(Insumo.Componente,disco,"e8a53c",new(0,.1f,0),new(.48f,.14f,.48f)),
             Peca(Insumo.Componente,disco,"9fe3e6",new(0,.2f,0),new(.22f,.1f,.22f))];
+        itens[Insumo.Morango]=[Peca(Insumo.Morango,bola,"e5342f",new(-.09f,.16f,.02f),new(.3f,.33f,.3f)),
+            Peca(Insumo.Morango,bola,"f0574a",new(.13f,.12f,-.06f),new(.24f,.25f,.24f)),
+            Peca(Insumo.Morango,bola,"6fae3c",new(-.09f,.32f,.02f),new(.25f,.07f,.25f))];
+        itens[Insumo.Trigo]=[Peca(Insumo.Trigo,disco,"dba33d",new(0,.17f,0),new(.2f,.34f,.2f)),
+            Peca(Insumo.Trigo,bola,"f6cf67",new(0,.38f,0),new(.4f,.26f,.4f)),
+            Peca(Insumo.Trigo,disco,"9b5b2c",new(0,.2f,0),new(.23f,.06f,.23f))];
+        itens[Insumo.Farinha]=[Peca(Insumo.Farinha,bola,"f6ecd4",new(0,.19f,0),new(.42f,.42f,.36f)),
+            Peca(Insumo.Farinha,disco,"a4623a",new(0,.41f,0),new(.13f,.1f,.13f))];
+        itens[Insumo.Pao]=[Peca(Insumo.Pao,bola,"cd8540",new(0,.14f,0),new(.54f,.29f,.32f)),
+            Peca(Insumo.Pao,bola,"f3c884",new(0,.25f,0),new(.36f,.09f,.13f))];
+        itens[Insumo.Torta]=[Peca(Insumo.Torta,disco,"dca45c",new(0,.1f,0),new(.5f,.15f,.5f)),
+            Peca(Insumo.Torta,disco,"cf3650",new(0,.18f,0),new(.41f,.04f,.41f)),
+            Peca(Insumo.Torta,bola,"fff4dc",new(0,.22f,0),new(.17f,.11f,.17f))];
     }
 
     MultiMesh Lote(string nome,Mesh malha,Material? material)
@@ -224,7 +237,8 @@ public sealed class EsteirasMina
 
     readonly Dictionary<Insumo,int> contagem = new();
 
-    public void Atualizar(Fazenda fazenda)
+    // A vitrine traz os itens parados fora das esteiras: balcões do galpão, caixote da ponte e mesa.
+    public void Atualizar(Fazenda fazenda,List<(Insumo Tipo,Transform3D Lugar)> vitrine)
     {
         var rede=fazenda.Industria;
         if (anterior!=rede || revisao!=rede.Revisao) Montar(rede);
@@ -234,6 +248,7 @@ public sealed class EsteirasMina
         contagem.Clear();
         int presos=0;
         foreach (var (tipo,_) in icones) contagem[tipo]=contagem.GetValueOrDefault(tipo)+1;
+        foreach (var (tipo,_) in vitrine) contagem[tipo]=contagem.GetValueOrDefault(tipo)+1;
         foreach (var v in rede.Volumes)
         {
             contagem[v.Tipo]=contagem.GetValueOrDefault(v.Tipo)+1;
@@ -244,21 +259,21 @@ public sealed class EsteirasMina
         Reservar(parados,presos);
         contagem.Clear();
         presos=0;
-        foreach (var (tipo,lugar) in icones)
+        void Por(Insumo tipo,Transform3D lugar)
         {
             int i=contagem.GetValueOrDefault(tipo);
             contagem[tipo]=i+1;
             foreach (var parte in itens[tipo]) parte.Lote.SetInstanceTransform(i,lugar*parte.Encaixe);
         }
+        foreach (var (tipo,lugar) in icones) Por(tipo,lugar);
+        foreach (var (tipo,lugar) in vitrine) Por(tipo,lugar);
         foreach (var v in rede.Volumes)
         {
             var de=v.Anterior==default ? v.Posicao : v.Anterior;
             var p=Local(de,v.Anterior==default ? v.Alto : v.AnteriorAlto).Lerp(Local(v.Posicao,v.Alto),Mathf.Min(1,u))+Vector3.Up*.21f;
             var frente=v.Posicao-de;
             var giro=new Basis(Vector3.Up,frente.X==0 && frente.Z!=0 ? Mathf.Pi/2 : 0);
-            int i=contagem.GetValueOrDefault(v.Tipo);
-            contagem[v.Tipo]=i+1;
-            foreach (var parte in itens[v.Tipo]) parte.Lote.SetInstanceTransform(i,new Transform3D(giro,p)*parte.Encaixe);
+            Por(v.Tipo,new(giro,p));
             if (v.Parada) parados.SetInstanceTransform(presos++,new(Basis.Identity,p));
         }
     }

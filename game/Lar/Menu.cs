@@ -31,15 +31,19 @@ public partial class Menu : CanvasLayer
         AddChild(painel);
         ajustes.Load(Preferencias);
         AplicarVolume(Volume);
+        AplicarAmbiente(Ambiente);
+        AplicarEfeitos(Efeitos);
         AplicarMouse(Sensibilidade);
         AjustarCenario();
         GetWindow().SizeChanged += AjustarCenario;
+        GetTree().AutoAcceptQuit = false;
         Inicio();
     }
 
     void Pausar()
     {
         GetTree().Paused = true;
+        casa.Sinal(Mistura.Pausar);
         mouse = Input.MouseMode;
         Input.MouseMode = Input.MouseModeEnum.Visible;
         pausa = casa.Capturar();
@@ -61,7 +65,14 @@ public partial class Menu : CanvasLayer
     void Comecar(Partida? gravacao)
     {
         confirmarSubstituicao = gravacao == null;
+        casa.Sinal(Mistura.Comeco);
         Jogar(gravacao ?? inicial);
+    }
+
+    void Retomar()
+    {
+        casa.Sinal(Mistura.Retomar);
+        Jogar(pausa, mouse);
     }
 
     void Jogar(Partida partida, Input.MouseModeEnum modo = Input.MouseModeEnum.Visible)
@@ -78,10 +89,11 @@ public partial class Menu : CanvasLayer
     {
         if (evento is not InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false }) return;
         GetViewport().SetInputAsHandled();
+        if (tela is not (Tela.Inicio or Tela.Jogo or Tela.Pausa)) casa.Sinal(Mistura.Fechar);
         switch (tela)
         {
             case Tela.Jogo: if (!casa.CancelarObra()) Pausar(); break;
-            case Tela.Pausa: Jogar(pausa, mouse); break;
+            case Tela.Pausa: Retomar(); break;
             case Tela.AjustesInicio: case Tela.AjustesPausa: VoltarDosAjustes(); break;
             case Tela.Modos: case Tela.ComandosInicio: Mostrar(Tela.Inicio); break;
             case Tela.ComandosPausa: Mostrar(Tela.Pausa); break;
@@ -105,7 +117,7 @@ public partial class Menu : CanvasLayer
                 painel.Botao("Outros modos", () => Mostrar(Tela.Modos));
                 painel.Botao("Comandos", () => Mostrar(Tela.ComandosInicio));
                 painel.Botao("Ajustes", () => Mostrar(Tela.AjustesInicio));
-                painel.Botao("Sair do jogo", () => GetTree().Quit());
+                painel.Botao("Sair do jogo", Desligar);
                 if (salva == null && File.Exists(Arquivo)) painel.Avisar("Não foi possível ler a partida.");
                 break;
             case Tela.Modos:
@@ -123,7 +135,7 @@ public partial class Menu : CanvasLayer
                 break;
             case Tela.Pausa:
                 painel.Titulo("Pausa");
-                painel.Botao("Retomar", () => Jogar(pausa, mouse), principal: true);
+                painel.Botao("Retomar", Retomar, principal: true);
                 painel.Botao("Salvar", () =>
                 {
                     if (confirmarSubstituicao && File.Exists(Arquivo)) Mostrar(Tela.Substituir);
@@ -137,7 +149,10 @@ public partial class Menu : CanvasLayer
             case Tela.AjustesInicio:
             case Tela.AjustesPausa:
                 painel.Titulo("Ajustes");
-                painel.Ajuste("Volume geral", Volume, 0, 100, AplicarVolume);
+                // O campo soa atrás do menu. Para os efeitos, um clique mostra o volume novo.
+                painel.Ajuste("Volume geral", Volume, 0, 100, v => { AplicarVolume(v); casa.Sinal(Mistura.Toque); });
+                painel.Ajuste("Ambiente", Ambiente, 0, 100, AplicarAmbiente);
+                painel.Ajuste("Efeitos", Efeitos, 0, 100, v => { AplicarEfeitos(v); casa.Sinal(Mistura.Toque); });
                 painel.Ajuste("Sensibilidade do mouse", Sensibilidade, 25, 200, AplicarMouse);
                 painel.Ajuste("Nitidez do cenário", Nitidez, 50, 100, AplicarNitidez);
                 painel.Botao("Voltar", VoltarDosAjustes, principal: true);
@@ -163,11 +178,13 @@ public partial class Menu : CanvasLayer
         if (!pausa.Salvar(Arquivo))
         {
             painel.Avisar("Não foi possível salvar a partida.");
+            casa.Sinal(Mistura.Recusa);
             return;
         }
         ultimaGravacao = pausa.Serializar();
         confirmarSubstituicao = false;
         painel.Avisar("Jogo salvo");
+        casa.Sinal(Mistura.Salvo);
     }
 
     void Sair(Tela destino)
@@ -179,10 +196,25 @@ public partial class Menu : CanvasLayer
     void Encerrar(Tela destino)
     {
         if (destino == Tela.SairMenu) Inicio();
-        else GetTree().Quit();
+        else Desligar();
+    }
+
+    // O som se cala antes de a janela fechar. Um corte seco estala e prende os arquivos dele na saída.
+    async void Desligar()
+    {
+        casa.Silenciar();
+        await ToSignal(GetTree().CreateTimer(.1), SceneTreeTimer.SignalName.Timeout);
+        GetTree().Quit();
+    }
+
+    public override void _Notification(int aviso)
+    {
+        if (aviso == NotificationWMCloseRequest) Desligar();
     }
 
     int Volume => Preferencia("volume", 0, 100);
+    int Ambiente => Preferencia("ambiente", 0, 100);
+    int Efeitos => Preferencia("efeitos", 0, 100);
     int Sensibilidade => Preferencia("mouse", 25, 200);
 
     int Preferencia(string nome, int minimo, int maximo)
@@ -191,11 +223,18 @@ public partial class Menu : CanvasLayer
         return valor.VariantType == Variant.Type.Int ? Math.Clamp(valor.AsInt32(), minimo, maximo) : 100;
     }
 
-    void AplicarVolume(int valor)
+    void AplicarVolume(int valor) => Regular("volume", "Master", valor);
+    // Campo, chuva e cômodos.
+    void AplicarAmbiente(int valor) => Regular("ambiente", nameof(Pista.Ambiente), valor);
+    // Máquinas, jogador, Mochis e botões.
+    void AplicarEfeitos(int valor) => Regular("efeitos", nameof(Pista.Efeitos), valor);
+
+    void Regular(string nome, string pista, int valor)
     {
-        ajustes.SetValue("jogo", "volume", valor);
-        AudioServer.SetBusMute(0, valor == 0);
-        AudioServer.SetBusVolumeDb(0, Mathf.LinearToDb(Math.Max(1, valor) / 100f));
+        ajustes.SetValue("jogo", nome, valor);
+        int i = AudioServer.GetBusIndex(pista);
+        AudioServer.SetBusMute(i, valor == 0);
+        AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Math.Max(1, valor) / 100f));
     }
 
     void AplicarMouse(int valor)
@@ -236,7 +275,11 @@ public partial class Menu : CanvasLayer
         janela.Scaling3DScale = valor > Compensa ? 1 : valor / 100f;
     }
 
-    public override void _ExitTree() => GetWindow().SizeChanged -= AjustarCenario;
+    public override void _ExitTree()
+    {
+        GetWindow().SizeChanged -= AjustarCenario;
+        GetTree().AutoAcceptQuit = true;
+    }
 
     void VoltarDosAjustes()
     {

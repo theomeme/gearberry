@@ -24,6 +24,7 @@ sequenceDiagram
         opt Produção em andamento
             D->>F: Avancar(dt vezes ritmo)
             F->>R: Avaliar reserva da bateria
+            F->>F: Avançar a indústria com a sobra de energia
             F->>L: Passo de 0,25 s e chuva
             L->>B: Descarregar na doca se houver vaga
             L->>H: Avançar cada módulo em rodízio
@@ -323,3 +324,121 @@ flowchart LR
 ```
 
 A câmera não altera a simulação. As camadas abertas a pé voltam ao passeio, e as abertas pela grade voltam à grade. O desfazer vale enquanto a camada estiver aberta. Ver [ADR 022](../adr/022-vista-aerea.md).
+
+## V0.30 · Do campo à mesa
+
+```mermaid
+flowchart LR
+    C[Campo de trigo] -->|1 grão a cada 4 m²| CA[Caçamba, até 12]
+    CA --> SI[Silo, até 60]
+    SI --> MO[Moinho]
+    CA -->|sem silo no caminho| MO
+    MO -->|6 trigos viram 3 farinhas| G[Galpão]
+    T[Torre de cultivo] -->|4 morangos a cada 24 s| G
+    G --> PA[Padaria]
+    PA -->|2 farinhas viram 2 pães| ME[Mesa dos Mochis]
+    PA -->|2 farinhas e 2 morangos viram 2 tortas| ME
+    T -->|esteira própria| ME
+    ME -->|1, 2 ou 4 por porção| I[Inspiração]
+    ME -->|quatro metas| CR[Créditos]
+    CH[Chuva] -->|dobra o crescimento| C
+    CH -->|interrompe os painéis| T
+```
+
+Todas as setas entre construções são esteiras da indústria, com as regras da [V0.27](#v027--para-onde-vai-cada-item). O jogador também pode levar cada item com **E**. Um galpão com padaria de torta fica com todos os morangos que recebe. Para servir morangos, uma torre alimenta a mesa por uma linha própria.
+
+## V0.30 · Dentro do galpão
+
+```mermaid
+flowchart TD
+    E[Item na porta de entrada] --> U{Alguma máquina de dentro usa?}
+    U -->|Não| R[Não há rota para esta porta]
+    U -->|Sim| B{Há lugar no balcão?}
+    B -->|Sim, até 16 do tipo| BA[Balcão]
+    B -->|Não| N[Inventário]
+    BA --> P{Ponte livre}
+    P -->|1| A[Recolher onde acabou de abastecer]
+    P -->|2| F[Abastecer quem parou sem material]
+    P -->|3| S[Esvaziar quem parou com a saída cheia]
+    P -->|4| M[Completar entradas e recolher lotes prontos]
+    A --> V[Viagem com até 8 itens]
+    F --> V
+    S --> V
+    M --> V
+    V --> D{Outra máquina de dentro usa o produto?}
+    D -->|Sim| K[Reter 8 e soltar a sobra]
+    D -->|Não| X[Porta de saída]
+    K --> X
+```
+
+A ponte faz uma viagem por vez. O item sai da origem quando o gancho sobe e chega quando ele desce. Se a máquina de destino mudar de receita ou sair do lugar durante a viagem, a carga fica no balcão. O tempo de viagem depende da distância entre os dois pontos. O [ADR 025](../adr/025-galpao-de-vidro.md) registra custos e alternativas.
+
+## V0.30 · Energia da torre e hora do lanche
+
+A cada passo, a grade calcula geração e consumo e enche as baterias. A parte que não coube seria perdida. As torres que podem produzir dividem essa parte, com o teto de 4 por segundo para cada uma. Com metade da energia, o ciclo de 24 segundos leva 48. O cálculo acontece depois do consumo, por isso a torre não muda o resultado das outras máquinas. Ver [ADR 026](../adr/026-torre-de-cultivo.md).
+
+```mermaid
+flowchart TD
+    T{60 s desde o último lanche e 4 porções na mesa?} -->|Não| O[Mochis em seus lugares]
+    T -->|Sim| W{Alguém foi beber?}
+    W -->|Sim| O
+    W -->|Não| I[7 s até a mesa]
+    I --> C[Contar porções e conferir as metas]
+    C --> R[5 s de refeição, porção por porção]
+    R --> V[6 s de volta]
+    V --> O
+```
+
+Comida que chega durante o lanche fica para o seguinte. Uma mesa bem servida pode cumprir mais de uma meta de uma vez. A sede dos Mochis espera o lanche terminar, e o relógio da água continua de onde parou. Ver [ADR 028](../adr/028-mesa-dos-mochis.md).
+
+## V0.31 · Do acontecimento ao som
+
+```mermaid
+flowchart LR
+    P[Passeio] -->|lugar, céu e piso| AM[Ambiencia e Pegadas]
+    F[Fazenda] -->|estado do quadro| ES[Escuta]
+    D[Painéis e editores] -->|resultado do comando| CO[Sinal ou Agir]
+    AM -->|cômodo e tempo| FU[Fundos, 7 camadas]
+    AM -->|pássaro, trovão, passo| TO[Toques no mundo, 14 saídas]
+    ES -->|lote, item, colheita| TO
+    ES -->|motor ligado| EL[Elenco, 14 vozes]
+    ES -->|conquista ou venda| SI[Sinais, só o mais importante]
+    CO -->|gesto| TO
+    CO -->|aviso| SI
+    FU --> PI[Pistas, filtros e volumes]
+    TO --> PI
+    EL --> PI
+    SI --> PI
+```
+
+[Mistura](../../game/Lar/Mistura.cs) diz o volume, o alcance e a pista de cada som, e todas as saídas a consultam. A Escuta guarda só o que precisa para notar uma diferença, como o progresso de cada máquina. Se o progresso volta a zero, um lote terminou. Se a entrada cresce, um item chegou. Nada disso é gravado, e a Fazenda não sabe que alguém a ouve.
+
+Três regras evitam barulho sem motivo.
+
+- Uma partida recém-aberta não conta o que já tinha acontecido. O mesmo vale para uma máquina que volta ao alcance do jogador.
+- Um material colocado à mão toca só o gesto, e não também a chegada do item.
+- O que se repete demais, como a colheita de uma fazenda grande, perde até 10 dB e recupera o volume com o silêncio.
+
+## V0.31 · Pistas e volumes
+
+```mermaid
+flowchart LR
+    VE[Vento, grilos, chuva, pássaros e lago] --> AR[Ar - filtro] --> AB[Ambiente - volume]
+    CO[Telhado, vidro e cômodos] --> AB
+    MQ[Máquinas e transporte] --> FO[Fora - filtro] --> EF[Efeitos - volume]
+    MO[Mochis e lanche] --> DE[Dentro - filtro] --> EF
+    JO[Passos, porta, coleta e obras] --> EF
+    BO[Botões e avisos] --> IN[Interface] --> EF
+    AB --> MA[Master - volume geral e limitador]
+    EF --> MA
+```
+
+| Onde se está | O que vem de fora | O que soa na casa | Fundo próprio |
+| --- | --- | --- | --- |
+| Campo | Aberto | Abafado, ou em parte com a porta aberta | Vento, grilos e chuva |
+| Varanda | Aberto, com menos chuva | Abafado, ou em parte com a porta aberta | Chuva no telhado, mais baixa |
+| Casa | Abafado, ou em parte com a porta aberta | Aberto | Cômodo e chuva no telhado |
+| Estufa e galpão | Um pouco abafado | Abafado | Estufa e chuva no vidro |
+| Vista aérea | Aberto, com mais vento e menos grilos | Aberto, porque o telhado some | Vento e chuva |
+
+Uma parede fechada tira 8 dB e corta os agudos acima de 700 Hz. A passagem entre dois lugares leva 0,6 s. **Espaço** cala as máquinas e conserva o campo. No menu de pausa, o campo baixa para 60%. O ritmo 3× sobe o tom dos motores em 12%, e a descoberta dos motores, em mais 6%. Ver o [ADR 029](../adr/029-som.md).

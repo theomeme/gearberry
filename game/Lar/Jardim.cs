@@ -134,15 +134,26 @@ public partial class Jardim : Node3D
     }
     void CercaECanteiros()
     {
-        for (int i=0;i<=12;i++)
+        void Cerca(params float[] mouroes)
         {
-            float x = i*1.5f-9;
-            if (i==6) continue;
-            f.Caixa(this,new(x,.46f,5.9f),new(.15f,.92f,.16f),"a86439");
-            f.Caixa(this,new(x,.94f,5.9f),new(.2f,.08f,.21f),"fff0b8");
-            if (i==5 || i==12) continue;
-            foreach (float y in new[]{.32f,.68f})
-                f.Caixa(this,new(x+.75f,y,5.9f),new(1.5f,.13f,.08f),"eab570");
+            for (int i=0;i<mouroes.Length;i++)
+            {
+                float x = mouroes[i];
+                f.Caixa(this,new(x,.46f,5.9f),new(.15f,.92f,.16f),"a86439");
+                f.Caixa(this,new(x,.94f,5.9f),new(.2f,.08f,.21f),"fff0b8");
+                if (i==0) continue;
+                float vao = x-mouroes[i-1];
+                foreach (float y in new[]{.32f,.68f})
+                    f.Caixa(this,new(x-vao/2,y,5.9f),new(vao,.13f,.08f),"eab570");
+            }
+        }
+        Cerca(-9,-7.5f,-6,-4.5f,-3,-1.5f);
+        if (JardimOriginal) Cerca(1.5f,3,4.5f,6,7.5f,9);
+        else
+        {
+            // Na fazenda, um segundo portão dá passagem à esteira da mesa dos Mochis.
+            Cerca(1.5f,2.4f);
+            Cerca(3.6f,4.5f,6,7.5f,9);
         }
         for (int i=0;i<4;i++)
         {

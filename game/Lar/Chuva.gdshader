@@ -7,8 +7,9 @@ uniform float lado = 34.0;
 uniform float altura = 13.0;
 uniform float espessura = 1.0;
 uniform float forca : hint_range(0.0, 1.0) = 0.0;
-// Telhados em x e z. A chuva não entra na casa.
-uniform vec4 cobertas[4];
+// Telhados em x e z. A chuva não entra na casa nem nos galpões.
+uniform vec4 cobertas[10];
+uniform int quantas = 4;
 
 void vertex() {
     vec3 sorte = INSTANCE_CUSTOM.xyz;
@@ -16,7 +17,7 @@ void vertex() {
     vec2 p = centro.xz + (fract(sorte.xz - centro.xz / lado) - 0.5) * lado;
     p.x += y * 0.10;
     bool abrigada = INSTANCE_CUSTOM.w > forca;
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < quantas; i++)
         if (p.x > cobertas[i].x && p.y > cobertas[i].y && p.x < cobertas[i].z && p.y < cobertas[i].w) abrigada = true;
     // De tão perto, uma gota viraria uma faixa branca na tela.
     if (distance(CAMERA_POSITION_WORLD, vec3(p.x, y, p.y)) < 2.2) abrigada = true;

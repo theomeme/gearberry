@@ -15,12 +15,8 @@ public partial class Passeio
     Node3D deposito = null!;
     Label3D placaJazida = null!;
     public int MaquinaProxima { get; private set; }
-    public bool VistaMina => (MaquinaProxima>0 || new Rect2(-15.4f,7.9f,7.6f,9).HasPoint(pos)) && !NaBancada && AlvoColeta==null;
 
     static bool NoPatio(float x,float z) => Patio.HasPoint(new(x,z));
-
-    (Vector2,float,float) VisitaMina() =>
-        (Livre(MiranteMina) ? MiranteMina : new(-11.6f,12.2f),Mathf.Pi,-.045f);
 
     void MontarMina()
     {
@@ -49,6 +45,7 @@ public partial class Passeio
         placaJazida=HortaSolar.Placa(this,new(-11.6f,3.1f,17.2f));
         placaJazida.PixelSize=.004f;
 
+        MontarAnexo();
         // Funil entre a árvore e a bancada, onde a linha termina.
         Bloco(Deposito.X,Deposito.Y,.6f,.6f);
         deposito=Grupo(this,"Deposito",new(Deposito.X,0,Deposito.Y));
@@ -80,6 +77,17 @@ public partial class Passeio
         if (tipo==Extrator.Montadora) Porta(new(1.2f,.62f,0),"43c5a4",true);
     }
 
+    // Entrada à esquerda e saída à direita, na mesma ordem das portas.
+    void Bandejas(Node3D m)
+    {
+        var c=carpintaria;
+        foreach (int s in new[]{-1,1})
+        {
+            c.Caixa(m,new(s*.62f,.2f,-1),new(.44f,.4f,.3f),"24433f");
+            c.Caixa(m,new(s*.62f,.42f,-1.02f),new(.68f,.09f,.54f),s<0 ? "ffb732" : "43c5a4");
+        }
+    }
+
     void AtualizarMina(Fazenda fazenda)
     {
         var mina=fazenda.Industria;
@@ -92,21 +100,29 @@ public partial class Passeio
             posto.Base.QueueFree();
             instaladas.Remove(id);
         }
+        vitrine.Clear();
+        AtualizarGalpoes(fazenda);
+        AtualizarCampos(fazenda);
+        AtualizarMoinho(fazenda,(float)GetProcessDeltaTime());
+        ExporMesa?.Invoke(fazenda,vitrine);
         donaMina=mina;
         foreach (var m in mina.Maquinas)
         {
             if (!instaladas.TryGetValue(m.Id,out var posto))
-                instaladas[m.Id]=posto=MontarPosto(this,m.Tipo,m.Local.X,m.Local.Z,m.Local.Giro);
-            posto.Placa.Text=$"{m.Tipo} {m.Id}"+(m.Cheia ? " · Saída cheia" : m.Falta() is {} falta ? $" · Falta {DemoSolar.Nome(falta)}" : "");
-            Animar(posto,fazenda,m.Progresso,m.Produzindo,m.Vidro);
+                instaladas[m.Id]=posto=MontarPosto(this,m.Tipo,m.Local.X,m.Local.Z,m.Local.Giro,m.Galpao>0);
+            posto.Placa.Text=$"{DemoSolar.Nome(m.Tipo)} {m.Id}"+(m.Armazena ? $" · {m.Saida}/{m.LimiteSaida}" : m.Cheia ? " · Saída cheia" : m.Falta() is {} falta ? $" · Falta {DemoSolar.Nome(falta)}" : "");
+            Animar(posto,fazenda,m.Progresso,m.Produzindo,m.Segunda);
+            if (m.Tipo==Extrator.Torre) AnimarTorre(posto,fazenda,m);
+            else if (m.Tipo==Extrator.Silo) AnimarSilo(posto,m);
         }
-        correiasMina.Atualizar(fazenda);
+        luzDaTorre.EmissionEnergyMultiplier=.12f+2.1f*(float)mina.Luz;
+        correiasMina.Atualizar(fazenda,vitrine);
     }
 
     // Modelos com as cores da obra pronta, para as figuras da barra de construção.
     public void ExporMaquina(Node3D pai,Extrator tipo)
     {
-        var posto=MontarPosto(pai,tipo,0,0,0);
+        var posto=MontarPosto(pai,tipo,0,0,0,tipo==Extrator.Padaria);
         posto.Base.Position=default;
         posto.Placa.Hide();
         posto.Barra.Hide();
@@ -120,9 +136,9 @@ public partial class Passeio
     }
 
     // O mesmo modelo construído, com um único material translúcido.
-    public Node3D PreviaMina(Node3D pai,Extrator tipo,Material material)
+    public Node3D PreviaMina(Node3D pai,Extrator tipo,Material material,bool dentro)
     {
-        var posto=MontarPosto(pai,tipo,0,0,0);
+        var posto=MontarPosto(pai,tipo,0,0,0,dentro);
         posto.Base.Position=default;
         posto.Placa.Hide();
         posto.Barra.Hide();
@@ -132,65 +148,7 @@ public partial class Passeio
             m.MaterialOverride=material;
             m.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
         }
-        void Rotulo(Vector3 p,string texto,string cor)
-        {
-            var placa=HortaSolar.Placa(posto.Base,p);
-            placa.Text=texto;
-            placa.PixelSize=.0026f;
-            placa.Modulate=new Color(cor);
-            placa.NoDepthTest=true;
-        }
-        Rotulo(new(-1,1.35f,-1),"SAÍDA","ffd36b");
-        if (tipo is Extrator.Forno or Extrator.Montadora) Rotulo(new(1,1.35f,-1),"ENTRADA","7df0cc");
-        if (tipo==Extrator.Montadora) Rotulo(new(2,1.1f,0),"ENTRADA","7df0cc");
         return posto.Base;
-    }
-
-    // Uma esteira baixa não atravessa construções, árvores, água nem estufas.
-    public bool Passa(Junta j)
-    {
-        if (RedeAtiva is not {} f || !j.Valida()) return false;
-        var p=new Vector2(j.X,j.Z);
-        if (PlantaBaixa.Ocupa(p.X-PlantaBaixa.X,p.Y-PlantaBaixa.Z) || QuintalSolar.NaGrade(j.X,j.Z) || Campo.Lago(j.X,j.Z)<1.12f) return false;
-        if (Mathf.Abs(j.X-Estufa.X)<2.3f && Mathf.Abs(j.Z-Estufa.Z)<2.4f) return false;
-        for (int i=0;i<f.Linha.Modulos.Count;i++)
-        {
-            var t=f.Linha.Local(i);
-            if (Mathf.Abs(j.X-t.X)<2.45f && Mathf.Abs(j.Z-t.Z)<2.45f) return false;
-        }
-        if (Reservado(p) || f.Industria.Maquinas.Exists(m=>m.Ocupa(j.X,j.Z))) return false;
-        return LivreFixo(p) && LivreFixo(p+new Vector2(.15f,0)) && LivreFixo(p-new Vector2(.15f,0)) &&
-            LivreFixo(p+new Vector2(0,.15f)) && LivreFixo(p-new Vector2(0,.15f));
-    }
-
-    public string? ObstaculoMina(Extrator tipo,Terreno t)
-    {
-        var m=new MaquinaMina { Tipo=tipo,Local=t };
-        var meia=new Vector2(m.MeiaLargura,m.MeiaFundura);
-        var centro=new Vector2(t.X,t.Z);
-        var area=new Rect2(centro-meia,meia*2);
-        if (area.Grow(.35f).HasPoint(pos)) return "Afaste a prévia do personagem.";
-        if (Ocupado(area)) return "Espaço ocupado por uma estrutura.";
-        foreach (var (p,r) in circulos) if (area.Grow(r).HasPoint(p)) return "Há uma árvore, rocha ou equipamento.";
-        if (area.Intersects(new Rect2(-7,-12,18.5f,12)) || area.Intersects(new Rect2(10.5f,-12.5f,10,12.5f)) ||
-            area.Intersects(new Rect2(-10.6f,-27,21.2f,15)) || area.Intersects(new Rect2(-20.5f,4.4f,36.5f,2)))
-            return "Área reservada para passagem ou produção.";
-        // Pontos de chegada dos atalhos.
-        foreach (var p in new Vector2[]{new(-19.8f,7.1f),new(0,11.6f),new(-15.9f,7.13f),new(4,13.8f),new(-4.5f,12.4f),MiranteMina})
-            if (area.Grow(.5f).HasPoint(p)) return "Deixe livre o ponto de chegada dos atalhos.";
-        float baixo=float.PositiveInfinity, alto=float.NegativeInfinity;
-        for (int x=-1;x<=1;x++)
-        for (int z=-1;z<=1;z++)
-        {
-            float a=t.X+meia.X*x, b=t.Z+meia.Y*z, h=Campo.Altura(a,b);
-            if (Campo.Lago(a,b)<1.15f) return "Escolha um terreno seco.";
-            baixo=Mathf.Min(baixo,h);
-            alto=Mathf.Max(alto,h);
-        }
-        if (alto-baixo>.75f) return "Terreno inclinado demais.";
-        if (!Passa(m.PortaSaida)) return "Deixe livre a frente da saída.";
-        foreach (var porta in m.Entradas) if (!Passa(porta)) return "Deixe livre a frente da entrada.";
-        return null;
     }
 
     void Broca(Node3D m,Node3D movel,string tinta)
@@ -250,7 +208,7 @@ public partial class Passeio
         c.Caixa(m,new(.95f,1.02f,-.05f),new(.7f,.09f,.56f),Pinho).RotateZ(-.42f);
     }
 
-    void Forno(Node3D m,Node3D movel,string tinta)
+    void Forno(Node3D m,Node3D movel,string tinta,bool dentro)
     {
         var c=carpintaria;
         c.Caixa(m,new(0,.85f,.12f),new(1.9f,1.2f,1.25f),"8b8a88");
@@ -258,20 +216,52 @@ public partial class Passeio
         for(int i=0;i<4;i++)
             c.Caixa(m,new(-.72f+i*.48f+(j%2)*.08f,.42f+j*.29f,-.5f),new(.44f,.25f,.08f),(i+j)%3==0 ? "a29a92" : "787a7d");
         c.Elipsoide(m,new(0,1.45f,.12f),new(1.75f,1.05f,1.2f),tinta);
-        c.Cilindro(m,new(.5f,2.2f,.25f),.42f,1.35f,"787a7d");
-        c.Cilindro(m,new(.5f,2.88f,.25f),.54f,.14f,Latao);
+        // No galpão, a chaminé é curta para o caixote da ponte passar por cima.
+        float topo=dentro ? 2.2f : 2.88f;
+        c.Haste(m,new(.5f,1.52f,.25f),new(.5f,topo,.25f),.42f,"787a7d");
+        c.Cilindro(m,new(.5f,topo,.25f),.54f,.14f,Latao);
         c.Caixa(m,new(0,.74f,-.55f),new(.86f,.74f,.08f),Ferro);
         // A boca acende apenas enquanto há fusão.
         movel.Position=new(0,.7f,-.61f);
         c.Caixa(movel,default,new(.68f,.55f,.05f),"lff7a22");
         c.Elipsoide(movel,new(-.12f,-.08f,-.03f),new(.26f,.4f,.05f),"lffd45a");
         c.Elipsoide(movel,new(.15f,-.11f,-.03f),new(.21f,.3f,.05f),"lffd45a");
-        var lingotes=Grupo(m,"Lingotes",new(-.82f,.3f,-.62f));
-        var chapas=Grupo(m,"Chapas",new(-.82f,.3f,-.62f));
+        var lingotes=Grupo(m,"Primeira",new(-.82f,.3f,-.62f));
+        var chapas=Grupo(m,"Segunda",new(-.82f,.3f,-.62f));
         for(int i=0;i<5;i++)
             c.Caixa(lingotes,new(i<3 ? -.17f+i*.17f : -.09f+(i-3)*.17f,i<3 ? .06f : .17f,0),new(.14f,.1f,.32f),i%2==0 ? "c3ccd1" : "a5b2ba");
         for(int i=0;i<4;i++)
             c.Caixa(chapas,new(-.18f+i*.12f,.24f,0),new(.035f,.46f,.38f),"9fe3e6").RotateZ(-.16f);
+    }
+
+    // Forno de barro caiado com a mesa da fornada ao lado.
+    void Padaria(Node3D m,Node3D movel,string tinta)
+    {
+        var c=carpintaria;
+        c.Caixa(m,new(-.28f,.78f,.14f),new(1.72f,1.06f,1.16f),"f1e3c6");
+        c.Elipsoide(m,new(-.28f,1.3f,.14f),new(1.68f,1.02f,1.14f),"dd9c58");
+        c.Caixa(m,new(-.28f,1.27f,.14f),new(1.8f,.09f,1.24f),tinta);
+        c.Haste(m,new(-.72f,1.5f,.34f),new(-.72f,2.16f,.34f),.32f,"a4623a");
+        c.Cilindro(m,new(-.72f,2.18f,.34f),.44f,.1f,"6d4030");
+        c.Caixa(m,new(-.28f,.8f,-.45f),new(.82f,.52f,.06f),"3a2925");
+        c.Elipsoide(m,new(-.28f,1.05f,-.45f),new(.82f,.5f,.07f),"3a2925");
+        c.Caixa(m,new(-.28f,.51f,-.52f),new(1,.09f,.28f),"a4623a");
+        // As brasas só acendem durante a fornada.
+        movel.Position=new(-.28f,.8f,-.49f);
+        c.Caixa(movel,new(0,-.1f,0),new(.64f,.26f,.05f),"lff7a22");
+        foreach (int s in new[]{-1,1}) c.Elipsoide(movel,new(s*.15f,.04f,-.01f),new(.24f,.34f,.05f),"lffd45a");
+        c.Caixa(m,new(.9f,.8f,.1f),new(.62f,.08f,1.3f),"c58a52");
+        foreach (int s in new[]{-1,1}) c.Caixa(m,new(.9f,.5f,.1f+s*.54f),new(.5f,.56f,.09f),Madeira);
+        c.Haste(m,new(1.14f,.9f,-.42f),new(1.14f,.9f,.12f),.1f,"e8c08a");
+        var paes=Grupo(m,"Primeira",new(.84f,.84f,.1f));
+        var tortas=Grupo(m,"Segunda",new(.84f,.84f,.1f));
+        for (int i=-1;i<=1;i++)
+        {
+            c.Elipsoide(paes,new(0,.08f,i*.38f),new(.4f,.22f,.27f),"cd8540");
+            c.Elipsoide(paes,new(0,.16f,i*.38f),new(.26f,.08f,.1f),"f3c884");
+            c.Cilindro(tortas,new(0,.05f,i*.38f),.36f,.1f,"dca45c");
+            c.Cilindro(tortas,new(0,.11f,i*.38f),.29f,.03f,"cf3650");
+        }
     }
 
     void Montadora(Node3D m,Node3D movel,string tinta)

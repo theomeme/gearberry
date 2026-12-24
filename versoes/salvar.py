@@ -16,9 +16,11 @@ with ZipFile(arquivo, "x", ZIP_DEFLATED) as pacote:
             caminho = item.relative_to(raiz)
             if item.is_file() and not {".godot", "bin", "obj", ".DS_Store"}.intersection(caminho.parts):
                 pacote.write(item, caminho)
-    for item in sorted((raiz / "modelagem").glob("*")):
-        if item.is_file() and item.suffix in {".py", ".command", ".blend"}:
-            pacote.write(item, item.relative_to(raiz))
+    # Fontes dos modelos e dos sons, sem o que elas geram.
+    for pasta, tipos in (("modelagem", {".py", ".command", ".blend"}), ("sons", {".cs", ".csproj", ".txt", ".command", ".md", ".html"})):
+        for item in sorted((raiz / pasta).glob("*")):
+            if item.is_file() and item.suffix in tipos:
+                pacote.write(item, item.relative_to(raiz))
     for nome in ("Jogar.command", "README.md", "docs/visao-do-jogo.md", "docs/devlogs/devlog-01.md"):
         pacote.write(raiz / nome, nome)
 with ZipFile(arquivo) as pacote:

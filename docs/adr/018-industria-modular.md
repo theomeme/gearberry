@@ -1,6 +1,6 @@
 # ADR 018 · Máquinas livres e esteiras com sentido
 
-**Status** — Aceito na V0.27. Substitui os postos fixos da mina no [ADR 017](017-mineracao.md) e reutiliza a rede do [ADR 014](014-tubulacoes.md) e a fila do [ADR 016](016-fila-fisica.md). Estendido na V0.28 pelo [ADR 019](019-pesquisa.md), com separador e esteira elevada. O editor usa a vista do [ADR 022](022-vista-aerea.md) desde a V0.29. [System Design](../arquitetura/system-design.md)
+**Status** — Aceito na V0.27. Substitui os postos fixos da mina no [ADR 017](017-mineracao.md) e reutiliza a rede do [ADR 014](014-tubulacoes.md) e a fila do [ADR 016](016-fila-fisica.md). Estendido na V0.28 pelo [ADR 019](019-pesquisa.md), com separador e esteira elevada. O editor usa a vista do [ADR 022](022-vista-aerea.md) desde a V0.29. Na V0.30, o limite passou de 40 para 60 máquinas, e a rede atende também os galpões do [ADR 025](025-galpao-de-vidro.md), as torres do [ADR 026](026-torre-de-cultivo.md), os campos do [ADR 027](027-trigo-e-moinho.md) e a mesa do [ADR 028](028-mesa-dos-mochis.md). [System Design](../arquitetura/system-design.md)
 
 ## Contexto e hipótese
 

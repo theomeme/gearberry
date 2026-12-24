@@ -1,6 +1,6 @@
 # System Design do Gearberry
 
-**Referência jogável · V0.29** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
+**Referência jogável · V0.31** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
 
 A pergunta central é se o jogador consegue construir uma rede, caminhar até o abrigo e reconhecer o efeito da produção nos Mochis. A arquitetura mantém uma única fazenda por partida ativa. Uma câmera acompanha o passeio da entrada aos Mochis enquanto a produção continua. Outra, vista de cima, serve a toda construção. O jogo é local e para um jogador.
 
@@ -10,7 +10,7 @@ flowchart LR
     M -->|inicia ou retoma| C[Casa]
     C --> D[DemoSolar]
     D -->|comandos e tempo| F[Fazenda]
-    D -->|posição e giro| OB[Prévia de estufa ou máquina]
+    D -->|posição, giro ou arraste| OB[Prévia de estufa, máquina, galpão ou campo]
     OB -->|confirmação válida| F
     P -->|foco por alcance e direção| D
     D -->|alvo e estado| HUD[HUD de passeio]
@@ -22,6 +22,16 @@ flowchart LR
     N -->|custo e carga manual| IN
     IN -->|sobra, componentes e devoluções| N
     IN -->|máquinas e itens| EM[Mina e EsteirasMina]
+    IN -->|itens no balcão| GP[Galpao - vagas e ponte rolante]
+    GP -->|produtos| IN
+    LV[Lavoura - trigo e pórtico] -->|trigo| IN
+    F -->|chuva| LV
+    F -->|sobra de energia| IN
+    IN -->|morango, pão e torta| ME[Mesa]
+    ME -->|lanche servido| PQ
+    ME -->|horário do lanche| S
+    GP --> PV[Pavilhao, Plantio e Verticais]
+    LV --> PV
     N -->|materiais disponíveis| D
     F -->|entregas geram inspiração| PQ[Pesquisa]
     N -->|componentes| PQ
@@ -68,19 +78,30 @@ flowchart LR
     C -->|captura| A[Partida]
     A -->|restaura| C
     M -->|ler ou salvar| A
+    F -->|estado, só para leitura| SO[Som - Escuta, Ambiencia e saída]
+    P -->|lugar, piso e passos| SO
+    D -->|comando aceito ou recusado| SO
+    S -->|falas dos Mochis| SO
+    M -->|três volumes| SO
+    SO --> U
 ```
 
-As setas indicam responsabilidade e circulação dos dados. Por exemplo, quem passa a fazenda para a sala é Casa. A simulação desconhece as câmeras e os modelos 3D.
+As setas indicam responsabilidade e circulação dos dados. Por exemplo, quem passa a fazenda para a sala é Casa. A simulação desconhece as câmeras, os modelos 3D e o som.
 
 ## Direção de construção
 
-Na V0.22 a posição de cada nova estufa é independente da ordem de produção. A prévia e a confirmação usam as mesmas verificações de espaço. Na V0.23 o jogador traça os tubos até as entradas orientadas das estufas. Na V0.24 o editor também define os trajetos até o celeiro. Cada estufa mostra a própria reserva lateral. Na V0.25 as caixas ocupam espaço na esteira e formam fila quando o celeiro enche. Na V0.26 a mina produz componentes para acelerar o celeiro ou as máquinas. Na V0.27 as máquinas da mina podem ser repetidas, posicionadas e ligadas por esteiras com sentido. Na V0.28 as entregas aos Mochis e os componentes pagam descobertas na torre. Na V0.29 uma vista aérea única serve a toda construção, a varanda leva ao quintal e o poço abastece a tigela dos Mochis. Consulte o [roadmap](../roadmap.md).
+Na V0.22 a posição de cada nova estufa é independente da ordem de produção. A prévia e a confirmação usam as mesmas verificações de espaço. Na V0.23 o jogador traça os tubos até as entradas orientadas das estufas. Na V0.24 o editor também define os trajetos até o celeiro. Cada estufa mostra a própria reserva lateral. Na V0.25 as caixas ocupam espaço na esteira e formam fila quando o celeiro enche. Na V0.26 a mina produz componentes para acelerar o celeiro ou as máquinas. Na V0.27 as máquinas da mina podem ser repetidas, posicionadas e ligadas por esteiras com sentido. Na V0.28 as entregas aos Mochis e os componentes pagam descobertas na torre. Na V0.29 uma vista aérea única serve a toda construção, a varanda leva ao quintal e o poço abastece a tigela dos Mochis. Na V0.30 a mesma rede da indústria liga campos de trigo, moinho, torres de cultivo e galpões de vidro à mesa dos Mochis. Na V0.31 cada máquina, ambiente e comando ganha som, e nenhuma regra muda. Consulte o [roadmap](../roadmap.md).
 
 ## Onde começar uma mudança
 
 | Pergunta | Guia | Decisão |
 | --- | --- | --- |
 | Onde termina a cena e começa a regra de jogo? | [Componentes e bibliotecas](componentes.md) | [001 · Godot e C#](../adr/001-godot-csharp.md) |
+| Como o jogo decide o que se ouve? | [Fluxo](fluxo-de-dados.md#v031--do-acontecimento-ao-som) e [oficina de sons](../../sons/README.md) | [029 · Som](../adr/029-som.md) |
+| Como várias máquinas dividem um galpão? | [Fluxo](fluxo-de-dados.md) e [renderização](renderizacao.md) | [025 · Galpão de vidro](../adr/025-galpao-de-vidro.md) |
+| De onde vem a energia da torre de cultivo? | [Fluxo](fluxo-de-dados.md) | [026 · Torre de cultivo](../adr/026-torre-de-cultivo.md) |
+| Como o trigo cresce, é colhido e vira farinha? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [027 · Trigo e moinho](../adr/027-trigo-e-moinho.md) |
+| Como a comida chega aos Mochis? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [028 · Mesa dos Mochis](../adr/028-mesa-dos-mochis.md) |
 | Como construir visto de cima? | [Fluxo](fluxo-de-dados.md) e [renderização](renderizacao.md) | [022 · Vista aérea](../adr/022-vista-aerea.md) |
 | Como a água do poço chega aos Mochis? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [023 · Água na casa](../adr/023-agua-na-casa.md) |
 | Por onde se anda dentro da casa? | [Renderização](renderizacao.md) e [gravação](persistencia.md) | [020 · Planta da casa](../adr/020-planta-da-casa.md) |
@@ -102,7 +123,7 @@ Na V0.22 a posição de cada nova estufa é independente da ordem de produção.
 | Como a estufa do mapa fornece brotos? | [Fluxo de dados](fluxo-de-dados.md) | [006 · Irrigação no mapa](../adr/006-irrigacao-no-mapa.md) |
 | Como uma entrega chega ao Mochi? | [Fluxo de dados](fluxo-de-dados.md) | [004 · Integração](../adr/004-integracao-interior-exterior.md) |
 | Como atravessamos a porta? | [Renderização](renderizacao.md) | [005 · Casa no terreno](../adr/005-casa-no-terreno.md) |
-| De onde vêm os modelos e como incorporar outro? | [Gerenciamento de assets](gerenciamento-de-assets.md) | [002 · Assets prontos](../adr/002-assets-prontos.md) |
+| De onde vêm os modelos e os sons e como incorporar outro? | [Gerenciamento de assets](gerenciamento-de-assets.md) | [002 · Assets prontos](../adr/002-assets-prontos.md) |
 | O que sobrevive ao sair? | [Persistência](persistencia.md) | [Fluxo de retomada](persistencia.md#retomada) |
 | Como saber se melhorou? | [Validação e desempenho](performance.md) | [003 · Direção low poly](../adr/003-direcao-low-poly.md) |
 

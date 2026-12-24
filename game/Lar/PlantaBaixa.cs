@@ -27,7 +27,7 @@ public static class PlantaBaixa
         new(Passagem - .76f, -7.1f, Passagem + .76f, -6.3f)
     ];
 
-    // Contorno das peças montadas em Mobiliario.cs e SalaDosPets.cs.
+    // Contorno das peças montadas em Mobiliario.cs, SalaDosPets.cs e MesaDosMochis.cs.
     static readonly Area[] moveis =
     [
         new(-4.5f, -3.75f, -3.6f, .7f),        // cozinha
@@ -42,13 +42,14 @@ public static class PlantaBaixa
         new(9.85f, -3.89f, 12.13f, -2.94f),    // sofá do Mochi azul
         new(11.8f, -2.7f, 12.44f, -1.3f),      // estante baixa
         new(7.1f, -3.88f, 8.82f, -2.83f),      // comedouro
+        new(4.7f, 1.45f, 5.44f, 3.9f),         // roletes da mesa dos Mochis
         new(-2.51f, -5.05f, -.19f, -4.09f)     // banco da varanda
     ];
 
     static readonly (float X, float Z, float Raio)[] redondos =
     [
         (-2.48f, 1.92f, .77f), (.29f, -3.43f, .31f), (3.65f, 2.8f, .44f), (-3.9f, -6, .37f), (3.9f, -6, .37f),
-        (12.06f, 1.47f, .34f), (5.91f, 3.24f, .46f), (6.28f, -3.42f, .26f)
+        (12.06f, 1.47f, .34f), (5.91f, 3.24f, .46f), (6.28f, -3.42f, .26f), (5.95f, 1.75f, .56f)
     ];
 
     // Contorno das paredes e do piso da varanda.

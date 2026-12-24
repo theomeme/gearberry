@@ -46,7 +46,9 @@ Escolha o percurso pela mudança:
 
 - **Toda mudança.** Rode os três comandos de regras e integração.
 - **Movimento ou colisão.** Percorra o trecho alterado com `andar` e inclua um obstáculo com `parado`.
-- **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto.
+- **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto. A parte `construcoes` repete a medida em volta do galpão, do campo, do silo e das torres.
+- **Galpão, campo, torre, moinho ou mesa.** Rode os três casos de [construcoes.gd](../../testes/construcoes.gd).
+- **Som, comando novo ou máquina nova.** Rode [som.gd](../../testes/som.gd) sem o nome de um caso. Ele falha se um comando ficar mudo, se responder com outro som ou se um arquivo nunca for usado.
 - **Visual.** Faça as mesmas capturas antes e depois, em pastas separadas, abra as imagens e compare. Código de saída 0 não avalia a aparência.
 - **Desempenho.** Siga a seção abaixo, sem outros testes em paralelo.
 
@@ -408,3 +410,150 @@ A grade antiga ficava entre 6,1 e 7,3 ms. Com 200 estufas, a camada de água tev
 **Regressão** — Os testes de domínio e 29 roteiros do Godot passaram sem janela, seis por vez, em 14 segundos. `cenario` e o percurso com teclado e mouse passaram com janela.
 
 A cópia arquivada passou com `./Jogar.command --versao V0.29 --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear29zip agua` e em outros 13 casos de `solar.gd`. Os dezesseis diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.
+
+## V0.30 · Galpão, torre, trigo e mesa
+
+**Referência e critério** — Partir da V0.29. Montar a cadeia do trigo ao pão só com esteiras, atender seis máquinas com uma entrada e uma saída, conservar todos os materiais, não tirar energia da grade, reunir os Mochis no lanche e abrir partidas antigas. Na mesma partida, o tempo de quadro deve ficar em até 5% da V0.29. As vistas novas devem ficar abaixo de 16,7 ms em 1280 × 720, mesmo perto do limite de construções.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. O último comando precisa de janela.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/construcoes.gd" --fixed-fps 20 -- /tmp/gear30 galpao
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/construcoes.gd" --fixed-fps 20 -- /tmp/gear30 trigo
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/construcoes.gd" --fixed-fps 20 -- /tmp/gear30 mesa
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/solar.gd" --fixed-fps 20 -- /tmp/gear30 textos
+./Jogar.command --script "$PWD/testes/cenario.gd" --fixed-fps 30 -- /tmp/gear30 construcoes
+```
+
+**Testes automatizados** — Em 5, 15, 60 e 144 passos por segundo, passaram custo e espaço de cada obra, conservação de materiais no galpão, máquina retirada durante uma viagem da ponte, divisão da sobra de energia, medidas do campo, chuva, caçamba e silo cheios, trabalho à mão, lanche, metas e migração. Galpão e moinho produzem o mesmo com a partida reaberta a cada poucos segundos, e o lanche continua do ponto em que foi gravado.
+
+- `galpao` monta as seis vagas com o mouse, confere as recusas, entra a pé, abastece o balcão e reabre a partida igual. Em 105 segundos saíram 16 pães e 4 componentes.
+- `trigo` planta por arrasto e por cliques, monta silo e torre e leva o grão à farinha por 116 metros de esteira. Em 150 segundos chegaram 12 farinhas à bancada.
+- `mesa` serve à mão, acompanha os quatro Mochis e cumpre três metas em um lanche, com 240 créditos e 28 de inspiração.
+- `textos` abre 73 telas e não encontra texto cortado, coberto ou fora do painel.
+- `cenario` mediu 2,3 m² de parede invisível e 3,1 m² de trecho atravessável na área das construções, dentro dos limites de 3 e 3,5 m².
+
+**Migração** — Seis partidas gravadas pela V0.28 e pela V0.29, com 7 e 200 estufas, com chuva e dentro da casa, abriram e voltaram a ser gravadas. As diferenças são os campos novos, vazios. Três delas, regravadas pela V0.30 sem as construções, abriram na V0.29. Duas com itens novos foram recusadas por ela, sem alterar o arquivo.
+
+**Medição gráfica** — Metal Forward+, sem sincronização vertical, a mesma partida com 7 estufas nas duas versões, duas rodadas alternadas. Média em milissegundos, V0.29 → V0.30. A segunda coluna desenha 1920 × 1080 pixels em uma janela de 1600 × 900, porque uma janela do tamanho da tela fica coberta e o macOS não a desenha.
+
+| Vista | 1280 × 720 | 1920 × 1080 |
+| --- | --- | --- |
+| Entrada | 8,9 → 8,8 | 13,7 → 13,6 |
+| Sala | 8,9 → 8,7 | 14,3 → 14,2 |
+| Mochis | 9,0 → 8,9 | 15,0 → 14,9 |
+| Varanda | 8,2 → 8,2 | 13,1 → 13,0 |
+| Moinho | 8,9 → 8,8 | 14,5 → 14,6 |
+| Celeiro | 7,3 → 7,2 | 11,6 → 11,5 |
+| Lago | 5,9 → 5,8 | 9,0 → 9,1 |
+| Quintal | 6,9 → 6,9 | 11,3 → 11,3 |
+| Mina | 7,2 → 7,1 | 10,5 → 10,5 |
+| Ala oeste | 7,4 → 7,4 | 11,4 → 11,4 |
+
+A diferença vai de −1,9% a +0,8%. As vistas novas só existem na V0.30. A fazenda completa tem um galpão cheio, um campo, um silo, duas torres e 7 estufas. A outra coluna tem 6 galpões, 12 campos e 53 máquinas.
+
+| Vista em 1280 × 720 | Fazenda completa | Perto do limite |
+| --- | --- | --- |
+| Porta do galpão | 8,0 ms | 8,8 ms |
+| Dentro do galpão | 7,4 ms | 8,4 ms |
+| Campo de trigo | 5,4 ms | 6,7 ms |
+| Torres | 8,0 ms | 10,0 ms |
+| Panorama | 7,7 ms | 12,3 ms |
+| Sala dos Mochis | 8,8 ms | 9,4 ms |
+| Grade | 7,8 ms | 8,3 ms |
+| Água | 11,4 ms | 12,7 ms |
+| Coleta | 11,7 ms | 12,7 ms |
+| Esteiras | 12,4 ms | 15,9 ms |
+| Obras, com um campo na mão | 7,7 ms | 9,6 ms |
+| Obras, com um galpão na mão | 7,9 ms | 9,9 ms |
+
+A camada de esteiras perto do limite é a vista mais cara, com P95 de 16,2 ms.
+
+| Quadro mais longo após a ação | V0.29, 7 estufas | V0.30, fazenda completa | V0.30, perto do limite |
+| --- | --- | --- | --- |
+| Continuar | 83 ms | 95 ms | 124 ms |
+| Abrir a grade | 28 ms | 27 ms | 30 ms |
+| Abrir a água | 27 ms | 29 ms | 25 ms |
+| Abrir as esteiras | 38 ms | 36 ms | 48 ms |
+| Abrir as obras | 10 ms | 16 ms | 18 ms |
+
+Um passo de 0,25 s da simulação custa em média 0,08 ms na fazenda completa e 0,10 ms perto do limite. A memória de vídeo passou de 369 para 353 MiB na mesma partida e chega a 384 MiB com as construções. A abertura do jogo ficou em 0,96 s. A tela de 2560 × 1440 não foi medida nesta versão.
+
+**O que a medição e a revisão mudaram** — A primeira versão das fotos dos cartões usava mais de 510 MiB de memória de vídeo. Abrir as esteiras levava 91 ms, e 153 ms com 200 estufas. As duas causas foram corrigidas, e a consulta nova de colisão deu o mesmo resultado em 8.976 pontos do mapa e 36.848 pontos do terreno, em quatro partidas. Nas capturas, o trigo maduro aparecia pardo visto de baixo e foi corrigido no shader.
+
+**Inspeção visual** — Conferir [galpão](../v0.30-galpao.png), [interior](../v0.30-dentro.png), [vagas](../v0.30-vagas.png), [campo](../v0.30-campo.png), [arraste](../v0.30-arrasto.png), [torre](../v0.30-torre.png), [moinho](../v0.30-moinho.png), [lanche](../v0.30-lanche.png), [esteiras](../v0.30-esteiras.png), [obras](../v0.30-obras.png), [inventário](../v0.30-inventario.png) e [comandos](../v0.30-comandos.png). O jogo ainda não tem som de moinho, ponte ou colheita. Falta observar jogadores, em especial se entendem a cadeia inteira e a energia da torre.
+
+**Regressão** — Os testes de domínio e 32 roteiros do Godot passaram sem janela, seis por vez, em 16 segundos. `cenario` e o percurso com teclado e mouse passaram com janela.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.30 --headless --quit-after 9000 --script "$PWD/testes/construcoes.gd" --fixed-fps 20 -- /tmp/gear30zip galpao`, nos outros dois casos de `construcoes.gd` e em 17 casos de `solar.gd`. Os 19 diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.
+
+## V0.31 · Som
+
+**Referência e critério** — Partir da V0.30, em que o campo, as máquinas e os passos eram mudos. Cada máquina, comando e ambiente deve soar com a própria ação e se calar com ela. A fazenda deve produzir o mesmo com ou sem som, em qualquer taxa de quadros. O campo calmo deve ficar mais baixo que uma ação, e nenhuma cena deve chegar ao limitador. O quadro pode ficar até 5% mais lento com 53 máquinas.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. Nenhum destes comandos abre janela.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 60000 --script "$PWD/testes/som.gd" --fixed-fps 20 -- /tmp/gear31
+./Jogar.command --headless --quit-after 60000 --script "$PWD/testes/som.gd" --fixed-fps 20 -- /tmp/gear31 maquinas
+./sons/gerar.command
+```
+
+**Testes automatizados** — Os testes de domínio conferem que os 101 sons e os 157 arquivos se correspondem, que o volume só cai com a distância e que as contagens de batidas, lotes, colheitas, viagens da ponte, mordidas e goles são iguais a 5, 15, 30, 60 e 144 quadros por segundo. A cada segundo, a fazenda é comparada antes e depois de ser ouvida. O roteiro `som.gd` joga pela interface e falha se uma ação tocar um som a mais ou a menos do que o esperado.
+
+- `menu` abre, ajusta, salva e retoma.
+- `comandos` passa pela grade, mochila, torre, obras e redes, com as recusas.
+- `maquinas` monta uma de cada, liga as esteiras e espera cada motor e cada golpe. Confere também o tempo parado, o ritmo 3×, a distância e o menu de pausa.
+- `mundo` anda nos cinco pisos, atravessa a porta com sol e chuva, espera pássaros, sapos e trovões e acompanha um lanche dos Mochis.
+
+O roteiro completo passou em 12 repetições seguidas.
+
+**Volume na saída do jogo** — Gravação da mistura antes do volume geral, com o volume percebido em LUFS. O pico mais alto foi −9,1 dB, na mina, e o limitador só age em −1 dB.
+
+| Cena | Média | Trecho mais alto |
+| --- | --- | --- |
+| Menu inicial | −29,8 | −27,0 |
+| Campo com sol | −30,8 | −28,5 |
+| Mina em atividade | −21,2 | −18,6 |
+| Mina com o tempo parado | −30,5 | −28,7 |
+| Galpão, com a ponte em viagem | −29,4 | −20,8 |
+| Vista aérea | −27,9 | −21,3 |
+| Andar na grama | −28,0 | −26,8 |
+| Andar na trilha | −27,7 | −26,6 |
+| Andar na sala | −28,4 | −25,6 |
+| Quarto dos Mochis, com bolinha e carinho | −28,2 | −19,5 |
+| Chuva no campo, com trovão | −25,9 | −21,4 |
+| Chuva na sala | −29,6 | −27,6 |
+| Chuva na estufa | −26,5 | −23,0 |
+| Beira do lago | −28,5 | −25,8 |
+
+Dentro da casa, a chuva perde de 3 a 6 dB até 1 kHz e de 11 a 13 dB a partir de 2 kHz. A [comparação](../v0.31-paredes.png) mostra o corte. Na estufa, as gotas no vidro devolvem parte dos agudos.
+
+**Medição gráfica** — Metal Forward+, 1920 × 1080, sem sincronização vertical, a mesma partida com 53 máquinas, com o som desligado e ligado em rodadas alternadas.
+
+| Vista | Sem som | Com som |
+| --- | --- | --- |
+| Entrada | 7,63 ms | 7,31 ms |
+| Mina | 7,96 ms | 8,14 ms |
+| Galpão | 7,17 ms | 7,18 ms |
+| Sala | 7,21 ms | 7,19 ms |
+| Celeiro | 11,44 ms | 11,51 ms |
+| Vista aérea | 7,05 ms | 7,18 ms |
+
+A diferença vai de −0,32 a +0,18 ms, dentro da variação entre rodadas. Sem janela, a 60 quadros por segundo na mina, o jogo passou de 10,4% para 13,9% de um núcleo. Os 157 arquivos carregam em 34 ms na abertura e ocupam 2,4 MiB depois de importados. Na primeira execução, o lançador importa todos em cerca de três segundos.
+
+**Saída do computador** — Uma execução com janela usou a saída de som do macOS a 48 kHz, com o volume geral em zero para não tocar nada. Havia sinal nas pistas de cada lugar visitado, e o jogo fechou sem recursos presos. As outras medições usaram uma saída simulada.
+
+**Partidas e ajustes** — Uma partida com 53 máquinas foi aberta e salva quatro vezes, alternando V0.31 e V0.30. O formato foi o mesmo em todas. Os volumes de ambiente e efeitos continuaram nos ajustes depois de a V0.30 salvar os dela.
+
+**O que a medição e a revisão mudaram** — As primeiras gravações mostraram o campo vazio tão alto quanto as ações e a mina em −17,6 LUFS. O fundo e os motores baixaram, e cada família foi nivelada na mesa. Duas ferramentas da oficina estavam erradas: a corda dedilhada desafinava, e a medida de densidade ignorava o ataque dos sons. As duas foram corrigidas, e uma prova roda antes de cada geração. Fechar o jogo com sons tocando deixava recursos presos, por isso ele agora se cala antes de sair.
+
+**Inspeção** — As ondas e os espectros dos 157 arquivos foram vistos em folhas como [esta](../v0.31-sons.png), sem falhas nas emendas ou nos cortes. A tela de [Ajustes](../v0.31-ajustes.png) foi fotografada com as cinco barras, a partir do menu inicial e da pausa.
+
+**Limites** — Ninguém ouviu os sons antes do fechamento desta versão. Volume, emenda e duração foram medidos. Timbre, cansaço e semelhança com o material real dependem do ouvido. Em caixas pequenas, os motores graves podem ficar finos, em especial torre, serraria, oficina e forno. Falta observar se alguém percebe pelo som que uma máquina parou.
+
+**Regressão** — Os testes de domínio e 33 roteiros do Godot passaram sem janela, seis por vez, em 20 segundos. Os arquivos das regras, da partida e do inventário são idênticos aos da V0.30, exceto uma consulta de água que mudou de lugar em [Tubulacao.cs](../../game/Lar/Tubulacao.cs). Por isso a medição de colisões da V0.30 não foi repetida.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.31 --headless --quit-after 60000 --script "$PWD/testes/som.gd" --fixed-fps 20 -- /tmp/gear31zip`, nos três casos de `construcoes.gd` e em 18 casos de `solar.gd`. A oficina gerou os 157 sons outra vez, byte a byte iguais. Os 21 diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.

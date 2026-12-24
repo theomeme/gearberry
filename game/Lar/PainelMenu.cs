@@ -6,7 +6,7 @@ namespace Gearberry;
 public partial class PainelMenu : Control
 {
     readonly TextureRect fundo = Foto("Fundo"), proxima = Foto("Proxima");
-    readonly Texture2D[] fotos = new Texture2D[5];
+    readonly Texture2D[] fotos = new Texture2D[6];
     int indice;
     float tempo;
 
@@ -37,16 +37,16 @@ public partial class PainelMenu : Control
     Comandos? quadro;
     readonly Label aviso = new();
     readonly TextureRect sombra = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize };
-    readonly Label versao = new() { Text = "V0.29   •   DEMO" };
+    readonly Label versao = new() { Text = "V0.31   •   DEMO" };
     readonly Font serifada = new SystemFont { FontNames = ["Georgia", "DejaVu Serif", "Times New Roman"], FontWeight = 700 };
     readonly Font fonte = new SystemFont { FontNames = ["Avenir Next", "Trebuchet MS", "DejaVu Sans"], FontWeight = 600 };
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        string[] vistas = ["entrada", "mochis", "moinho", "celeiro", "lago"];
+        string[] vistas = ["entrada", "galpao", "mochis", "campo", "moinho", "lago"];
         for (int i = 0; i < vistas.Length; i++)
-            fotos[i] = GD.Load<Texture2D>($"res://Capas/v0.29-{vistas[i]}.png");
+            fotos[i] = GD.Load<Texture2D>($"res://Capas/v0.30-{vistas[i]}.png");
         foreach (var foto in new[] { fundo, proxima })
         {
             AddChild(foto);
@@ -205,7 +205,7 @@ public partial class PainelMenu : Control
 
     public void Ajuste(string nome, int valor, int minimo, int maximo, Action<int> aplicar)
     {
-        var ajuste = new VBoxContainer { CustomMinimumSize = new(336, 90), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        var ajuste = new VBoxContainer { CustomMinimumSize = new(336, 62), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
         var linha = new HBoxContainer();
         var legenda = new Label { Text = nome, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var numero = new Label { Text = $"{valor}%" };
@@ -214,7 +214,7 @@ public partial class PainelMenu : Control
         linha.AddChild(legenda);
         linha.AddChild(numero);
         ajuste.AddChild(linha);
-        var barra = new HSlider { MinValue = minimo, MaxValue = maximo, Step = 5, Value = valor, CustomMinimumSize = new(0, 35) };
+        var barra = new HSlider { MinValue = minimo, MaxValue = maximo, Step = 5, Value = valor, CustomMinimumSize = new(0, 24) };
         barra.AddThemeStyleboxOverride("slider", Trilho("42625c"));
         barra.AddThemeStyleboxOverride("grabber_area", Trilho("f6c676"));
         barra.AddThemeStyleboxOverride("grabber_area_highlight", Trilho("ffda91"));

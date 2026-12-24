@@ -23,23 +23,37 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.27 | Entregue | Posicionar várias máquinas da mina, ligá-las por esteiras com sentido e desmontar sem perder materiais. |
 | V0.28 | Entregue | Gastar inspiração dos Mochis e componentes em seis descobertas, separar itens e cruzar esteiras por um piso de vidro. |
 | V0.29 | Entregue | Construir tudo por uma vista aérea, sair da varanda para o quintal, levar a água do poço aos Mochis e ver um horizonte completo com sol e chuva. |
+| V0.30 | Entregue | Plantar trigo por área e moer no moinho, montar máquinas dentro de um galpão de vidro, colher morangos em uma torre e servir o lanche dos Mochis. |
+| V0.31 | Entregue | Ouvir o campo, a chuva, os passos, cada máquina e a resposta de cada comando, com volumes separados para ambiente e efeitos. |
 
 ## Próximos experimentos
 
-Observar duas ou três partidas antes de definir a próxima versão. A V0.29 deixa quatro perguntas para essas sessões.
+**Primeiro passo.** O desenvolvedor ouve a V0.31 com fones e marca o que incomodar na [página de escuta](../sons/ouvir.html). Os sons foram medidos, e ninguém os ouviu antes do fechamento da versão. A lista marcada define o que refazer.
 
-1. A pessoa descobre as abas da vista aérea sem ajuda e encontra um tubo ou uma esteira sem ligação?
-2. Ela leva a água à casa por vontade própria e percebe os Mochis indo beber?
-3. Ela passa pela varanda para chegar à grade?
-4. Ela sabe explicar por que comprou a primeira descoberta? Essa pergunta vem da V0.28.
+Depois, observar duas ou três partidas antes de definir a próxima versão. A V0.31 deixa três perguntas para essas sessões.
 
-As respostas indicam se vale rever custos, acrescentar uma segunda leva de descobertas ou seguir para outra ideia da lista abaixo.
+1. Enquanto constrói pela vista aérea, a pessoa percebe pelo som que uma máquina parou?
+2. Depois de meia hora, algum som cansa? Ela baixa algum dos volumes?
+3. Ela sente falta de música?
+
+A V0.30 deixa outras cinco.
+
+1. A pessoa entende que o trigo, o moinho, a padaria e a mesa formam uma linha só? Em que ponto ela para?
+2. Ela percebe que a torre de cultivo depende dos painéis da grade?
+3. Ela mistura máquinas no galpão ou repete a mesma? Entra nele a pé por vontade própria?
+4. Ela consegue servir morangos, pães e tortas no mesmo lanche? Um galpão que faz tortas fica com todos os morangos que recebe.
+5. Ela descobre as abas da vista aérea sem ajuda? Essa pergunta vem da V0.29.
+
+As perguntas da V0.29 sobre a água da casa, a varanda e a primeira descoberta também seguem sem resposta. O resultado das sessões indica se vale rever custos, explicar melhor uma das etapas ou seguir para outra ideia da lista abaixo.
 
 ## Ideias sem versão definida
 
-- Uma segunda leva de descobertas, para dar uso à inspiração depois das seis primeiras.
-- Som ambiente para chuva, vento, água e passos. O jogo só tem efeitos de ação.
-- Necessidades individuais e evolução dos Mochis. O rodízio de água da V0.29 é um primeiro passo, igual para todos.
+- Uma segunda leva de descobertas, para dar uso à inspiração depois das seis primeiras. Ficou mais importante na V0.30, porque os lanches também rendem inspiração.
+- Trilha sonora. Ficou fora da V0.31 de propósito, para saber antes se os sons bastam. Uma opção é uma trilha que cresce com a fazenda e se cala quando alguém caminha.
+- Vozes diferentes para cada Mochi. Hoje os cinco dividem as mesmas falas.
+- Pomar com árvores plantadas pelo jogador e colheita própria. Fez parte das propostas da V0.30 e ficou para depois.
+- Encomendas ou uma feira para vender morangos, pães e tortas. Hoje eles só vão à mesa dos Mochis.
+- Necessidades individuais e evolução dos Mochis. O rodízio de água da V0.29 e o lanche da V0.30 são iguais para todos. Um prato preferido por Mochi seria o próximo passo.
 - Projetos reutilizáveis e construção automatizada.
 - Comércio, terrenos, sementes e decoração como usos de créditos.
 
