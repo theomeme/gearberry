@@ -1820,3 +1820,293 @@ foreach(int fps in new[]{5,15,60,144})
     }
 }
 Console.WriteLine("V0.30 · galpão, ponte rolante, torre, trigo, silo, moinho, padaria, mesa e migração OK");
+
+// --- V0.31 · som ---
+{
+    static string Pasta([System.Runtime.CompilerServices.CallerFilePath] string aqui="") => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(aqui)!,"..","game","Sons");
+    // Cada som da mesa tem o arquivo dele, e nenhum arquivo sobra. Só os contínuos trazem os pontos da volta.
+    HashSet<string> usados=[];
+    foreach(var som in Mistura.Todos)
+    {
+        Verificar(Mistura.Todos[som.Numero]==som,$"Número de {som.Nome}");
+        for(int i=0;i<som.Arquivos;i++)
+        {
+            string arquivo=System.IO.Path.Combine(Pasta(),som.Arquivo(i)+".wav");
+            Verificar(System.IO.File.Exists(arquivo) && usados.Add(som.Arquivo(i)),$"Arquivo de {som.Arquivo(i)}");
+            bool volta=System.IO.File.ReadAllBytes(arquivo).AsSpan().IndexOf("smpl"u8)>0;
+            Verificar(volta==som.Repete,$"Volta de {som.Arquivo(i)}");
+        }
+        bool lugar=som.Pista!=Pista.Interface && !(som.Repete && som.Longe==0);
+        Verificar(lugar ? som.Perto>0 && som.Longe>som.Perto : som.Longe==0,$"Alcance de {som.Nome}");
+        if(som.Longe==0) continue;
+        Verificar(som.Ganho(0)==1 && som.Ganho(som.Perto)==1 && som.Ganho(som.Longe)==0,$"Pontas de {som.Nome}");
+        for(float d=0;d<som.Longe;d+=.1f) Verificar(som.Ganho(d)>som.Ganho(d+.1f) || d<=som.Perto,$"{som.Nome} cresce com a distância");
+    }
+    int gravados=System.IO.Directory.GetFiles(Pasta(),"*.wav").Length;
+    Verificar(usados.Count==gravados,$"{gravados} arquivos para {usados.Count} sons");
+    foreach(var tipo in Enum.GetValues<Extrator>())
+        Verificar(Mistura.Trabalho(tipo)?.Nome==(tipo==Extrator.Silo ? null : tipo.ToString().ToLowerInvariant()),$"Som de {tipo}");
+    Console.WriteLine($"V0.31 · {Mistura.Todos.Count} sons em {gravados} arquivos, todos com volume, pista e alcance");
+}
+
+// O que toca muito perde volume e o recupera no silêncio.
+{
+    var habito=new Habito();
+    for(int i=0;i<2;i++) habito.Tocar();
+    Verificar(habito.Db==0,"Hábito cedo demais");
+    for(int i=0;i<20;i++) habito.Tocar();
+    Verificar(habito.Db==-10,"Hábito sem limite");
+    habito.Passar(60);
+    Verificar(habito.Db==0,"Hábito sem volta");
+}
+
+Dictionary<string,int>? eventosDeReferencia=null;
+int[]? passosDeReferencia=null;
+foreach(int fps in new[]{5,15,30,60,144})
+{
+    float dt=1f/fps;
+    var palco=new Palco { Bomba=new(5.1f,.5f,3.55f),Estufa=new(-15.9f,1,2.65f),Serraria=new(-2.95f,1,16.1f),Pedreira=new(-6.05f,1,16.1f),Moenda=new(-14.65f,1,-7),
+        Celeiro=new(16,1,-3),Distribuidor=new(11.42f,1,-11.1f),Mesa=new(5.8f,.5f,-2.9f),Tigela=new(5.75f,.6f,-7.8f),Celula=c=>new(-60+c%10*3,1,-20+c/10*3) };
+
+    // Passos: o mesmo número em qualquer taxa de quadros, com passada mais longa na corrida.
+    if(fps>=15)
+    {
+        int Andar(float velocidade,float metros)
+        {
+            var pes=new Pegadas();
+            int n=0, quadros=(int)MathF.Round(metros/velocidade*fps);
+            for(int i=0;i<quadros;i++) if(pes.Andar(velocidade*dt,dt)) n++;
+            return n;
+        }
+        int[] passos=[Andar(3.25f,39),Andar(6,42),Andar(3.25f,.5f),Andar(3.25f,.2f)];
+        passosDeReferencia??=passos;
+        Verificar(passos.Zip(passosDeReferencia).All(p=>Math.Abs(p.First-p.Second)<=1),$"Passos a {fps} FPS: {string.Join(", ",passos)}");
+        Verificar(passos[0] is 31 or 32 && passos[1] is 23 or 24 or 25 && passos[2]==1 && passos[3]==0,$"Passadas {string.Join(", ",passos)}");
+        // Parar e voltar a andar põe o pé no chão logo no começo.
+        var pe=new Pegadas();
+        for(int i=0;i<fps;i++) pe.Andar(3.25f*dt,dt);
+        for(int i=0;i<fps;i++) Verificar(!pe.Andar(0,dt),"Passo de quem está parado");
+        float andado=0;
+        do andado+=3.25f*dt; while(!pe.Andar(3.25f*dt,dt));
+        Verificar(andado<=Pegadas.Primeiro+3.25f*dt+.001f,$"Primeiro passo em {andado} m");
+    }
+
+    void Dar(Fazenda f,params (Insumo tipo,int n)[] itens) { foreach(var (tipo,n) in itens) f.Bolsa.Itens[tipo]=n; }
+    Fazenda Rica()
+    {
+        var g=Plantar();
+        Equipar(g);
+        Dar(g,(Insumo.Madeira,200),(Insumo.Tabua,200),(Insumo.Pedra,200),(Insumo.Ferro,200),(Insumo.Vidro,200),(Insumo.Componente,60),(Insumo.Minerio,200),(Insumo.Areia,200));
+        return g;
+    }
+    // Conta o que se ouve de um lugar. A fazenda não pode mudar por ser ouvida.
+    Dictionary<string,int> Ouvir(Fazenda f,System.Numerics.Vector3 onde,int segundos,string prefixo,Action<Escuta,int>? olhar=null)
+    {
+        var escuta=new Escuta(palco);
+        Dictionary<string,int> total=[];
+        escuta.Observar(f,onde,false,dt);
+        Verificar(escuta.Eventos.Count==0,"Uma fazenda aberta conta o que já passou");
+        for(int i=0;i<segundos*fps;i++)
+        {
+            f.Avancar(1.0/fps);
+            string? antes=i%fps==0 ? JsonSerializer.Serialize(f) : null;
+            escuta.Observar(f,onde,false,dt);
+            Verificar(antes==null || antes==JsonSerializer.Serialize(f),"A escuta mudou a fazenda");
+            foreach(var e in escuta.Eventos) total[prefixo+e.Som.Nome]=total.GetValueOrDefault(prefixo+e.Som.Nome)+1;
+            olhar?.Invoke(escuta,i);
+        }
+        // Parada, a fazenda se cala.
+        escuta.Observar(f,onde,true,dt);
+        Verificar(escuta.Eventos.Count==0 && escuta.Continuos.Count==0,"Som em uma fazenda parada");
+        return total;
+    }
+    Dictionary<string,int> tudo=[];
+    void Juntar(Dictionary<string,int> parte) { foreach(var (nome,n) in parte) tudo.Add(nome,n); }
+
+    // Clareira: doze batidas e um aviso por lote da pedreira. A serraria se cala quando é desligada.
+    {
+        var f=Rica();
+        Aplicar(f.Bolsa.Acionar(Extrator.Serraria));
+        Aplicar(f.Bolsa.Acionar(Extrator.Pedreira));
+        bool serra=false, desligada=false;
+        var c=Ouvir(f,new(-4.5f,1.5f,14),60,"clareira ",(e,i)=>
+        {
+            bool soa=e.Continuos.Exists(s=>s.Som==Mistura.Serraria);
+            Verificar(soa==f.Bolsa.Serraria.Ligada,"A serraria soa sem trabalhar");
+            serra|=soa;
+            desligada|=!soa;
+            if(i==30*fps) Aplicar(f.Bolsa.Acionar(Extrator.Serraria));
+            Verificar(e.Continuos.Exists(s=>s.Som==Mistura.Pedreira),"Pedreira calada");
+        });
+        Verificar(serra && desligada,"Interruptor da serraria");
+        Verificar(c["clareira batida"]==60 && c["clareira lote"]==5+2,$"Clareira {c["clareira batida"]} batidas e {c["clareira lote"]} lotes");
+        Juntar(c);
+    }
+    // Galpão: prensa oito vezes por lote, e cada viagem da ponte pega uma vez e solta uma vez.
+    {
+        var f=Rica();
+        Aplicar(f.Erguer(new(-40,0,0)));
+        var casa=f.Industria.Galpoes[0];
+        foreach(var (tipo,vaga) in new[]{(Extrator.Forno,0),(Extrator.Forno,1),(Extrator.Montadora,2)}) Aplicar(f.Montar(tipo,casa.Vaga(vaga)));
+        Aplicar(f.TrocarReceita(f.Industria.Maquinas[1].Id));
+        f.Atender(casa);
+        int trabalho=0;
+        var c=Ouvir(f,new(-40,1.5f,0),120,"galpão ",(e,_)=> { if(e.Continuos.Exists(s=>s.Som==Mistura.Montadora)) trabalho++; });
+        Verificar(c["galpão gancho_pega"]-c["galpão gancho_solta"] is 0 or 1 && c["galpão gancho_solta"]>=6,$"Ponte {c["galpão gancho_pega"]} e {c["galpão gancho_solta"]}");
+        Verificar(Math.Abs(c["galpão prensa"]-trabalho*dt*8/12)<=1.2,$"Prensa {c["galpão prensa"]} em {trabalho*dt:0.0} s");
+        Verificar(!c.ContainsKey("galpão item"),"Item sem esteira");
+        Juntar(c);
+        foreach(int giro in new[]{0,1,2,3})
+        {
+            var g=new Galpao { Id=1,Local=new(-60,-5,giro) };
+            for(int i=0;i<Galpao.Vagas;i++) Verificar(Escuta.NaParada(g,i) is var p && p.X==g.Vaga(i).X && p.Z==g.Vaga(i).Z,"A ponte soa fora da vaga");
+            Verificar(Escuta.NaParada(g,Galpao.Chegada) is var q && System.Numerics.Vector2.Distance(new(q.X,q.Z),new(g.Entrada.X,g.Entrada.Z))<2.8f,"O balcão soa longe da porta");
+        }
+    }
+    // Mina: uma esteira leva minério a um forno. O item soa ao entrar e o separador ao desviar.
+    {
+        var f=Rica();
+        Aplicar(f.Montar(Extrator.Draga,new(-9,14,0)));
+        Aplicar(f.Montar(Extrator.Perfuratriz,new(-14,14,0)));
+        Aplicar(f.Montar(Extrator.Forno,new(-40,0,0)));
+        var forno=f.Industria.Maquinas[2];
+        var porta=forno.Entradas[0];
+        var inicio=porta+new Junta(10,0);
+        f.Industria.Tracar(inicio,porta);
+        f.Industria.Filtrar(Cano.Entre(inicio+new Junta(-3,0),inicio+new Junta(-4,0)),Insumo.Minerio);
+        for(int i=0;i<4;i++) f.Industria.Volumes.Add(new(Insumo.Minerio) { Posicao=inicio-new Junta(i,0),Anterior=inicio-new Junta(i,0) });
+        float menor=100;
+        var c=Ouvir(f,new(-34,1.5f,-1),30,"mina ",(e,_)=> { foreach(var s in e.Continuos) if(s.Som==Mistura.Esteira) menor=Math.Min(menor,System.Numerics.Vector3.Distance(s.Onde,new(-34,1.5f,-1))); });
+        Verificar(c["mina item"]==4 && c["mina separador"]==4,$"Itens {c["mina item"]} e desvios {c["mina separador"]}");
+        Verificar(menor<2,$"A esteira soa a {menor} m");
+        Juntar(c);
+        // Encher o forno com as mãos já tem o próprio som.
+        var escuta=new Escuta(palco);
+        escuta.Observar(f,new(-38,1.5f,0),false,dt);
+        f.Atender(forno.Id);
+        escuta.Abastecer();
+        escuta.Observar(f,new(-38,1.5f,0),false,dt);
+        Verificar(forno.Guardado(Insumo.Minerio)>0 && !escuta.Eventos.Exists(e=>e.Som==Mistura.Item),"Gesto com som dobrado");
+        // Quem sai do alcance e volta não ouve o que perdeu.
+        f=Rica();
+        Aplicar(f.Montar(Extrator.Draga,new(-9,14,0)));
+        escuta.Observar(f,new(-9,1.5f,12),false,dt);
+        for(int i=0;i<3*fps;i++) { f.Avancar(1.0/fps); escuta.Observar(f,new(-150,1.5f,0),false,dt); }
+        Verificar(escuta.Eventos.Count==0 && escuta.Continuos.Count==0,"Draga ouvida de longe");
+        escuta.Observar(f,new(-9,1.5f,12),false,dt);
+        Verificar(escuta.Eventos.Count==0 && escuta.Continuos.Exists(s=>s.Som==Mistura.Draga),"Quem volta ouve tudo de uma vez");
+        // Sem esteira, a draga enche a saída em dois lotes e para.
+        f=Rica();
+        Aplicar(f.Montar(Extrator.Draga,new(-9,14,0)));
+        c=Ouvir(f,new(-9,1.5f,12),40,"jazida ",(e,i)=>Verificar(e.Continuos.Exists(s=>s.Som==Mistura.Draga)==f.Industria.Maquinas[0].Produzindo,"A draga soa parada"));
+        Verificar(c["jazida balde"]==48 && c["jazida lote"]==2,$"Baldes {c["jazida balde"]} e lotes {c["jazida lote"]}");
+        Juntar(c);
+    }
+    // Quintal: colheita, caixa no celeiro, venda e campo de trigo.
+    {
+        var f=Rica();
+        if(!f.Horta.EnviarRede) f.Horta.AlternarDestino();
+        while(f.Tempo%100!=0) f.Avancar(.25);
+        int colheitas=f.Horta.Colheitas;
+        bool rega=false, bomba=false;
+        var c=Ouvir(f,new(-12,1.5f,3),60,"estufa ",(e,_)=> { rega|=e.Continuos.Exists(s=>s.Som==Mistura.Aspersor); bomba|=e.Continuos.Exists(s=>s.Som==Mistura.Bomba && s.Fase is >=0 and <4); });
+        Verificar(c["estufa colheita"]==f.Horta.Colheitas-colheitas && rega && bomba && !c.ContainsKey("estufa credito"),$"Colheitas {c["estufa colheita"]}");
+        Juntar(c);
+        int depositados=f.Horta.Enviados-f.Linha.EmTransito.Count;
+        c=Ouvir(f,new(12,1.5f,2),60,"celeiro ");
+        Verificar(c["celeiro caixa"]==f.Horta.Enviados-f.Linha.EmTransito.Count-depositados,$"Caixas {c["celeiro caixa"]}");
+        Juntar(c);
+        f.Horta.AlternarDestino();
+        colheitas=f.Horta.Colheitas;
+        c=Ouvir(f,new(12,1.5f,2),60,"venda ");
+        Verificar(c["venda credito"]==f.Horta.Colheitas-colheitas,"Vendas");
+        Juntar(c);
+        Aplicar(f.Plantar(new Lavoura { X=-60,Z=-10,Largura=12,Fundura=8 }));
+        bool portico=false;
+        c=Ouvir(f,new(-50,1.5f,-1),70,"campo ",(e,_)=>portico|=e.Continuos.Exists(s=>s.Som==Mistura.Portico));
+        Verificar(portico && c["campo graos"]>=10,$"Trigo {c["campo graos"]}");
+        Juntar(c);
+    }
+    // Sala dos Mochis: um sino por lanche, os pratos, as mordidas, os pulos e os goles.
+    {
+        var f=Rica();
+        Dar(f,(Insumo.Morango,5),(Insumo.Pao,5));
+        var escuta=new Escuta(palco);
+        System.Numerics.Vector3 sala=new(5.8f,1.5f,-5);
+        escuta.Observar(f,sala,false,dt);
+        f.Servir();
+        escuta.Observar(f,sala,false,dt);
+        Verificar(escuta.Eventos.Count(e=>e.Som==Mistura.Prato && e.Espera>2)==2,"Dois pratos chegam depois da esteira");
+        var c=Ouvir(f,sala,60,"sala ");
+        Verificar(c["sala sino"]==1 && c["sala comer"]==6 && c["sala mochi_pulo"]==2 && c["sala mochi_feliz"]==1 && c["sala meta"]==1 && c["sala inspiracao"]>=1,$"Lanche {string.Join(", ",c)}");
+        Verificar(!c.ContainsKey("sala beber") || c["sala beber"]%2==0,"Goles pela metade");
+        Juntar(c);
+    }
+    eventosDeReferencia??=tudo;
+    foreach(var (nome,n) in tudo) Verificar(eventosDeReferencia.GetValueOrDefault(nome)==n,$"{nome}: {n} a {fps} FPS e {eventosDeReferencia.GetValueOrDefault(nome)} a 5 FPS");
+    Verificar(eventosDeReferencia.Count==tudo.Count,"Sons diferentes entre taxas de quadros");
+    if(fps==60) Console.WriteLine($"V0.31 · {tudo.Values.Sum()} eventos iguais de 5 a 144 FPS");
+
+    // Vozes: nunca mais do que o elenco, sem revezar máquinas iguais e sem corte seco.
+    {
+        var elenco=new Elenco(4,4);
+        List<Continuo> fontes=[];
+        for(int i=0;i<9;i++) fontes.Add(new(i,Mistura.Draga,default,.5f+(i<4 ? .01f : 0)));
+        for(int q=0;q<fps;q++) elenco.Escalar(fontes,dt);
+        List<int> Tocando() => [..elenco.Vozes.Where(v=>v.Alvo>0).Select(v=>v.Chave).Order()];
+        Verificar(Tocando().SequenceEqual([0,1,2,3]),"As mais fortes entram");
+        // As outras ficam um pouco mais altas e ninguém troca de lugar.
+        for(int i=4;i<9;i++) fontes[i]=fontes[i] with { Ganho=.7f };
+        for(int q=0;q<fps;q++) { elenco.Escalar(fontes,dt); Verificar(elenco.Vozes.All(v=>!v.Estreia),"Vozes se revezando"); }
+        fontes[8]=fontes[8] with { Ganho=1 };
+        float maior=0;
+        var antes=elenco.Vozes.Select(v=>v.Ganho).ToArray();
+        for(int q=0;q<fps;q++)
+        {
+            elenco.Escalar(fontes,dt);
+            for(int i=0;i<elenco.Vozes.Length;i++) { maior=Math.Max(maior,Math.Abs(elenco.Vozes[i].Ganho-antes[i])); antes[i]=elenco.Vozes[i].Ganho; }
+            Verificar(elenco.Vozes.Count(v=>v.Alvo>0)==4,"Vozes demais");
+        }
+        Verificar(Tocando().Contains(8) && maior<=dt/.15f+.001f,$"Troca de voz com degrau de {maior}");
+        for(int q=0;q<fps;q++) elenco.Escalar([],dt);
+        Verificar(elenco.Vozes.All(v=>v.Som==null),"Voz presa");
+    }
+
+    // Campo: pássaros só no seco, trovões só na chuva, e quase a mesma quantidade em qualquer taxa de quadros.
+    {
+        List<System.Numerics.Vector3> arvores=[new(10,4,5),new(-8,4,13),new(-20,4,3),new(3,4,17)];
+        foreach(var (molhado,lugar) in new[]{(0f,Lugar.Campo),(1f,Lugar.Campo),(0f,Lugar.Casa)})
+        {
+            var campo=new Ambiencia(arvores);
+            List<Evento> eventos=[];
+            for(int i=0;i<600*fps;i++) campo.Avancar(dt,molhado,lugar,new(0,1.5f,8),eventos);
+            int De(params Som[] sons) => eventos.Count(e=>sons.Contains(e.Som));
+            int passaros=De(Mistura.Passaro,Mistura.Corruira), trovoes=De(Mistura.TrovaoLonge,Mistura.TrovaoPerto);
+            Verificar(molhado==0 ? passaros is >60 and <110 && trovoes==0 : passaros==0 && trovoes is >25 and <45,$"{passaros} pássaros e {trovoes} trovões");
+            Verificar(De(Mistura.Rajada) is >30 and <50 && De(Mistura.Sapo)>(molhado==0 ? 40 : 120) && (De(Mistura.Estalo)>0)==(lugar==Lugar.Casa),"Rajadas, sapos e estalos");
+            Verificar(eventos.All(e=>e.Onde!=null),"Som do campo sem lugar");
+        }
+    }
+}
+
+// Onde se está muda o fundo. Paredes abafam o que vem de fora e a porta aberta deixa entrar.
+{
+    var f=new Fazenda();
+    System.Numerics.Vector3 estufa=new(-15.9f,0,2.65f);
+    Lugar Em(float x,float z) => Ambiencia.Onde(x,z,f,estufa);
+    Verificar(Em(PlantaBaixa.X+.68f,PlantaBaixa.Z+3.22f)==Lugar.Casa && Em(PlantaBaixa.X+1.8f,PlantaBaixa.Z-5.7f)==Lugar.Varanda && Em(0,11.6f)==Lugar.Campo && Em(-15.9f,2.65f)==Lugar.Estufa,"Lugares");
+    f.Industria.Galpoes.Add(new Galpao { Id=1,Local=new(-60,0,1) });
+    Verificar(Em(-60,8)==Lugar.Galpao && Em(-52,0)==Lugar.Campo,"Galpão girado");
+    Verificar(Ambiencia.Onde(-60,8,null,estufa)==Lugar.Campo,"Sem fazenda");
+    Fundo sol=Fundo.De(Lugar.Campo,0,0), chuva=Fundo.De(Lugar.Campo,1,0), casa=Fundo.De(Lugar.Casa,1,0), aberta=Fundo.De(Lugar.Casa,1,1);
+    Verificar(sol is { Vento:1,Insetos:1,Chuva:0,Telhado:0,Vidro:0,Abafado:0 } && chuva is { Insetos:0,Chuva:1 },"Céu aberto");
+    Verificar(casa is { Telhado:1,Casa:1,Abafado:1,Interno:0 } && sol.Interno==1 && aberta.Abafado is >0 and <1 && Fundo.De(Lugar.Varanda,0,1).Interno<1,"Paredes");
+    Verificar(Fundo.Corte(1)<701 && Fundo.Corte(0)==18000 && Fundo.Corte(.45f) is >2000 and <8000 && Fundo.Perda(0)==0 && Fundo.Perda(1)==-8,"Filtro da parede");
+    Verificar(Fundo.De(Lugar.Galpao,1,0) is { Vidro:1,Estufa:>0 } && Fundo.De(Lugar.Alto,0,0) is { Abafado:0,Interno:0 },"Vidro e vista aérea");
+    var passagem=sol;
+    for(int i=0;i<4;i++) passagem=passagem.Rumo(casa,.25f);
+    Verificar(passagem==casa,"Passagem entre dois lugares");
+    var margem=Ambiencia.Margem(new(0,1.5f,11));
+    Verificar(Math.Abs(margem.X-7)<.001f && Ambiencia.Margem(new(13,1.5f,11)).X==13,"Margem do lago");
+}
+Console.WriteLine("V0.31 · passos, máquinas, ponte, mesa, vozes, campo e paredes OK");

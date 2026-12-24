@@ -84,3 +84,24 @@ Nenhum novo arquivo de modelo ou textura de terceiros foi importado.
 | Fotos do menu | Capturas do jogo em 1920 × 1080 | [entrada](../../game/Capas/v0.30-entrada.png), [galpão](../../game/Capas/v0.30-galpao.png), [mochis](../../game/Capas/v0.30-mochis.png), [campo](../../game/Capas/v0.30-campo.png), [moinho](../../game/Capas/v0.30-moinho.png) e [lago](../../game/Capas/v0.30-lago.png) |
 
 O moinho do [KayKit](../../game/Modelos/Fazenda.md) continua intacto. O anexo é uma peça própria encostada nele.
+
+## V0.31 · Sons
+
+São 157 arquivos WAV em [game/Sons](../../game/Sons), com 11,7 MiB. O próprio projeto os criou por código, sem gravações, amostras ou pacotes de terceiros. Não há licença externa a registrar. O som de cada linha sai do arquivo indicado, e [pedido.txt](../../sons/pedido.txt) descreve um por um.
+
+| Família | Conteúdo | Arquivos | Fonte |
+| --- | --- | --- | --- |
+| Ambiente | Vento, rajadas, seis pássaros, grilos, sapos, lago, chuva no campo, no telhado e no vidro, trovões, casa e estufa | 23 | [Ambiente.cs](../../sons/Ambiente.cs) |
+| Máquinas | Motores, batidas, baldes, prensa, pás do moinho, fim de lote e encomenda | 28 | [Maquinas.cs](../../sons/Maquinas.cs) |
+| Transporte | Esteira, itens, separador, ponte rolante, pórtico, grãos, água, colheita e caixas | 19 | [Transporte.cs](../../sons/Transporte.cs) |
+| Jogador | Passos em cinco pisos, porta, ferramentas, obras, interruptores e sinais da interface | 49 | [Jogador.cs](../../sons/Jogador.cs) |
+| Mochis | Vozes, comida, água, brinquedos, sino do lanche e conquistas | 38 | [Mochis.cs](../../sons/Mochis.cs) |
+
+Regra para um som novo:
+
+1. Descreva em `pedido.txt` o que se deve ouvir, com a classe e a duração.
+2. Escreva a receita na família dele e rode `./sons/gerar.command`. A última linha precisa dizer `0 fora`.
+3. Ouça na [página de escuta](../../sons/ouvir.html). A medida só pega defeitos técnicos.
+4. Guarde o WAV e o `.import` que o Godot cria ao lado dele. O `.import` traz a compactação escolhida.
+
+Se um dia uma gravação de terceiros entrar, registre autor, origem e licença nesta seção, como nos modelos. A [folha de ondas](../v0.31-sons.png) mostra oito exemplos, com o espectro de cada um. A foto de [Ajustes](../v0.31-ajustes.png) é uma captura do jogo.

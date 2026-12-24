@@ -87,11 +87,13 @@ public sealed partial class DemoSolar
     void TrocarReceita(MaquinaMina forno)
     {
         Fazenda.TrocarReceita(forno.Id);
+        sons.Sinal(Mistura.Girar);
         Avisar($"{forno.Tipo} {forno.Id}: agora faz {Nome(forno.Produto.Tipo,2)}. O que havia dentro voltou ao inventário.");
     }
 
     void Informar(string? erro,string sucesso)
     {
+        if (erro!=null) sons.Sinal(Mistura.Recusa);
         estadoBolsa.Text=erro ?? sucesso;
         estadoBolsa.AddThemeColorOverride("font_color",new Color(erro==null ? Verde : Coral));
     }
@@ -99,23 +101,34 @@ public sealed partial class DemoSolar
     void MostrarPagina(int qual)
     {
         paginaBolsa=qual;
+        sons.Sinal(Mistura.Aba);
         AtualizarBolsa();
     }
 
     static string Comando(Producao m) => !m.Instalada ? "Construir" : m.Ligada ? "Pausar" : "Retomar";
 
+    // A primeira vez constrói a máquina. As outras mexem no interruptor dela.
+    string? Acionar(Extrator tipo)
+    {
+        var m=Fazenda.Bolsa.Maquina(tipo);
+        bool pronta=m.Instalada;
+        var erro=Fazenda.Bolsa.Acionar(tipo);
+        if (erro!=null) return erro;
+        if (pronta) Chave(m.Ligada); else sons.Agir(Mistura.Construir);
+        return null;
+    }
+
     void AcionarExtrator(Extrator tipo)
     {
         var b=Fazenda.Bolsa;
         if (!b.Maquina(tipo).Instalada && !exterior.NaBancada) return;
-        var erro=b.Acionar(tipo);
-        Informar(erro,$"{tipo} {(b.Maquina(tipo).Ligada ? "em produção" : "em pausa")}. M para visitar.");
-        sons.Clicar();
+        Informar(Acionar(tipo),$"{tipo} {(b.Maquina(tipo).Ligada ? "em produção" : "em pausa")}. M para visitar.");
         AtualizarBolsa();
     }
 
     void AbrirBolsa(bool abrir)
     {
+        sons.Sinal(abrir ? Mistura.Abrir : Mistura.Fechar);
         camada.Show();
         // A aba combina com o que está na mira.
         if (abrir) paginaBolsa=exterior.VistaCultivo ? 2 : exterior.VistaMina || exterior.NoGalpao>0 ? 1 : 0;
@@ -133,9 +146,10 @@ public sealed partial class DemoSolar
         if (!exterior.NaBancada) return;
         var b=Fazenda.Bolsa;
         int lotes=acao==2 ? b.Lotes(Inventario.Serragem) : 1;
-        Informar(acao==0 ? b.Construir() : b.Serrar(lotes),
-            acao==0 ? "Bancada construída! Agora você pode serrar madeira." : $"+{2*lotes} tábuas no inventário");
-        sons.Clicar();
+        var erro=acao==0 ? b.Construir() : b.Serrar(lotes);
+        Informar(erro,acao==0 ? "Bancada construída! Agora você pode serrar madeira." : $"+{2*lotes} tábuas no inventário");
+        if (erro==null && acao==0) sons.Agir(Mistura.Construir);
+        else if (erro==null) Colher(Mistura.Machado);
         AtualizarBolsa();
     }
 

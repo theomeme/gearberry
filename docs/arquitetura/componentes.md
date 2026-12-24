@@ -11,6 +11,7 @@
 | Bibliotecas padrão .NET | System.Collections.Generic e LINQ para a rede, System.Text.Json e System.IO para a partida | [Energia.cs](../../game/Lar/Energia.cs) e [Partida.cs](../../game/Lar/Partida.cs) |
 | GDScript do Godot | Painel global F3 e testes que dirigem a cena | [Desempenho.gd](../../game/Desempenho.gd) e [testes](../../testes) |
 | Kenney, Quaternius e KayKit | Coleções de modelos locais CC0, com procedência por arquivo | [Inventário de assets](gerenciamento-de-assets.md) |
+| Oficina de sons, em C# com a biblioteca padrão | Gera os WAVs do jogo antes de ele rodar. Não acompanha o jogo e não declara pacotes | [Sons.csproj](../../sons/Sons.csproj) e [guia](../../sons/README.md) |
 
 O projeto do jogo não declara pacotes adicionais via `PackageReference`. O [lançador macOS](../../Jogar.command) usa zsh, dotnet e Godot, além de unzip para versões arquivadas. Python 3 executa o [arquivador](../../versoes/salvar.py). Mermaid serve à documentação.
 
@@ -54,6 +55,8 @@ flowchart TD
     S --> AC[Registro, cano de vidro e tigela]
     S --> MS[Mesa e portinhola]
     D --> CO[Comandos - painel F1]
+    C --> SO[Som - fundos, vozes, toques e sinais]
+    SO --> OV[Ouvinte - AudioListener3D]
 ```
 
 Árvore parcial. [Jogo.tscn](../../game/Lar/Jogo.tscn) instancia [Casa.tscn](../../game/Lar/Casa.tscn). [Casa.cs](../../game/Lar/Casa.cs) monta os filhos em execução. Para inspecioná-los, abra a árvore **Remota** com o jogo rodando.
@@ -72,6 +75,7 @@ flowchart TD
 | [Verticais](../../game/Lar/Verticais.cs) | Aparência da torre de cultivo e do silo. As regras ficam em Industria e a energia vem de Fazenda. [ADR 026](../adr/026-torre-de-cultivo.md). |
 | [Mesa](../../game/Lar/Mesa.cs) | Comida, horário do lanche e metas em C# puro. [MesaDosMochis](../../game/Lar/MesaDosMochis.cs) desenha a mesa e conduz os quatro Mochis. [ADR 028](../adr/028-mesa-dos-mochis.md). |
 | [Foco](../../game/Lar/Foco.cs) e [HudPasseio](../../game/Lar/HudPasseio.cs) | Passeio resolve o alvo. DemoSolar apresenta os comandos e o estado em uma camada de interface. [ADR 012](../adr/012-foco.md). |
+| [Escuta](../../game/Lar/Escuta.cs), [Ambiencia](../../game/Lar/Ambiencia.cs) e [Mistura](../../game/Lar/Mistura.cs) | O que se ouve, onde e em que volume, em C# puro. Leem a Fazenda e não a alteram. [SomDaFazenda](../../game/Lar/SomDaFazenda.cs) toca o resultado, e [Ouvido](../../game/Lar/Ouvido.cs) informa o piso, o céu e o lugar das máquinas fixas. [ADR 029](../adr/029-som.md). |
 | [DemoSolar](../../game/Lar/DemoSolar.cs) | Classe C# que liga a interface à Fazenda e atualiza [QuintalSolar](../../game/Lar/QuintalSolar.cs), responsável pela representação da grade. |
 | [Central](../../game/Lar/Central.cs) | Regras em C# puro. [PainelTorre](../../game/Lar/PainelTorre.cs) integra comandos e monitor na classe DemoSolar. [Terminal](../../game/Lar/Terminal.cs) exibe as luzes e o estoque. [ADR 008](../adr/008-central-da-torre.md). |
 | [Inventario](../../game/Lar/Inventario.cs) | Receitas, saldos, prazos e ciclos em C# puro. [Extracao](../../game/Lar/Extracao.cs) representa os postos do [ADR 011](../adr/011-extracao.md). [Coleta](../../game/Lar/Coleta.cs) registra as fontes e mostra a reposição. [PainelInventario](../../game/Lar/PainelInventario.cs) apresenta as ações. [ADR 010](../adr/010-materiais.md). |
@@ -129,3 +133,14 @@ Sem novas dependências. Ver os ADRs [020](../adr/020-planta-da-casa.md), [021](
 - **Testes.** [construcoes.gd](../../testes/construcoes.gd) tem os roteiros `galpao`, `trigo` e `mesa`. A parte `construcoes` de [cenario.gd](../../testes/cenario.gd) compara o que se vê com o que bloqueia em volta das obras novas.
 
 Sem novas dependências. Ver os ADRs [025](../adr/025-galpao-de-vidro.md), [026](../adr/026-torre-de-cultivo.md), [027](../adr/027-trigo-e-moinho.md) e [028](../adr/028-mesa-dos-mochis.md).
+
+## Som da V0.31
+
+- **Regras.** [Escuta](../../game/Lar/Escuta.cs) compara a Fazenda com o quadro anterior e devolve toques e sons contínuos. `Elenco`, no mesmo arquivo, escolhe as 14 fontes mais fortes. [Ambiencia](../../game/Lar/Ambiencia.cs) decide onde o jogador está, o fundo de cada lugar, o que a natureza faz e o ritmo dos passos. Nenhuma delas conhece o Godot.
+- **Mesa.** [Mistura](../../game/Lar/Mistura.cs) lista os 101 sons com arquivo, volume, alcance e pista. Para mudar o volume de um som, comece por ela.
+- **Saída.** [SomDaFazenda](../../game/Lar/SomDaFazenda.cs) é um nó de Casa com 7 camadas de fundo, 14 vozes contínuas e 6 de reserva para as que estão sumindo, 14 toques no mundo e 5 sinais. As [pistas](../../game/default_bus_layout.tres) do Godot têm os volumes, os filtros das paredes e um limitador em −1 dB.
+- **Comandos.** Os painéis chamam `Sinal` para um aviso e `Agir` para um gesto no mundo. Se um comando pede mais de um, toca o de maior peso. Os botões respondem sozinhos, inclusive os de telas criadas depois.
+- **Arquivos.** A [oficina](../../sons/README.md) grava os WAVs em [game/Sons](../../game/Sons), e o Godot os compacta ao importar. O [lançador](../../Jogar.command) importa os que faltarem.
+- **Testes.** [som.gd](../../testes/som.gd) tem os roteiros `menu`, `comandos`, `maquinas` e `mundo`. Sem nome, ele roda os quatro e exige que todos os sons da mesa tenham tocado.
+
+[Sons.cs](../../game/Sons.cs) continua só nas cenas históricas. Sem novas dependências no jogo. Ver o [ADR 029](../adr/029-som.md).

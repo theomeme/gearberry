@@ -123,3 +123,16 @@ O carinho nos Mochis e a pose da câmera aérea são transitórios. A preferênc
 A validação recusa galpões, campos e máquinas sobrepostos, máquina fora de uma vaga do seu galpão, padaria ao ar livre, moinho em outro lugar, campo fora das medidas, caçamba acima de 12, viagem com mais de oito itens e refeição com mais porções que a mesa. A luz das torres é recalculada no primeiro passo e não fica gravada.
 
 Uma partida da V0.29 abre com o moinho parado, a mesa vazia e as máquinas nos mesmos lugares. No sentido contrário, a V0.29 recusa uma partida com itens ou máquinas novas e deixa o arquivo como está. Sem eles, ela abre, e salvar por lá descarta galpões, campos, moinho e mesa. Ver os ADRs [025](../adr/025-galpao-de-vidro.md), [026](../adr/026-torre-de-cultivo.md), [027](../adr/027-trigo-e-moinho.md) e [028](../adr/028-mesa-dos-mochis.md).
+
+## V0.31 · Volumes
+
+O formato da partida não mudou. As classes que ela grava são as mesmas da V0.30, e o som não guarda nada sobre a fazenda.
+
+`user://preferencias.cfg` ganha duas chaves na seção `jogo`, ao lado de `volume`, `mouse` e `nitidez`.
+
+| Chave | Valores | O que controla |
+| --- | --- | --- |
+| `ambiente` | 0 a 100, com 100 na primeira vez | Campo, chuva e cômodos |
+| `efeitos` | 0 a 100, com 100 na primeira vez | Máquinas, passos, Mochis e botões |
+
+`volume` continua como volume geral e vale para os dois. Um valor fora da faixa ou de outro tipo volta para dentro dela. A V0.30 lê o mesmo arquivo e conserva as chaves que não conhece. Ver o [ADR 029](../adr/029-som.md).

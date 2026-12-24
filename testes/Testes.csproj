@@ -21,6 +21,9 @@
     <Compile Include="../game/Lar/Irrigacao.cs" Link="Irrigacao.cs" />
     <Compile Include="../game/Lar/Rotina.cs" Link="Rotina.cs" />
     <Compile Include="../game/Lar/Energia.cs" Link="Energia.cs" />
+    <Compile Include="../game/Lar/Mistura.cs" Link="Mistura.cs" />
+    <Compile Include="../game/Lar/Ambiencia.cs" Link="Ambiencia.cs" />
+    <Compile Include="../game/Lar/Escuta.cs" Link="Escuta.cs" />
     <Compile Include="../game/Lanche.cs" Link="Lanche.cs" />
     <Compile Include="../game/Montagem.cs" Link="Montagem.cs" />
     <Compile Include="../game/Historico.cs" Link="Historico.cs" />

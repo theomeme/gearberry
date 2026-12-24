@@ -109,19 +109,20 @@ public sealed partial class MapaTubos
         aviso="";
         if(inicio is not {} de)
         {
-            if(!Aberta(p)) { aviso="Há algo neste lugar. Comece em uma porta ou em terreno livre."; return; }
+            if(!Aberta(p)) { Recusar("Há algo neste lugar. Comece em uma porta ou em terreno livre."); return; }
+            soar(Mistura.Toque);
             inicio=comeco=p;
             cadeia.Clear();
             pontes.Clear();
             return;
         }
-        if(p==de) { inicio=null; return; }
-        if(Bloqueado(de,p)) { aviso=elevando ? "A esteira elevada precisa de terreno livre embaixo." :
-            "Há algo no caminho.   R   Inverte a curva. Você também pode marcar mais curvas."; return; }
+        if(p==de) { inicio=null; soar(Mistura.Toque); return; }
+        if(Bloqueado(de,p)) { Recusar(elevando ? "A esteira elevada precisa de terreno livre embaixo." :
+            "Há algo no caminho.   R   Inverte a curva. Você também pode marcar mais curvas."); return; }
         var antes=rede.Copiar();
         if(elevando)
         {
-            if(rede.Elevar(de,p) is {} erro) { aviso=erro; return; }
+            if(rede.Elevar(de,p) is {} erro) { Recusar(erro); return; }
             pontes.Add((de,p));
             elevando=false;
         }
@@ -131,6 +132,7 @@ public sealed partial class MapaTubos
             cadeia.AddRange(Industria.Passos(de,p,vertical));
         }
         copias.Push(antes);
+        soar(Mistura.LigarEsteira);
         // Vale desenhar em qualquer ordem: o trecho sempre sai de uma saída e chega a uma entrada.
         // Da entrada à saída da mesma máquina, a linha está apenas passando por ela.
         var origem=comeco;
@@ -148,12 +150,14 @@ public sealed partial class MapaTubos
         {
             copias.Push(fazenda.Industria.Copiar());
             fazenda.Industria.Baixar(ponte);
+            soar(Mistura.Desmontar);
             Recolher();
             return;
         }
         if(SobMouse() is not {} cano) return;
         copias.Push(fazenda.Industria.Copiar());
         fazenda.Industria.Editar(Rede.Trecho(cano,terminais),true);
+        soar(Mistura.Desmontar);
         Recolher();
     }
 
@@ -174,27 +178,29 @@ public sealed partial class MapaTubos
 
     void Separar()
     {
-        if(!fazenda.Pesquisa.Tem(Descoberta.Separador)) { aviso="Descubra o separador na torre com U para escolher o que passa em cada esteira."; return; }
+        if(!fazenda.Pesquisa.Tem(Descoberta.Separador)) { Recusar("Descubra o separador na torre com U para escolher o que passa em cada esteira."); return; }
         if(SobMouse() is not {} cano)
         {
-            if(ferramenta==Ferramenta.Separar) aviso="Aponte para um trecho de esteira no chão.";
+            if(ferramenta==Ferramenta.Separar) Recusar("Aponte para um trecho de esteira no chão.");
             else Escolher(Ferramenta.Separar);
             return;
         }
         var rede=fazenda.Industria;
         // Só o que a fazenda já produz entra na volta.
         var itens=rede.Circulam();
-        if(itens.Count==0) { aviso="Construa uma máquina ou um campo antes de separar itens."; return; }
+        if(itens.Count==0) { Recusar("Construa uma máquina ou um campo antes de separar itens."); return; }
         copias.Push(rede.Copiar());
         int atual=rede.Filtrado(cano) is {} t ? itens.IndexOf(t) : -1;
         Insumo? novo=atual+1<itens.Count ? itens[atual+1] : null;
         rede.Filtrar(cano,novo);
+        soar(Mistura.Separador);
         aviso=novo is {} n ? $"Separador: aqui só passa {DemoSolar.Nome(n)}, e na bifurcação esse item sempre vem por aqui.   C   Próximo item" : "Separador removido. O trecho aceita qualquer item.";
     }
 
     void AlternarPonte()
     {
-        if(!fazenda.Pesquisa.Tem(Descoberta.EsteiraElevada)) { aviso="Descubra a esteira elevada na torre com U para cruzar linhas."; return; }
+        if(!fazenda.Pesquisa.Tem(Descoberta.EsteiraElevada)) { Recusar("Descubra a esteira elevada na torre com U para cruzar linhas."); return; }
+        soar(Mistura.Aba);
         elevando=!elevando;
         ferramenta=Ferramenta.Tracar;
     }

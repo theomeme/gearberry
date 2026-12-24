@@ -20,6 +20,7 @@ public sealed partial class DemoSolar
         bool abrir = !logistica.Visible;
         FecharPaginas();
         logistica.Visible = abrir;
+        sons.Sinal(Mistura.Aba);
         aba.Text = logistica.Visible ? "Regras" : "G   Logística";
         resultadoCompra.Text = "";
         AtualizarTorre();
@@ -64,12 +65,13 @@ public sealed partial class DemoSolar
         {
             if (torre.Visible) ExibirTorre(false);
             camada.Show();
-            Avisar("Monte o poço (9) e a estufa (0) para ativar o distribuidor.");
+            Recusar("Monte o poço (9) e a estufa (0) para ativar o distribuidor.");
             return;
         }
         if (torre.Visible) ExibirTorre(false);
         camada.Show();
         duracaoAviso=0;
+        sons.Sinal(Mistura.Aba);
         exterior.Ir(vista);
         AtualizarInterface();
     }

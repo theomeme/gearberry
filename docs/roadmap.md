@@ -24,10 +24,19 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.28 | Entregue | Gastar inspiração dos Mochis e componentes em seis descobertas, separar itens e cruzar esteiras por um piso de vidro. |
 | V0.29 | Entregue | Construir tudo por uma vista aérea, sair da varanda para o quintal, levar a água do poço aos Mochis e ver um horizonte completo com sol e chuva. |
 | V0.30 | Entregue | Plantar trigo por área e moer no moinho, montar máquinas dentro de um galpão de vidro, colher morangos em uma torre e servir o lanche dos Mochis. |
+| V0.31 | Entregue | Ouvir o campo, a chuva, os passos, cada máquina e a resposta de cada comando, com volumes separados para ambiente e efeitos. |
 
 ## Próximos experimentos
 
-Observar duas ou três partidas antes de definir a próxima versão. A V0.30 deixa cinco perguntas para essas sessões.
+**Primeiro passo.** O desenvolvedor ouve a V0.31 com fones e marca o que incomodar na [página de escuta](../sons/ouvir.html). Os sons foram medidos, e ninguém os ouviu antes do fechamento da versão. A lista marcada define o que refazer.
+
+Depois, observar duas ou três partidas antes de definir a próxima versão. A V0.31 deixa três perguntas para essas sessões.
+
+1. Enquanto constrói pela vista aérea, a pessoa percebe pelo som que uma máquina parou?
+2. Depois de meia hora, algum som cansa? Ela baixa algum dos volumes?
+3. Ela sente falta de música?
+
+A V0.30 deixa outras cinco.
 
 1. A pessoa entende que o trigo, o moinho, a padaria e a mesa formam uma linha só? Em que ponto ela para?
 2. Ela percebe que a torre de cultivo depende dos painéis da grade?
@@ -40,7 +49,8 @@ As perguntas da V0.29 sobre a água da casa, a varanda e a primeira descoberta t
 ## Ideias sem versão definida
 
 - Uma segunda leva de descobertas, para dar uso à inspiração depois das seis primeiras. Ficou mais importante na V0.30, porque os lanches também rendem inspiração.
-- Som ambiente para chuva, vento, água, passos, moinho e ponte rolante. O jogo só tem efeitos de ação.
+- Trilha sonora. Ficou fora da V0.31 de propósito, para saber antes se os sons bastam. Uma opção é uma trilha que cresce com a fazenda e se cala quando alguém caminha.
+- Vozes diferentes para cada Mochi. Hoje os cinco dividem as mesmas falas.
 - Pomar com árvores plantadas pelo jogador e colheita própria. Fez parte das propostas da V0.30 e ficou para depois.
 - Encomendas ou uma feira para vender morangos, pães e tortas. Hoje eles só vão à mesa dos Mochis.
 - Necessidades individuais e evolução dos Mochis. O rodízio de água da V0.29 e o lanche da V0.30 são iguais para todos. Um prato preferido por Mochi seria o próximo passo.

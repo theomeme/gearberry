@@ -64,6 +64,13 @@ for foto in Capas/*.png(N); do
         importar=1
     fi
 done
+for som in Sons/*.wav(N); do
+    amostras=(.godot/imported/"${som:t}"-*.sample(N))
+    if [[ ! -f "$som.import" || ${#amostras} == 0 || "$som" -nt "$registro" ]]; then
+        importar=1
+        break
+    fi
+done
 if (( importar )); then
     "$godot" --headless --path . --import
     for modelo in "${modelos[@]}"; do

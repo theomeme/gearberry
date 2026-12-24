@@ -16,6 +16,9 @@ public sealed class Clima
     readonly float sombra;
     float molhado = -1, recuoAnterior = -1;
 
+    // De sol, em 0, a chuva, em 1.
+    public float Molhado => Max(0, molhado);
+
     public Clima(Node3D pai, Environment ambiente, DirectionalLight3D luz, Material nuvens)
     {
         this.ambiente = ambiente;

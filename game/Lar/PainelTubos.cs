@@ -21,7 +21,7 @@ public sealed partial class DemoSolar
         editorTubos.Hide();
         exterior.AddChild(malha);
         malha.Hide();
-        mapaTubos.Montar(vista,(ShaderMaterial)malha.MaterialOverride,fonte,progresso,texto=>{ duracaoAviso=0; Dizer(texto); });
+        mapaTubos.Montar(vista,(ShaderMaterial)malha.MaterialOverride,fonte,progresso,texto=>{ duracaoAviso=0; Dizer(texto); },som=>sons.Agir(som));
     }
 
     void MontarFerramentas()
@@ -64,7 +64,8 @@ public sealed partial class DemoSolar
             Camada.Coleta when Fazenda.Horta.Etapa!=MontagemRural.Completa => "Monte os aspersores e o coletor na estufa principal com 0 e E. Depois use V.",
             _ => null
         };
-        if(falta!=null) { AtualizarInterface(); Avisar(falta); return; }
+        if(falta!=null) { AtualizarInterface(); Recusar(falta); return; }
+        sons.Sinal(Mistura.Aba);
         bool daGrade=Editando || voltarAGrade;
         FecharCamadas();
         Editando=false;

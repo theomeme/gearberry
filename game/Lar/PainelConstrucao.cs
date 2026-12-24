@@ -375,11 +375,11 @@ public sealed partial class DemoSolar
                 Texto(linha, new(), 4, 0, 190, 20, 13, Verde, texto: $"Para {Fazenda.Nome(destino.Tipo)} #{id}");
                 var prioridade = new Button { ToggleMode = true };
                 Botao(linha, prioridade, $"Priorizar{id}", tubo.Prioritaria ? "Prioritário" : "Priorizar",
-                    0, 21, 104, 27, () => Confirmar(Fazenda.Priorizar(m.Id, id)), 13);
+                    0, 21, 104, 27, () => Confirmar(Fazenda.Priorizar(m.Id, id), Mistura.Liga, m.Celula), 13);
                 prioridade.SetPressedNoSignal(tubo.Prioritaria);
                 prioridade.TooltipText = "Atender primeiro. Clique de novo para voltar ao rodízio.";
                 Botao(linha, new(), $"Desligar{id}", "Desligar", 109, 21, 93, 27,
-                    () => Confirmar(Fazenda.Desligar(m.Id, id)), 13);
+                    () => Confirmar(Fazenda.Desligar(m.Id, id), Mistura.Desliga, m.Celula), 13);
             }
         detalhes.Size = new(226, 322 + linhas * 54);
     }

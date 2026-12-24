@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sons do Gearberry</title>
+<style>
+:root { --fundo: #12302d; --linha: #24504a; --sobre: #1a413c; --creme: #fdf1d6; --texto: #c4d9ce; --ouro: #f6c676; --coral: #ff9a80; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.45 "Avenir Next", "Trebuchet MS", "DejaVu Sans", sans-serif; }
+main, header > div { max-width: 940px; margin: 0 auto; padding: 0 20px; }
+header { position: sticky; top: 0; z-index: 1; background: var(--fundo); border-bottom: 1px solid var(--linha); padding: 18px 0 14px; }
+h1 { margin: 0 0 4px; color: var(--creme); font: 700 30px/1.2 Georgia, "DejaVu Serif", serif; }
+h2 { margin: 34px 0 6px; color: var(--ouro); font: 700 21px/1.3 Georgia, "DejaVu Serif", serif; }
+p { margin: 0 0 12px; max-width: 68ch; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+.comandos { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.principal { background: var(--ouro); color: #17312e; font-weight: 600; padding: 8px 18px; border-radius: 10px; min-width: 190px; }
+kbd { color: var(--creme); font: inherit; font-weight: 600; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--linha); scroll-margin: 190px; }
+.tocar { display: grid; grid-template-columns: 26px 190px 1fr; gap: 12px; text-align: left; padding: 11px 6px; }
+.tocar:hover { background: var(--sobre); }
+.tocar svg { width: 18px; height: 18px; margin-top: 3px; fill: var(--ouro); }
+.nome { color: var(--creme); font-weight: 600; overflow-wrap: anywhere; }
+.nome small { display: block; font-weight: 400; color: var(--texto); }
+.marcar { padding: 0 14px; color: var(--texto); }
+.marcar:hover { color: var(--creme); }
+.marcar[aria-pressed=true] { color: var(--coral); font-weight: 600; }
+li.atual { background: var(--sobre); box-shadow: inset 4px 0 var(--ouro); }
+#marcados { margin: 0 0 40px; }
+textarea { width: 100%; min-height: 90px; padding: 12px; font: 15px/1.5 ui-monospace, Menlo, monospace; color: var(--creme); background: #0d2522; border: 1px solid var(--linha); border-radius: 10px; }
+@media (max-width: 640px) { .tocar { grid-template-columns: 26px 1fr; } .texto { grid-column: 2; } .teclas { display: none; } }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Sons do Gearberry</h1>
+  <p>Ouça fora do jogo e marque o que não agradar. Aqui cada som toca no volume do arquivo. No jogo, a mesa de som abaixa quase todos.</p>
+  <div class="comandos">
+    <button class="principal" id="fila">Ouvir em sequência</button>
+    <span class="teclas"><kbd>Espaço</kbd> toca ou para &nbsp; <kbd>↓ ↑</kbd> muda de som &nbsp; <kbd>N</kbd> marca</span>
+  </div>
+</div></header>
+<main>
+  <div id="sons"></div>
+  <section id="marcados"><h2>Marcados</h2>
+    <p id="vazio">Nenhum som marcado.</p>
+    <textarea id="lista" readonly hidden aria-label="Sons marcados"></textarea>
+  </section>
+</main>
+<script>
+// O gerar.command refaz esta lista a partir do pedido.txt.
+// <lista>
+const sons = [
+  {"grupo":"ambiente","nome":"vento","continuo":true,"arquivos":["vento"],"texto":"Brisa contínua em campo aberto. Fica por baixo de tudo do lado de fora, por horas. Três camadas que crescem em momentos diferentes: sopro grave (150 a 500 Hz), copas de árvore (600 a 1.800 Hz) e capim (até 3 kHz, bem baixo). Esquerda e direita parecidas, mas não iguais. Sem assobio e sem varredura que se repita."},
+  {"grupo":"ambiente","nome":"rajada1","continuo":false,"arquivos":["rajada1"],"texto":"Rajada curta no capim alto. Cresce em 1 a 2 s, farfalha e cai."},
+  {"grupo":"ambiente","nome":"rajada2","continuo":false,"arquivos":["rajada2"],"texto":"Rajada na copa de uma árvore próxima. As folhas farfalham em pequenos grãos, com o sopro por baixo."},
+  {"grupo":"ambiente","nome":"rajada3","continuo":false,"arquivos":["rajada3"],"texto":"Rajada longa e grave, que passa ao longe."},
+  {"grupo":"ambiente","nome":"passaro1","continuo":false,"arquivos":["passaro1"],"texto":"Bem-te-vi: três notas, bem-te-VI, a última mais longa e descendente. Timbre um pouco rouco, com harmônicos."},
+  {"grupo":"ambiente","nome":"passaro2","continuo":false,"arquivos":["passaro2"],"texto":"Sabiá: frase flautada de 4 a 6 notas redondas entre 1,6 e 3 kHz."},
+  {"grupo":"ambiente","nome":"passaro3","continuo":false,"arquivos":["passaro3"],"texto":"Pardais: de 3 a 6 pios curtos e irregulares."},
+  {"grupo":"ambiente","nome":"passaro4","continuo":false,"arquivos":["passaro4"],"texto":"Canário: trinado que acelera e termina em uma nota solta."},
+  {"grupo":"ambiente","nome":"passaro5","continuo":false,"arquivos":["passaro5"],"texto":"Rolinha: arrulho grave e abafado, entre 420 e 650 Hz."},
+  {"grupo":"ambiente","nome":"passaro6","continuo":false,"arquivos":["passaro6"],"texto":"Corruíra: gorjeio rápido e borbulhante, ao longe."},
+  {"grupo":"ambiente","nome":"insetos","continuo":true,"arquivos":["insetos"],"texto":"Grilos e cigarras longe, em uma tarde quente. Dois ou três insetos com ritmos próprios, que param e voltam. Tem que ser agradável por horas: nada parado na mesma frequência."},
+  {"grupo":"ambiente","nome":"chuva","continuo":true,"arquivos":["chuva"],"texto":"Chuva de verão em campo aberto, de média para forte. Fundo macio e milhares de gotas de tamanhos variados, algumas grandes e graves em folhas. O peso fica abaixo de 4 kHz, sem chiado de rádio."},
+  {"grupo":"ambiente","nome":"chuva_telhado","continuo":true,"arquivos":["chuva_telhado"],"texto":"A mesma chuva ouvida de dentro da casa, no telhado de barro com forro de madeira. Abafada, entre 150 e 900 Hz, com gotas que se distinguem."},
+  {"grupo":"ambiente","nome":"chuva_vidro","continuo":true,"arquivos":["chuva_vidro"],"texto":"A mesma chuva dentro do galpão de vidro. Toques curtos de vidro, de 1,2 a 3,5 kHz, sobre a água que escorre."},
+  {"grupo":"ambiente","nome":"trovao1","continuo":false,"arquivos":["trovao1"],"texto":"Trovão distante e longo, com três ou quatro ondas. Precisa ser ouvido em caixa pequena, então tem corpo entre 120 e 400 Hz."},
+  {"grupo":"ambiente","nome":"trovao2","continuo":false,"arquivos":["trovao2"],"texto":"Trovão um pouco mais perto: uma pancada surda e a cauda que rola."},
+  {"grupo":"ambiente","nome":"lago","continuo":true,"arquivos":["lago"],"texto":"Água parada que bate de leve na margem, em intervalos irregulares de 1,5 a 3 s, com pequenas bolhas."},
+  {"grupo":"ambiente","nome":"sapo1","continuo":false,"arquivos":["sapo1"],"texto":"Coaxar curto e redondo na beira do lago."},
+  {"grupo":"ambiente","nome":"sapo2","continuo":false,"arquivos":["sapo2"],"texto":"Outro sapo: duas ou três notas ocas, como madeira macia."},
+  {"grupo":"ambiente","nome":"casa","continuo":true,"arquivos":["casa"],"texto":"Interior da casa de madeira em dia de sol. Ar parado e aconchegante, com o vento lá fora quase sumindo atrás da parede. Sem eventos."},
+  {"grupo":"ambiente","nome":"estalo1","continuo":false,"arquivos":["estalo1"],"texto":"A madeira da casa se acomoda, com um rangido curto e macio."},
+  {"grupo":"ambiente","nome":"estalo2","continuo":false,"arquivos":["estalo2"],"texto":"Outro estalo da casa, mais seco e mais grave."},
+  {"grupo":"ambiente","nome":"estufa","continuo":true,"arquivos":["estufa"],"texto":"Dentro da estufa e do galpão de vidro em dia de sol. Ar úmido, gotas espaçadas e uma ventilação bem fraca."},
+  {"grupo":"maquinas","nome":"bomba","continuo":true,"arquivos":["bomba"],"texto":"Bomba do poço, com roda de latão de três raios que dá uma volta por segundo e empurra água para um cano de cobre. Um chuá macio a cada volta e um motor elétrico pequeno, movido a sol."},
+  {"grupo":"maquinas","nome":"cozinha","continuo":true,"arquivos":["cozinha"],"texto":"Tacho de cobre com colher de pau que gira devagar. Ensopado borbulhando em fogo baixo e a colher que raspa o cobre de vez em quando."},
+  {"grupo":"maquinas","nome":"oficina","continuo":true,"arquivos":["oficina"],"texto":"Mesa de engrenagens de latão que monta novelos e brinquedos. Relojoaria miúda, com toques leves e irregulares."},
+  {"grupo":"maquinas","nome":"serraria","continuo":true,"arquivos":["serraria"],"texto":"Serra circular de 86 cm que corta toras. Zumbido quente e o som do corte, que cresce e diminui conforme a tora avança. É a maior chance de irritar: o peso fica abaixo de 1,8 kHz e nada pode zunir."},
+  {"grupo":"maquinas","nome":"pedreira","continuo":true,"arquivos":["pedreira"],"texto":"Pilão sobre blocos de granito. Só o motor e as pedrinhas que rolam. Os golpes vêm de batida1 a batida3, que o jogo toca com a animação."},
+  {"grupo":"maquinas","nome":"batida","continuo":false,"arquivos":["batida1","batida2","batida3"],"texto":"O pilão de ferro cai sobre o granito. Golpe surdo com lascas que caem depois."},
+  {"grupo":"maquinas","nome":"perfuratriz","continuo":true,"arquivos":["perfuratriz"],"texto":"Broca vertical com rosca de latão em rocha com minério. Cinco voltas em 6 s. Moagem granulada que respira a cada volta, com motor grave."},
+  {"grupo":"maquinas","nome":"draga","continuo":true,"arquivos":["draga"],"texto":"Roda de baldes na areia. Só o motor e a areia que escorre. Os baldes vêm de balde1 a balde3."},
+  {"grupo":"maquinas","nome":"balde","continuo":false,"arquivos":["balde1","balde2","balde3"],"texto":"Um balde de latão morde a areia e despeja."},
+  {"grupo":"maquinas","nome":"forno","continuo":true,"arquivos":["forno"],"texto":"Forno de fundição de pedra com chaminé. Fogo grave e cheio, estalos espaçados e o metal que borbulha."},
+  {"grupo":"maquinas","nome":"padaria","continuo":true,"arquivos":["padaria"],"texto":"Forno de barro com brasas para pães e tortas. Fogo pequeno e aconchegante, estalinhos finos. Mais leve e mais agudo que o forno."},
+  {"grupo":"maquinas","nome":"montadora","continuo":true,"arquivos":["montadora"],"texto":"Prensa que monta engrenagens. Só o motor e uma correia pequena. As prensadas vêm de prensa1 a prensa3."},
+  {"grupo":"maquinas","nome":"prensa","continuo":false,"arquivos":["prensa1","prensa2","prensa3"],"texto":"A prensa desce com um sopro de ar e carimba o latão."},
+  {"grupo":"maquinas","nome":"torre","continuo":true,"arquivos":["torre"],"texto":"Torre de cultivo de vidro com quatro andares de morangos. Fio de água que desce e lâmpadas que quase não zunem. É a máquina mais calma."},
+  {"grupo":"maquinas","nome":"moinho","continuo":true,"arquivos":["moinho"],"texto":"Mó de pedra moendo trigo dentro de um anexo de madeira. Pedra pesada que gira, grão que se quebra e dentes de madeira que batem de leve, por volta de dois por segundo."},
+  {"grupo":"maquinas","nome":"pa","continuo":false,"arquivos":["pa1","pa2","pa3"],"texto":"Uma pá do moinho de vento, de pano e madeira, passa perto. Sopro grave e redondo."},
+  {"grupo":"maquinas","nome":"lote","continuo":false,"arquivos":["lote1","lote2","lote3"],"texto":"Uma máquina terminou um lote e o item cai na bandeja de saída. Toque mecânico curto com uma nota curta em dó."},
+  {"grupo":"maquinas","nome":"encomenda","continuo":false,"arquivos":["encomenda"],"texto":"A torre central despacha um fardo: a caixa desliza, assenta e um sininho responde."},
+  {"grupo":"transporte","nome":"esteira","continuo":true,"arquivos":["esteira"],"texto":"Esteira de borracha sobre roletes, a um metro por segundo. Rolar baixo e neutro com um tique macio de emenda. Há dezenas no mapa e oito podem soar juntas, então precisa ser discreta."},
+  {"grupo":"transporte","nome":"item","continuo":false,"arquivos":["item1","item2","item3"],"texto":"Uma tora, uma pedra ou uma peça cai na boca de uma máquina. Toque curto e macio."},
+  {"grupo":"transporte","nome":"separador","continuo":false,"arquivos":["separador"],"texto":"Uma palheta vira e desvia um item da esteira."},
+  {"grupo":"transporte","nome":"ponte","continuo":true,"arquivos":["ponte"],"texto":"Ponte rolante que corre no alto do galpão de vidro a 7 m/s. Motor elétrico e rodas de aço em trilho, com um pouco de eco do galpão."},
+  {"grupo":"transporte","nome":"gancho_pega","continuo":false,"arquivos":["gancho_pega"],"texto":"O gancho desce, engata e a corrente estica com o peso de um caixote de madeira."},
+  {"grupo":"transporte","nome":"gancho_solta","continuo":false,"arquivos":["gancho_solta"],"texto":"O caixote encosta na bandeja e a corrente afrouxa."},
+  {"grupo":"transporte","nome":"portico","continuo":true,"arquivos":["portico"],"texto":"Pórtico que colhe trigo, sobre trilhos, a um metro por segundo. O molinete dá 16 passadas em 6 s e deita as hastes, com o motor grave por baixo."},
+  {"grupo":"transporte","nome":"graos","continuo":false,"arquivos":["graos"],"texto":"Trigo despejado em uma caçamba de metal ou no silo, por cerca de um segundo."},
+  {"grupo":"transporte","nome":"agua_tubo","continuo":true,"arquivos":["agua_tubo"],"texto":"Água correndo dentro de um cano de cobre. Gorgolejo abafado e contínuo."},
+  {"grupo":"transporte","nome":"tubo","continuo":false,"arquivos":["tubo"],"texto":"Uma cápsula atravessa um tubo flexível entre duas máquinas pequenas. Um sopro curto que termina em um ploc macio."},
+  {"grupo":"transporte","nome":"aspersor","continuo":true,"arquivos":["aspersor"],"texto":"Aspersores na estufa. Borrifo fino e gotas que caem nas folhas."},
+  {"grupo":"transporte","nome":"colheita","continuo":false,"arquivos":["colheita1","colheita2","colheita3"],"texto":"O talo se parte e um tomate solta da planta."},
+  {"grupo":"transporte","nome":"caixa","continuo":false,"arquivos":["caixa1","caixa2"],"texto":"Uma caixa com tomates assenta na plataforma de expedição."},
+  {"grupo":"transporte","nome":"processador","continuo":true,"arquivos":["processador"],"texto":"Máquina de ração na sala dos Mochis. Uma rosca de latão gira devagar enquanto uma fruta desce pelo tubo. Pequena, simpática e baixa, porque fica dentro de casa."},
+  {"grupo":"jogador","nome":"passo_grama","continuo":false,"arquivos":["passo_grama1","passo_grama2","passo_grama3","passo_grama4","passo_grama5"],"texto":"Passo na grama. Calcanhar e ponta, com as folhas que amassam."},
+  {"grupo":"jogador","nome":"passo_terra","continuo":false,"arquivos":["passo_terra1","passo_terra2","passo_terra3","passo_terra4","passo_terra5"],"texto":"Passo em terra batida, com alguns grãos."},
+  {"grupo":"jogador","nome":"passo_madeira","continuo":false,"arquivos":["passo_madeira1","passo_madeira2","passo_madeira3","passo_madeira4","passo_madeira5"],"texto":"Passo no assoalho de madeira da casa. Oco e macio."},
+  {"grupo":"jogador","nome":"passo_pedra","continuo":false,"arquivos":["passo_pedra1","passo_pedra2","passo_pedra3","passo_pedra4"],"texto":"Passo em pedra ou no concreto do galpão."},
+  {"grupo":"jogador","nome":"passo_vidro","continuo":false,"arquivos":["passo_vidro1","passo_vidro2","passo_vidro3","passo_vidro4"],"texto":"Passo na passarela de vidro com estrutura de metal, sobre as esteiras."},
+  {"grupo":"jogador","nome":"porta_abre","continuo":false,"arquivos":["porta_abre"],"texto":"As duas folhas de madeira da porta de casa correm para os lados. Roldana e trilho, sem ranger alto."},
+  {"grupo":"jogador","nome":"porta_fecha","continuo":false,"arquivos":["porta_fecha"],"texto":"As duas folhas se encontram e assentam com uma batida macia."},
+  {"grupo":"jogador","nome":"machado","continuo":false,"arquivos":["machado1","machado2","machado3"],"texto":"Machado na tora. Corte seco e corpo de madeira cheia."},
+  {"grupo":"jogador","nome":"picareta","continuo":false,"arquivos":["picareta1","picareta2","picareta3"],"texto":"Picareta na rocha. Tinido curto de aço e lascas, sem doer no ouvido."},
+  {"grupo":"jogador","nome":"pegar","continuo":false,"arquivos":["pegar1","pegar2","pegar3"],"texto":"O jogador pega um item. Pequeno e satisfatório, com uma nota curta que sobe."},
+  {"grupo":"jogador","nome":"colocar","continuo":false,"arquivos":["colocar1","colocar2","colocar3"],"texto":"O jogador deposita um item ou carga em uma máquina. Madeira e peso."},
+  {"grupo":"jogador","nome":"construir","continuo":false,"arquivos":["construir"],"texto":"Uma máquina ou estrutura fica pronta. Duas ou três marteladas, a peça assenta e duas notas confirmam."},
+  {"grupo":"jogador","nome":"construir_grande","continuo":false,"arquivos":["construir_grande"],"texto":"Um galpão ou um campo inteiro fica pronto. O mesmo gesto com mais peso, vidro e metal, e três notas."},
+  {"grupo":"jogador","nome":"desmontar","continuo":false,"arquivos":["desmontar"],"texto":"Uma obra é desmontada. Pinos que saltam e tábuas que se soltam."},
+  {"grupo":"jogador","nome":"girar","continuo":false,"arquivos":["girar"],"texto":"A peça na mão gira 90 graus. Catraca de um dente."},
+  {"grupo":"jogador","nome":"recusa","continuo":false,"arquivos":["recusa"],"texto":"A ação não é possível. Duas notas graves e abafadas, educadas, sem buzina."},
+  {"grupo":"jogador","nome":"ligar_esteira","continuo":false,"arquivos":["ligar_esteira"],"texto":"Um trecho de esteira é ligado. Encaixe de metal e roletes que começam a girar."},
+  {"grupo":"jogador","nome":"ligar_tubo","continuo":false,"arquivos":["ligar_tubo"],"texto":"Um cano é ligado. Rosca de latão e a água que entra."},
+  {"grupo":"jogador","nome":"desfazer","continuo":false,"arquivos":["desfazer"],"texto":"A última obra é desfeita. O gesto de construir ao contrário."},
+  {"grupo":"jogador","nome":"interruptor_liga","continuo":false,"arquivos":["interruptor_liga"],"texto":"Chave de porcelana e latão para cima."},
+  {"grupo":"jogador","nome":"interruptor_desliga","continuo":false,"arquivos":["interruptor_desliga"],"texto":"A mesma chave para baixo."},
+  {"grupo":"jogador","nome":"plantar","continuo":false,"arquivos":["plantar"],"texto":"Uma muda entra na terra e a terra assenta."},
+  {"grupo":"jogador","nome":"arrasto","continuo":false,"arquivos":["arrasto"],"texto":"Tique mínimo por metro enquanto o jogador arrasta uma esteira ou um campo. Toca até dez vezes por segundo."},
+  {"grupo":"mochis","nome":"mochi_oi1","continuo":false,"arquivos":["mochi_oi1"],"texto":"Um Mochi cumprimenta quem chega. Uma sílaba curta e curiosa, que sobe."},
+  {"grupo":"mochis","nome":"mochi_oi2","continuo":false,"arquivos":["mochi_oi2"],"texto":"Outro Mochi, com outra vogal e outro tom."},
+  {"grupo":"mochis","nome":"mochi_feliz1","continuo":false,"arquivos":["mochi_feliz1"],"texto":"O Mochi recebe carinho e dá dois pulinhos. Duas ou três sílabas alegres."},
+  {"grupo":"mochis","nome":"mochi_feliz2","continuo":false,"arquivos":["mochi_feliz2"],"texto":"Outro Mochi contente."},
+  {"grupo":"mochis","nome":"mochi_chama1","continuo":false,"arquivos":["mochi_chama1"],"texto":"Um Mochi fala sozinho no meio da sala. Baixinho."},
+  {"grupo":"mochis","nome":"mochi_chama2","continuo":false,"arquivos":["mochi_chama2"],"texto":"Outro Mochi que resmunga baixinho."},
+  {"grupo":"mochis","nome":"mochi_dorme","continuo":false,"arquivos":["mochi_dorme"],"texto":"Ronquinho de quem dorme: puxa o ar e solta. Fofo, quase só sopro."},
+  {"grupo":"mochis","nome":"mochi_pulo","continuo":false,"arquivos":["mochi_pulo"],"texto":"Pulinho: um gritinho mínimo e as patinhas macias no chão."},
+  {"grupo":"mochis","nome":"comer","continuo":false,"arquivos":["comer1","comer2"],"texto":"O Mochi mastiga duas ou três vezes, crocante e pequeno."},
+  {"grupo":"mochis","nome":"beber","continuo":false,"arquivos":["beber1","beber2"],"texto":"O Mochi lambe a água duas ou três vezes."},
+  {"grupo":"mochis","nome":"novelo","continuo":false,"arquivos":["novelo1","novelo2"],"texto":"O novelo de lã quica no assoalho. Macio, com um fundo de madeira."},
+  {"grupo":"mochis","nome":"racao","continuo":false,"arquivos":["racao"],"texto":"Uma porção de ração cai na tigela de latão."},
+  {"grupo":"mochis","nome":"gota1","continuo":false,"arquivos":["gota1"],"texto":"Gota na tigela de água."},
+  {"grupo":"mochis","nome":"gota2","continuo":false,"arquivos":["gota2"],"texto":"Outra gota, mais aguda."},
+  {"grupo":"mochis","nome":"gota3","continuo":false,"arquivos":["gota3"],"texto":"Outra gota, mais grave."},
+  {"grupo":"mochis","nome":"prato","continuo":false,"arquivos":["prato"],"texto":"Um prato de cerâmica com torta chega à mesa baixa."},
+  {"grupo":"mochis","nome":"sino","continuo":false,"arquivos":["sino"],"texto":"O sininho de latão chama os Mochis para o lanche. Duas batidas."},
+  {"grupo":"mochis","nome":"credito","continuo":false,"arquivos":["credito"],"texto":"A fazenda vendeu algo e ganhou créditos. Toca muito: moedas pequenas e discretas."},
+  {"grupo":"mochis","nome":"inspiracao","continuo":false,"arquivos":["inspiracao"],"texto":"O lanche dos Mochis rendeu inspiração para a pesquisa. Brilho macio, que sobe."},
+  {"grupo":"mochis","nome":"meta","continuo":false,"arquivos":["meta"],"texto":"Uma meta da mesa foi cumprida. Três notas."},
+  {"grupo":"mochis","nome":"objetivo","continuo":false,"arquivos":["objetivo"],"texto":"Um objetivo da campanha foi concluído. Quatro ou cinco notas, a maior alegria do jogo."},
+  {"grupo":"mochis","nome":"descoberta","continuo":false,"arquivos":["descoberta"],"texto":"Uma pesquisa ficou pronta na torre. Curiosa e luminosa."},
+  {"grupo":"mochis","nome":"foco","continuo":false,"arquivos":["foco"],"texto":"O ponteiro ou o teclado passa por um botão. Quase nada, porque toca muito."},
+  {"grupo":"mochis","nome":"toque","continuo":false,"arquivos":["toque"],"texto":"Um botão é apertado. Madeira pequena."},
+  {"grupo":"mochis","nome":"abrir","continuo":false,"arquivos":["abrir"],"texto":"Um painel abre. Papel e madeira, duas notas que sobem."},
+  {"grupo":"mochis","nome":"fechar","continuo":false,"arquivos":["fechar"],"texto":"O painel fecha. As duas notas descem."},
+  {"grupo":"mochis","nome":"aba","continuo":false,"arquivos":["aba"],"texto":"Troca de aba ou de ferramenta."},
+  {"grupo":"mochis","nome":"pausa","continuo":false,"arquivos":["pausa"],"texto":"O jogo pausa. O som cai e abafa."},
+  {"grupo":"mochis","nome":"retoma","continuo":false,"arquivos":["retoma"],"texto":"O jogo volta. O contrário da pausa."},
+  {"grupo":"mochis","nome":"ritmo1","continuo":false,"arquivos":["ritmo1"],"texto":"O tempo volta à velocidade normal."},
+  {"grupo":"mochis","nome":"ritmo3","continuo":false,"arquivos":["ritmo3"],"texto":"O tempo passa a correr três vezes mais rápido."},
+  {"grupo":"mochis","nome":"vista_sobe","continuo":false,"arquivos":["vista_sobe"],"texto":"A câmera sobe para a vista aérea. Sopro curto que se abre."},
+  {"grupo":"mochis","nome":"vista_desce","continuo":false,"arquivos":["vista_desce"],"texto":"A câmera volta para o chão. O contrário."},
+  {"grupo":"mochis","nome":"salvo","continuo":false,"arquivos":["salvo"],"texto":"A partida foi gravada. Um lápis curto no papel e uma nota."},
+  {"grupo":"mochis","nome":"comeco","continuo":false,"arquivos":["comeco"],"texto":"O jogador entra na fazenda pelo menu. Um arpejo aberto que convida."}
+];
+// </lista>
+
+const pasta = "../game/Sons/", grupos = { ambiente: "Campo e casa", maquinas: "Máquinas", transporte: "Transporte e colheita", jogador: "Jogador", mochis: "Mochis e botões" };
+const icone = { parado: "M4 2l12 7-12 7z", tocando: "M3 3h12v12H3z" };
+const guardado = "gearberry-sons", saida = new Audio(), fila = document.getElementById("fila");
+let marcados = new Set(), atual = 0, vez = 0, tocando = false, sequencia = false, espera = 0;
+try { marcados = new Set(JSON.parse(localStorage.getItem(guardado)) ?? []); } catch { }
+
+const linhas = sons.map((som, i) => {
+  const linha = document.createElement("li");
+  linha.innerHTML = `<button class="tocar"><svg viewBox="0 0 18 18" aria-hidden="true"><path/></svg><span class="nome"></span><span class="texto"></span></button><button class="marcar"></button>`;
+  const [tocar, marcar] = linha.children;
+  linha.querySelector(".nome").textContent = som.nome;
+  const detalhe = som.continuo ? "contínuo" : som.arquivos.length > 1 ? som.arquivos.length + " variações" : "";
+  if (detalhe) linha.querySelector(".nome").append(Object.assign(document.createElement("small"), { textContent: detalhe }));
+  linha.querySelector(".texto").textContent = som.texto;
+  tocar.onclick = () => {
+    const tocava = tocando && i === atual;
+    parar();
+    if (tocava) return;
+    if (i !== atual) vez = 0;
+    atual = i;
+    comecar();
+  };
+  marcar.onclick = () => alternar(i);
+  return linha;
+});
+for (const g in grupos) {
+  const titulo = document.createElement("h2"), ul = document.createElement("ul");
+  titulo.textContent = grupos[g];
+  ul.append(...linhas.filter((_, i) => sons[i].grupo === g));
+  document.getElementById("sons").append(titulo, ul);
+}
+
+function comecar() {
+  const som = sons[atual];
+  saida.src = pasta + som.arquivos[vez % som.arquivos.length] + ".wav";
+  saida.loop = som.continuo;
+  tocando = true;
+  // Trocar de som no meio cancela o pedido anterior, e isso não é uma falha.
+  saida.play().catch(e => { if (e.name !== "AbortError") parar(); });
+  // Na sequência, seis segundos bastam para conhecer um som contínuo.
+  if (sequencia && som.continuo) espera = setTimeout(seguir, 6000);
+  vez++;
+  mostrar();
+}
+function parar() { clearTimeout(espera); saida.pause(); tocando = sequencia = false; mostrar(); }
+function seguir() {
+  clearTimeout(espera);
+  if (vez >= sons[atual].arquivos.length || sons[atual].continuo) { vez = 0; if (++atual === sons.length) { atual = 0; parar(); return; } }
+  comecar();
+}
+saida.onended = () => { tocando = false; if (sequencia) espera = setTimeout(seguir, 350); else mostrar(); };
+function alternar(i) {
+  marcados.has(sons[i].nome) ? marcados.delete(sons[i].nome) : marcados.add(sons[i].nome);
+  try { localStorage.setItem(guardado, JSON.stringify([...marcados])); } catch { }
+  mostrar();
+}
+function mudar(passo) { const seguia = sequencia; parar(); atual = (atual + passo + sons.length) % sons.length; vez = 0; sequencia = seguia; linhas[atual].firstChild.focus({ preventScroll: true }); comecar(); }
+
+function mostrar() {
+  linhas.forEach((linha, i) => {
+    const marcado = marcados.has(sons[i].nome), [tocar, marcar] = linha.children, soa = tocando && i === atual;
+    linha.classList.toggle("atual", i === atual);
+    linha.querySelector("path").setAttribute("d", soa ? icone.tocando : icone.parado);
+    tocar.setAttribute("aria-label", (soa ? "Parar " : "Tocar ") + sons[i].nome);
+    marcar.setAttribute("aria-pressed", marcado);
+    marcar.textContent = marcado ? "Marcado" : "Marcar";
+  });
+  if (tocando) linhas[atual].scrollIntoView({ block: "nearest" });
+  fila.textContent = sequencia ? "Parar" : "Ouvir em sequência";
+  const texto = sons.filter(s => marcados.has(s.nome)).map(s => s.nome).join(", "), lista = document.getElementById("lista");
+  lista.value = texto;
+  lista.hidden = !texto;
+  document.getElementById("vazio").textContent = texto ? "Copie a lista e diga o que incomodou em cada um." : "Nenhum som marcado.";
+}
+fila.onclick = () => { if (sequencia) parar(); else { parar(); sequencia = true; vez = 0; comecar(); } };
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.id === "lista") return;
+  if (e.key === "ArrowDown") mudar(1);
+  else if (e.key === "ArrowUp") mudar(-1);
+  else if (e.key.toLowerCase() === "n") alternar(atual);
+  // Com um botão em foco, a barra de espaço já aperta o botão.
+  else if (e.code === "Space" && e.target === document.body) { if (tocando) parar(); else comecar(); }
+  else return;
+  e.preventDefault();
+});
+mostrar();
+</script>
+</body>
+</html>

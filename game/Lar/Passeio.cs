@@ -64,7 +64,7 @@ public partial class Passeio : Jardim
     public override void _Ready()
     {
         base._Ready();
-        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.30";
+        if (!Integrado) GetWindow().Title = "Gearberry  ·  Passeio na fazenda  ·  V0.31";
         camera.Name = "Olhar";
         camera.Far = 820;
         camera.Fov = 67;
@@ -357,7 +357,9 @@ public partial class Passeio : Jardim
     {
         base._Process(delta);
 
-        pas.RotateZ((float)delta * .56f * ritmoDasPas);
+        float volta = (float)delta * .56f * ritmoDasPas;
+        pas.RotateZ(volta);
+        giroDasPas += volta;
         paisagem.Girar((float)delta);
         bool chove = RedeAtiva?.Chuva == true;
         if (Aerea is { Ativa: true } alto) clima.Atualizar(chove, (float)delta, new(alto.Alvo.X, 0, alto.Alvo.Y), alto.Distancia);

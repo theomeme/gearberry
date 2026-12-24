@@ -390,3 +390,55 @@ flowchart TD
 ```
 
 Comida que chega durante o lanche fica para o seguinte. Uma mesa bem servida pode cumprir mais de uma meta de uma vez. A sede dos Mochis espera o lanche terminar, e o relógio da água continua de onde parou. Ver [ADR 028](../adr/028-mesa-dos-mochis.md).
+
+## V0.31 · Do acontecimento ao som
+
+```mermaid
+flowchart LR
+    P[Passeio] -->|lugar, céu e piso| AM[Ambiencia e Pegadas]
+    F[Fazenda] -->|estado do quadro| ES[Escuta]
+    D[Painéis e editores] -->|resultado do comando| CO[Sinal ou Agir]
+    AM -->|cômodo e tempo| FU[Fundos, 7 camadas]
+    AM -->|pássaro, trovão, passo| TO[Toques no mundo, 14 saídas]
+    ES -->|lote, item, colheita| TO
+    ES -->|motor ligado| EL[Elenco, 14 vozes]
+    ES -->|conquista ou venda| SI[Sinais, só o mais importante]
+    CO -->|gesto| TO
+    CO -->|aviso| SI
+    FU --> PI[Pistas, filtros e volumes]
+    TO --> PI
+    EL --> PI
+    SI --> PI
+```
+
+[Mistura](../../game/Lar/Mistura.cs) diz o volume, o alcance e a pista de cada som, e todas as saídas a consultam. A Escuta guarda só o que precisa para notar uma diferença, como o progresso de cada máquina. Se o progresso volta a zero, um lote terminou. Se a entrada cresce, um item chegou. Nada disso é gravado, e a Fazenda não sabe que alguém a ouve.
+
+Três regras evitam barulho sem motivo.
+
+- Uma partida recém-aberta não conta o que já tinha acontecido. O mesmo vale para uma máquina que volta ao alcance do jogador.
+- Um material colocado à mão toca só o gesto, e não também a chegada do item.
+- O que se repete demais, como a colheita de uma fazenda grande, perde até 10 dB e recupera o volume com o silêncio.
+
+## V0.31 · Pistas e volumes
+
+```mermaid
+flowchart LR
+    VE[Vento, grilos, chuva, pássaros e lago] --> AR[Ar - filtro] --> AB[Ambiente - volume]
+    CO[Telhado, vidro e cômodos] --> AB
+    MQ[Máquinas e transporte] --> FO[Fora - filtro] --> EF[Efeitos - volume]
+    MO[Mochis e lanche] --> DE[Dentro - filtro] --> EF
+    JO[Passos, porta, coleta e obras] --> EF
+    BO[Botões e avisos] --> IN[Interface] --> EF
+    AB --> MA[Master - volume geral e limitador]
+    EF --> MA
+```
+
+| Onde se está | O que vem de fora | O que soa na casa | Fundo próprio |
+| --- | --- | --- | --- |
+| Campo | Aberto | Abafado, ou em parte com a porta aberta | Vento, grilos e chuva |
+| Varanda | Aberto, com menos chuva | Abafado, ou em parte com a porta aberta | Chuva no telhado, mais baixa |
+| Casa | Abafado, ou em parte com a porta aberta | Aberto | Cômodo e chuva no telhado |
+| Estufa e galpão | Um pouco abafado | Abafado | Estufa e chuva no vidro |
+| Vista aérea | Aberto, com mais vento e menos grilos | Aberto, porque o telhado some | Vento e chuva |
+
+Uma parede fechada tira 8 dB e corta os agudos acima de 700 Hz. A passagem entre dois lugares leva 0,6 s. **Espaço** cala as máquinas e conserva o campo. No menu de pausa, o campo baixa para 60%. O ritmo 3× sobe o tom dos motores em 12%, e a descoberta dos motores, em mais 6%. Ver o [ADR 029](../adr/029-som.md).

@@ -1,0 +1,162 @@
+# ambiente
+vento          Leito    20 24 s | Brisa contínua em campo aberto. Fica por baixo de tudo do lado de fora, por horas. Três camadas que crescem em momentos diferentes: sopro grave (150 a 500 Hz), copas de árvore (600 a 1.800 Hz) e capim (até 3 kHz, bem baixo). Esquerda e direita parecidas, mas não iguais. Sem assobio e sem varredura que se repita.
+rajada1        Passagem 3 7 m   | Rajada curta no capim alto. Cresce em 1 a 2 s, farfalha e cai.
+rajada2        Passagem 3 7 m   | Rajada na copa de uma árvore próxima. As folhas farfalham em pequenos grãos, com o sopro por baixo.
+rajada3        Passagem 3 7 m   | Rajada longa e grave, que passa ao longe.
+passaro1       Voz      .5 2 m  | Bem-te-vi: três notas, bem-te-VI, a última mais longa e descendente. Timbre um pouco rouco, com harmônicos.
+passaro2       Voz      .8 3 m  | Sabiá: frase flautada de 4 a 6 notas redondas entre 1,6 e 3 kHz.
+passaro3       Voz      .3 2 m  | Pardais: de 3 a 6 pios curtos e irregulares.
+passaro4       Voz      .6 3 m  | Canário: trinado que acelera e termina em uma nota solta.
+passaro5       Voz      .8 3 m  | Rolinha: arrulho grave e abafado, entre 420 e 650 Hz.
+passaro6       Voz      .5 3 m  | Corruíra: gorjeio rápido e borbulhante, ao longe.
+insetos        Leito    12 16 m | Grilos e cigarras longe, em uma tarde quente. Dois ou três insetos com ritmos próprios, que param e voltam. Tem que ser agradável por horas: nada parado na mesma frequência.
+chuva          Leito    14 18 s | Chuva de verão em campo aberto, de média para forte. Fundo macio e milhares de gotas de tamanhos variados, algumas grandes e graves em folhas. O peso fica abaixo de 4 kHz, sem chiado de rádio.
+chuva_telhado  Leito    10 14 s | A mesma chuva ouvida de dentro da casa, no telhado de barro com forro de madeira. Abafada, entre 150 e 900 Hz, com gotas que se distinguem.
+chuva_vidro    Leito    10 14 s | A mesma chuva dentro do galpão de vidro. Toques curtos de vidro, de 1,2 a 3,5 kHz, sobre a água que escorre.
+trovao1        Passagem 5 10 m  | Trovão distante e longo, com três ou quatro ondas. Precisa ser ouvido em caixa pequena, então tem corpo entre 120 e 400 Hz.
+trovao2        Passagem 4 9 m   | Trovão um pouco mais perto: uma pancada surda e a cauda que rola.
+lago           Leito    10 14 m | Água parada que bate de leve na margem, em intervalos irregulares de 1,5 a 3 s, com pequenas bolhas.
+sapo1          Voz      .3 1.5 m | Coaxar curto e redondo na beira do lago.
+sapo2          Voz      .3 1.5 m | Outro sapo: duas ou três notas ocas, como madeira macia.
+casa           Leito    10 14 s | Interior da casa de madeira em dia de sol. Ar parado e aconchegante, com o vento lá fora quase sumindo atrás da parede. Sem eventos.
+estalo1        Toque    .08 .8 m | A madeira da casa se acomoda, com um rangido curto e macio.
+estalo2        Toque    .08 .8 m | Outro estalo da casa, mais seco e mais grave.
+estufa         Leito    10 14 s | Dentro da estufa e do galpão de vidro em dia de sol. Ar úmido, gotas espaçadas e uma ventilação bem fraca.
+# maquinas
+bomba          Maquina  4 4 m   | Bomba do poço, com roda de latão de três raios que dá uma volta por segundo e empurra água para um cano de cobre. Um chuá macio a cada volta e um motor elétrico pequeno, movido a sol.
+cozinha        Maquina  4 8 m   | Tacho de cobre com colher de pau que gira devagar. Ensopado borbulhando em fogo baixo e a colher que raspa o cobre de vez em quando.
+oficina        Maquina  4 8 m   | Mesa de engrenagens de latão que monta novelos e brinquedos. Relojoaria miúda, com toques leves e irregulares.
+serraria       Maquina  4 8 m   | Serra circular de 86 cm que corta toras. Zumbido quente e o som do corte, que cresce e diminui conforme a tora avança. É a maior chance de irritar: o peso fica abaixo de 1,8 kHz e nada pode zunir.
+pedreira       Maquina  4 8 m   | Pilão sobre blocos de granito. Só o motor e as pedrinhas que rolam. Os golpes vêm de batida1 a batida3, que o jogo toca com a animação.
+batida1        Toque    .15 .8 m | O pilão de ferro cai sobre o granito. Golpe surdo com lascas que caem depois.
+batida2        Toque    .15 .8 m | Variação do mesmo golpe.
+batida3        Toque    .15 .8 m | Variação do mesmo golpe.
+perfuratriz    Maquina  6 6 m   | Broca vertical com rosca de latão em rocha com minério. Cinco voltas em 6 s. Moagem granulada que respira a cada volta, com motor grave.
+draga          Maquina  4 8 m   | Roda de baldes na areia. Só o motor e a areia que escorre. Os baldes vêm de balde1 a balde3.
+balde1         Toque    .1 .6 m | Um balde de latão morde a areia e despeja.
+balde2         Toque    .1 .6 m | Variação do mesmo balde.
+balde3         Toque    .1 .6 m | Variação do mesmo balde.
+forno          Maquina  6 10 m  | Forno de fundição de pedra com chaminé. Fogo grave e cheio, estalos espaçados e o metal que borbulha.
+padaria        Maquina  6 10 m  | Forno de barro com brasas para pães e tortas. Fogo pequeno e aconchegante, estalinhos finos. Mais leve e mais agudo que o forno.
+montadora      Maquina  4 8 m   | Prensa que monta engrenagens. Só o motor e uma correia pequena. As prensadas vêm de prensa1 a prensa3.
+prensa1        Toque    .1 .7 m | A prensa desce com um sopro de ar e carimba o latão.
+prensa2        Toque    .1 .7 m | Variação da mesma prensada.
+prensa3        Toque    .1 .7 m | Variação da mesma prensada.
+torre          Maquina  8 12 m  | Torre de cultivo de vidro com quatro andares de morangos. Fio de água que desce e lâmpadas que quase não zunem. É a máquina mais calma.
+moinho         Maquina  6 10 m  | Mó de pedra moendo trigo dentro de um anexo de madeira. Pedra pesada que gira, grão que se quebra e dentes de madeira que batem de leve, por volta de dois por segundo.
+pa1            Passagem .5 1.4 m | Uma pá do moinho de vento, de pano e madeira, passa perto. Sopro grave e redondo.
+pa2            Passagem .5 1.4 m | Variação da mesma pá.
+pa3            Passagem .5 1.4 m | Variação da mesma pá, com um rangido leve do eixo.
+lote1          Toque    .12 .7 m | Uma máquina terminou um lote e o item cai na bandeja de saída. Toque mecânico curto com uma nota curta em dó.
+lote2          Toque    .12 .7 m | O mesmo, com a nota em mi.
+lote3          Toque    .12 .7 m | O mesmo, com a nota em sol.
+encomenda      Toque    .3 1.4 m | A torre central despacha um fardo: a caixa desliza, assenta e um sininho responde.
+# transporte
+esteira        Maquina  4 8 m   | Esteira de borracha sobre roletes, a um metro por segundo. Rolar baixo e neutro com um tique macio de emenda. Há dezenas no mapa e oito podem soar juntas, então precisa ser discreta.
+item1          Toque    .05 .35 m | Uma tora, uma pedra ou uma peça cai na boca de uma máquina. Toque curto e macio.
+item2          Toque    .05 .35 m | Variação do mesmo toque.
+item3          Toque    .05 .35 m | Variação do mesmo toque.
+separador      Toque    .06 .4 m | Uma palheta vira e desvia um item da esteira.
+ponte          Maquina  4 6 m   | Ponte rolante que corre no alto do galpão de vidro a 7 m/s. Motor elétrico e rodas de aço em trilho, com um pouco de eco do galpão.
+gancho_pega    Toque    .15 .8 m | O gancho desce, engata e a corrente estica com o peso de um caixote de madeira.
+gancho_solta   Toque    .15 .8 m | O caixote encosta na bandeja e a corrente afrouxa.
+portico        Maquina  6 6 m   | Pórtico que colhe trigo, sobre trilhos, a um metro por segundo. O molinete dá 16 passadas em 6 s e deita as hastes, com o motor grave por baixo.
+graos          Passagem .6 1.8 m | Trigo despejado em uma caçamba de metal ou no silo, por cerca de um segundo.
+agua_tubo      Maquina  4 8 m   | Água correndo dentro de um cano de cobre. Gorgolejo abafado e contínuo.
+tubo           Toque    .25 .9 m | Uma cápsula atravessa um tubo flexível entre duas máquinas pequenas. Um sopro curto que termina em um ploc macio.
+aspersor       Maquina  4 8 m   | Aspersores na estufa. Borrifo fino e gotas que caem nas folhas.
+colheita1      Toque    .05 .4 m | O talo se parte e um tomate solta da planta.
+colheita2      Toque    .05 .4 m | Variação da mesma colheita.
+colheita3      Toque    .05 .4 m | Variação da mesma colheita.
+caixa1         Toque    .1 .6 m | Uma caixa com tomates assenta na plataforma de expedição.
+caixa2         Toque    .1 .6 m | Variação da mesma caixa.
+processador    Maquina  4 8 m   | Máquina de ração na sala dos Mochis. Uma rosca de latão gira devagar enquanto uma fruta desce pelo tubo. Pequena, simpática e baixa, porque fica dentro de casa.
+# jogador
+passo_grama1        Toque    .06 .4 m | Passo na grama. Calcanhar e ponta, com as folhas que amassam.
+passo_grama2        Toque    .06 .4 m | Variação do mesmo passo.
+passo_grama3        Toque    .06 .4 m | Variação do mesmo passo.
+passo_grama4        Toque    .06 .4 m | Variação do mesmo passo.
+passo_grama5        Toque    .06 .4 m | Variação do mesmo passo.
+passo_terra1        Toque    .06 .4 m | Passo em terra batida, com alguns grãos.
+passo_terra2        Toque    .06 .4 m | Variação do mesmo passo.
+passo_terra3        Toque    .06 .4 m | Variação do mesmo passo.
+passo_terra4        Toque    .06 .4 m | Variação do mesmo passo.
+passo_terra5        Toque    .06 .4 m | Variação do mesmo passo.
+passo_madeira1      Toque    .06 .4 m | Passo no assoalho de madeira da casa. Oco e macio.
+passo_madeira2      Toque    .06 .4 m | Variação do mesmo passo.
+passo_madeira3      Toque    .06 .4 m | Variação do mesmo passo.
+passo_madeira4      Toque    .06 .4 m | Variação do mesmo passo.
+passo_madeira5      Toque    .06 .4 m | Variação do mesmo passo.
+passo_pedra1        Toque    .06 .4 m | Passo em pedra ou no concreto do galpão.
+passo_pedra2        Toque    .06 .4 m | Variação do mesmo passo.
+passo_pedra3        Toque    .06 .4 m | Variação do mesmo passo.
+passo_pedra4        Toque    .06 .4 m | Variação do mesmo passo.
+passo_vidro1        Toque    .06 .4 m | Passo na passarela de vidro com estrutura de metal, sobre as esteiras.
+passo_vidro2        Toque    .06 .4 m | Variação do mesmo passo.
+passo_vidro3        Toque    .06 .4 m | Variação do mesmo passo.
+passo_vidro4        Toque    .06 .4 m | Variação do mesmo passo.
+porta_abre          Toque    .25 1 m | As duas folhas de madeira da porta de casa correm para os lados. Roldana e trilho, sem ranger alto.
+porta_fecha         Toque    .25 1 m | As duas folhas se encontram e assentam com uma batida macia.
+machado1            Toque    .12 .6 m | Machado na tora. Corte seco e corpo de madeira cheia.
+machado2            Toque    .12 .6 m | Variação do mesmo golpe.
+machado3            Toque    .12 .6 m | Variação do mesmo golpe.
+picareta1           Toque    .12 .6 m | Picareta na rocha. Tinido curto de aço e lascas, sem doer no ouvido.
+picareta2           Toque    .12 .6 m | Variação do mesmo golpe.
+picareta3           Toque    .12 .6 m | Variação do mesmo golpe.
+pegar1              Toque    .05 .35 m | O jogador pega um item. Pequeno e satisfatório, com uma nota curta que sobe.
+pegar2              Toque    .05 .35 m | O mesmo, com outra nota da escala.
+pegar3              Toque    .05 .35 m | O mesmo, com outra nota da escala.
+colocar1            Toque    .06 .45 m | O jogador deposita um item ou carga em uma máquina. Madeira e peso.
+colocar2            Toque    .06 .45 m | Variação do mesmo depósito.
+colocar3            Toque    .06 .45 m | Variação do mesmo depósito.
+construir           Toque    .35 1.3 m | Uma máquina ou estrutura fica pronta. Duas ou três marteladas, a peça assenta e duas notas confirmam.
+construir_grande    Toque    .6 2.2 m | Um galpão ou um campo inteiro fica pronto. O mesmo gesto com mais peso, vidro e metal, e três notas.
+desmontar           Toque    .25 1.1 m | Uma obra é desmontada. Pinos que saltam e tábuas que se soltam.
+girar               Toque    .04 .25 m | A peça na mão gira 90 graus. Catraca de um dente.
+recusa              Sinal    .1 .45 m | A ação não é possível. Duas notas graves e abafadas, educadas, sem buzina.
+ligar_esteira       Toque    .12 .7 m | Um trecho de esteira é ligado. Encaixe de metal e roletes que começam a girar.
+ligar_tubo          Toque    .12 .7 m | Um cano é ligado. Rosca de latão e a água que entra.
+desfazer            Sinal    .12 .6 m | A última obra é desfeita. O gesto de construir ao contrário.
+interruptor_liga    Toque    .03 .3 m | Chave de porcelana e latão para cima.
+interruptor_desliga Toque    .03 .3 m | A mesma chave para baixo.
+plantar             Toque    .15 .7 m | Uma muda entra na terra e a terra assenta.
+arrasto             Toque    .01 .08 m | Tique mínimo por metro enquanto o jogador arrasta uma esteira ou um campo. Toca até dez vezes por segundo.
+# mochis
+mochi_oi1      Voz      .12 .8 m | Um Mochi cumprimenta quem chega. Uma sílaba curta e curiosa, que sobe.
+mochi_oi2      Voz      .12 .8 m | Outro Mochi, com outra vogal e outro tom.
+mochi_feliz1   Voz      .3 1.3 m | O Mochi recebe carinho e dá dois pulinhos. Duas ou três sílabas alegres.
+mochi_feliz2   Voz      .3 1.3 m | Outro Mochi contente.
+mochi_chama1   Voz      .15 1 m | Um Mochi fala sozinho no meio da sala. Baixinho.
+mochi_chama2   Voz      .15 1 m | Outro Mochi que resmunga baixinho.
+mochi_dorme    Voz      .8 2.6 m | Ronquinho de quem dorme: puxa o ar e solta. Fofo, quase só sopro.
+mochi_pulo     Voz      .08 .5 m | Pulinho: um gritinho mínimo e as patinhas macias no chão.
+comer1         Toque    .15 .9 m | O Mochi mastiga duas ou três vezes, crocante e pequeno.
+comer2         Toque    .15 .9 m | Variação da mesma mastigada.
+beber1         Toque    .15 .9 m | O Mochi lambe a água duas ou três vezes.
+beber2         Toque    .15 .9 m | Variação da mesma lambida.
+novelo1        Toque    .04 .4 m | O novelo de lã quica no assoalho. Macio, com um fundo de madeira.
+novelo2        Toque    .04 .4 m | Variação do mesmo quique, mais fraco.
+racao          Toque    .2 1 m  | Uma porção de ração cai na tigela de latão.
+gota1          Toque    .04 .45 m | Gota na tigela de água.
+gota2          Toque    .04 .45 m | Outra gota, mais aguda.
+gota3          Toque    .04 .45 m | Outra gota, mais grave.
+prato          Toque    .08 .7 m | Um prato de cerâmica com torta chega à mesa baixa.
+sino           Sinal    .6 2.4 m | O sininho de latão chama os Mochis para o lanche. Duas batidas.
+credito        Sinal    .12 .7 m | A fazenda vendeu algo e ganhou créditos. Toca muito: moedas pequenas e discretas.
+inspiracao     Sinal    .3 1.5 m | O lanche dos Mochis rendeu inspiração para a pesquisa. Brilho macio, que sobe.
+meta           Sinal    .4 1.7 m | Uma meta da mesa foi cumprida. Três notas.
+objetivo       Sinal    .5 2.4 m | Um objetivo da campanha foi concluído. Quatro ou cinco notas, a maior alegria do jogo.
+descoberta     Sinal    .6 2.8 m | Uma pesquisa ficou pronta na torre. Curiosa e luminosa.
+foco           Sinal    .015 .14 m | O ponteiro ou o teclado passa por um botão. Quase nada, porque toca muito.
+toque          Sinal    .03 .22 m | Um botão é apertado. Madeira pequena.
+abrir          Sinal    .08 .45 m | Um painel abre. Papel e madeira, duas notas que sobem.
+fechar         Sinal    .08 .45 m | O painel fecha. As duas notas descem.
+aba            Sinal    .03 .28 m | Troca de aba ou de ferramenta.
+pausa          Sinal    .12 .8 m | O jogo pausa. O som cai e abafa.
+retoma         Sinal    .12 .8 m | O jogo volta. O contrário da pausa.
+ritmo1         Sinal    .08 .6 m | O tempo volta à velocidade normal.
+ritmo3         Sinal    .08 .6 m | O tempo passa a correr três vezes mais rápido.
+vista_sobe     Passagem .4 1.5 m | A câmera sobe para a vista aérea. Sopro curto que se abre.
+vista_desce    Passagem .4 1.5 m | A câmera volta para o chão. O contrário.
+salvo          Sinal    .15 1 m | A partida foi gravada. Um lápis curto no papel e uma nota.
+comeco         Sinal    .6 2.8 m | O jogador entra na fazenda pelo menu. Um arpejo aberto que convida.

@@ -13,7 +13,7 @@ public sealed class SalaDosPets
     public MesaDosMochis Mesa { get; }
     readonly Node3D espiral = new() { Name = "Espiral" };
     readonly Node3D[] frutas = new Node3D[4];
-    readonly Sons sons;
+    readonly SomDaFazenda sons;
     readonly MeshInstance3D lampada;
     readonly Material ligada, apagada;
     public readonly Rotina Ciclo = new();
@@ -101,7 +101,7 @@ public sealed class SalaDosPets
         f.Elipsoide(m, new(0, .62f, .59f), new(.24f, .24f, .14f), Luz);
         foreach (float y in new[] { .09f, .78f, 1.94f }) f.Cilindro(m, new(0, y, 0), 1.27f, .11f, Latao);
     }
-    public SalaDosPets(Oficina f, Node3D sala, Sons sons)
+    public SalaDosPets(Oficina f, Node3D sala, SomDaFazenda sons)
     {
         this.sons = sons;
         this.sala = sala;
@@ -183,12 +183,19 @@ public sealed class SalaDosPets
         afago = 0;
         var d = sala.ToLocal(olhos) - poses[quem].Lugar;
         rumo = Mathf.Atan2(d.X, d.Z);
-        sons.Agradar();
+        var aqui = OndeEsta(quem);
+        sons.Tocar(Mistura.MochiFeliz, aqui);
+        foreach (float pulo in Pulinhos) sons.Tocar(Mistura.MochiPulo, aqui, pulo * Afago);
     }
+
+    // Onde os pés tocam o chão depois de cada pulinho, em frações do afago.
+    static readonly float[] Pulinhos = [.31f, .62f];
+    Vector3 OndeEsta(int quem) => sala.ToGlobal(poses[quem].Lugar + Vector3.Up * .5f);
 
     // Usa o tempo real. A reação acontece mesmo com a fazenda em pausa.
     public void Reagir(float dt)
     {
+        Conversar(dt);
         afago = Mathf.Min(afago + dt, Afago);
         for (int i = 0; i < coracoes.Length; i++)
         {
@@ -228,20 +235,65 @@ public sealed class SalaDosPets
         return semAgua ? "Com sede" : p.Repouso > .5f ? "Dormindo" : "Descansando";
     }
 
-    // Dentro de casa se ouve a porção cair na tigela.
+    // Verdadeiro com o jogador no quarto dos Mochis.
     public bool Perto { private get; set; }
+    bool estava;
+    float saudacao, chamado = 20, sopro = 3;
+    readonly System.Random acaso = new(5);
+
+    int? Acordado()
+    {
+        int primeiro = acaso.Next(poses.Length);
+        for (int i = 0; i < poses.Length; i++)
+            if ((primeiro + i) % poses.Length is var quem && poses[quem].Repouso < .5f) return quem;
+        return null;
+    }
+
+    // Quem entra é recebido por um Mochi acordado. Depois, algum deles chama de vez em quando.
+    void Conversar(float dt)
+    {
+        saudacao -= dt;
+        if (Perto && !estava && saudacao <= 0 && Acordado() is { } primeiro)
+        {
+            saudacao = 20;
+            sons.Tocar(Mistura.MochiOi, OndeEsta(primeiro), .25f);
+        }
+        estava = Perto;
+        if ((sopro -= dt) <= 0)
+        {
+            sopro = 4.6f;
+            if (System.Array.FindIndex(poses, static p => p.Repouso > .5f) is >= 0 and var quem) sons.Tocar(Mistura.MochiDorme, OndeEsta(quem));
+        }
+        if ((chamado -= dt) > 0) return;
+        chamado = 25 + 35 * acaso.NextSingle();
+        if (Perto && !lanchando && Acordado() is { } alguem) sons.Tocar(Mistura.MochiChama, OndeEsta(alguem));
+    }
+
+    // Segundos em que a bolinha toca o chão. Cada quique é mais fraco que o anterior.
+    static readonly float[] quiques = [.69f, 1.07f, 1.28f];
 
     public void Jogar()
     {
         if (jogada < 2.5f || lanchando) return;
         jogada = 0; lado = -lado;
-        sons.Chamar();
+        var aqui = sala.ToGlobal(bolinha.Position);
+        sons.Tocar(Mistura.Novelo, aqui);
+        foreach (float quique in quiques) sons.Tocar(Mistura.NoveloFraco, aqui, quique, true);
+    }
+
+    // Segundos depois da entrega em que o Mochi branco morde a ração e, com a tigela cheia, bebe.
+    static readonly float[] mordidas = [1.6f, 2.15f, 2.7f], goles = [4.35f, 5.05f, 5.75f];
+    void Mastigar(float antes, float agora)
+    {
+        bool Passou(float marca) => antes < marca && agora >= marca;
+        foreach (float m in mordidas) if (Passou(m)) sons.Tocar(Mistura.Comer, sala.ToGlobal(new(X, .4f, Z)));
+        foreach (float g in goles) if (Passou(g)) sons.Tocar(sede > .5f ? Mistura.Beber : Mistura.Comer, sala.ToGlobal(Tigela + Vector3.Up * .4f));
     }
     static float Curva(float t, float a, float b) => Mathf.SmoothStep(0, 1, Mathf.Clamp((t - a) / (b - a), 0, 1));
     void Receber(float dt, Fazenda fazenda)
     {
         agua.Atualizar(dt, fazenda);
-        if (agua.Chegou && Perto) sons.Pingar();
+        if (agua.Chegou) sons.Tocar(Mistura.Gota, LugarDaAgua);
         if (fazenda.Brinquedos > brinquedos && jogada >= 2.5f && !lanchando)
         {
             brinquedos = fazenda.Brinquedos;
@@ -260,11 +312,16 @@ public sealed class SalaDosPets
         tempo += dt; jogada += dt;
         lanchando = fazenda?.Mesa.Servindo == true;
         bool tinha = Ciclo.Comida;
+        float antes = (float)(Ciclo.Tempo - Rotina.Entrega);
         if (fazenda == null) Ciclo.Avancar(dt);
         else Receber(dt, fazenda);
-        if (!tinha && Ciclo.Comida) sons.Producao(false, true);
         // As poses usam segundos em relação à chegada da porção.
         float t = (float)(Ciclo.Tempo - Rotina.Entrega);
+        if (dt > 0)
+        {
+            if (!tinha && Ciclo.Comida) sons.Tocar(Mistura.Racao, sala.ToGlobal(new(X, .5f, Z)));
+            Mastigar(antes, t);
+        }
         if (Ciclo.Ligado) espiral.RotateY(-dt * 2.4f);
         if (fazenda == null) agua.Demonstrar(Ciclo.Agua, t >= 0 && t < .48f);
         lampada.MaterialOverride = Ciclo.Ligado ? ligada : apagada;

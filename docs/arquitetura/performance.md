@@ -48,6 +48,7 @@ Escolha o percurso pela mudança:
 - **Movimento ou colisão.** Percorra o trecho alterado com `andar` e inclua um obstáculo com `parado`.
 - **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto. A parte `construcoes` repete a medida em volta do galpão, do campo, do silo e das torres.
 - **Galpão, campo, torre, moinho ou mesa.** Rode os três casos de [construcoes.gd](../../testes/construcoes.gd).
+- **Som, comando novo ou máquina nova.** Rode [som.gd](../../testes/som.gd) sem o nome de um caso. Ele falha se um comando ficar mudo, se responder com outro som ou se um arquivo nunca for usado.
 - **Visual.** Faça as mesmas capturas antes e depois, em pastas separadas, abra as imagens e compare. Código de saída 0 não avalia a aparência.
 - **Desempenho.** Siga a seção abaixo, sem outros testes em paralelo.
 
@@ -486,3 +487,73 @@ Um passo de 0,25 s da simulação custa em média 0,08 ms na fazenda completa e 
 **Regressão** — Os testes de domínio e 32 roteiros do Godot passaram sem janela, seis por vez, em 16 segundos. `cenario` e o percurso com teclado e mouse passaram com janela.
 
 A cópia arquivada passou com `./Jogar.command --versao V0.30 --headless --quit-after 9000 --script "$PWD/testes/construcoes.gd" --fixed-fps 20 -- /tmp/gear30zip galpao`, nos outros dois casos de `construcoes.gd` e em 17 casos de `solar.gd`. Os 19 diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.
+
+## V0.31 · Som
+
+**Referência e critério** — Partir da V0.30, em que o campo, as máquinas e os passos eram mudos. Cada máquina, comando e ambiente deve soar com a própria ação e se calar com ela. A fazenda deve produzir o mesmo com ou sem som, em qualquer taxa de quadros. O campo calmo deve ficar mais baixo que uma ação, e nenhuma cena deve chegar ao limitador. O quadro pode ficar até 5% mais lento com 53 máquinas.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. Nenhum destes comandos abre janela.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 60000 --script "$PWD/testes/som.gd" --fixed-fps 20 -- /tmp/gear31
+./Jogar.command --headless --quit-after 60000 --script "$PWD/testes/som.gd" --fixed-fps 20 -- /tmp/gear31 maquinas
+./sons/gerar.command
+```
+
+**Testes automatizados** — Os testes de domínio conferem que os 101 sons e os 157 arquivos se correspondem, que o volume só cai com a distância e que as contagens de batidas, lotes, colheitas, viagens da ponte, mordidas e goles são iguais a 5, 15, 30, 60 e 144 quadros por segundo. A cada segundo, a fazenda é comparada antes e depois de ser ouvida. O roteiro `som.gd` joga pela interface e falha se uma ação tocar um som a mais ou a menos do que o esperado.
+
+- `menu` abre, ajusta, salva e retoma.
+- `comandos` passa pela grade, mochila, torre, obras e redes, com as recusas.
+- `maquinas` monta uma de cada, liga as esteiras e espera cada motor e cada golpe. Confere também o tempo parado, o ritmo 3×, a distância e o menu de pausa.
+- `mundo` anda nos cinco pisos, atravessa a porta com sol e chuva, espera pássaros, sapos e trovões e acompanha um lanche dos Mochis.
+
+O roteiro completo passou em 12 repetições seguidas.
+
+**Volume na saída do jogo** — Gravação da mistura antes do volume geral, com o volume percebido em LUFS. O pico mais alto foi −9,1 dB, na mina, e o limitador só age em −1 dB.
+
+| Cena | Média | Trecho mais alto |
+| --- | --- | --- |
+| Menu inicial | −29,8 | −27,0 |
+| Campo com sol | −30,8 | −28,5 |
+| Mina em atividade | −21,2 | −18,6 |
+| Mina com o tempo parado | −30,5 | −28,7 |
+| Galpão, com a ponte em viagem | −29,4 | −20,8 |
+| Vista aérea | −27,9 | −21,3 |
+| Andar na grama | −28,0 | −26,8 |
+| Andar na trilha | −27,7 | −26,6 |
+| Andar na sala | −28,4 | −25,6 |
+| Quarto dos Mochis, com bolinha e carinho | −28,2 | −19,5 |
+| Chuva no campo, com trovão | −25,9 | −21,4 |
+| Chuva na sala | −29,6 | −27,6 |
+| Chuva na estufa | −26,5 | −23,0 |
+| Beira do lago | −28,5 | −25,8 |
+
+Dentro da casa, a chuva perde de 3 a 6 dB até 1 kHz e de 11 a 13 dB a partir de 2 kHz. A [comparação](../v0.31-paredes.png) mostra o corte. Na estufa, as gotas no vidro devolvem parte dos agudos.
+
+**Medição gráfica** — Metal Forward+, 1920 × 1080, sem sincronização vertical, a mesma partida com 53 máquinas, com o som desligado e ligado em rodadas alternadas.
+
+| Vista | Sem som | Com som |
+| --- | --- | --- |
+| Entrada | 7,63 ms | 7,31 ms |
+| Mina | 7,96 ms | 8,14 ms |
+| Galpão | 7,17 ms | 7,18 ms |
+| Sala | 7,21 ms | 7,19 ms |
+| Celeiro | 11,44 ms | 11,51 ms |
+| Vista aérea | 7,05 ms | 7,18 ms |
+
+A diferença vai de −0,32 a +0,18 ms, dentro da variação entre rodadas. Sem janela, a 60 quadros por segundo na mina, o jogo passou de 10,4% para 13,9% de um núcleo. Os 157 arquivos carregam em 34 ms na abertura e ocupam 2,4 MiB depois de importados. Na primeira execução, o lançador importa todos em cerca de três segundos.
+
+**Saída do computador** — Uma execução com janela usou a saída de som do macOS a 48 kHz, com o volume geral em zero para não tocar nada. Havia sinal nas pistas de cada lugar visitado, e o jogo fechou sem recursos presos. As outras medições usaram uma saída simulada.
+
+**Partidas e ajustes** — Uma partida com 53 máquinas foi aberta e salva quatro vezes, alternando V0.31 e V0.30. O formato foi o mesmo em todas. Os volumes de ambiente e efeitos continuaram nos ajustes depois de a V0.30 salvar os dela.
+
+**O que a medição e a revisão mudaram** — As primeiras gravações mostraram o campo vazio tão alto quanto as ações e a mina em −17,6 LUFS. O fundo e os motores baixaram, e cada família foi nivelada na mesa. Duas ferramentas da oficina estavam erradas: a corda dedilhada desafinava, e a medida de densidade ignorava o ataque dos sons. As duas foram corrigidas, e uma prova roda antes de cada geração. Fechar o jogo com sons tocando deixava recursos presos, por isso ele agora se cala antes de sair.
+
+**Inspeção** — As ondas e os espectros dos 157 arquivos foram vistos em folhas como [esta](../v0.31-sons.png), sem falhas nas emendas ou nos cortes. A tela de [Ajustes](../v0.31-ajustes.png) foi fotografada com as cinco barras, a partir do menu inicial e da pausa.
+
+**Limites** — Ninguém ouviu os sons antes do fechamento desta versão. Volume, emenda e duração foram medidos. Timbre, cansaço e semelhança com o material real dependem do ouvido. Em caixas pequenas, os motores graves podem ficar finos, em especial torre, serraria, oficina e forno. Falta observar se alguém percebe pelo som que uma máquina parou.
+
+**Regressão** — Os testes de domínio e 33 roteiros do Godot passaram sem janela, seis por vez, em 20 segundos. Os arquivos das regras, da partida e do inventário são idênticos aos da V0.30, exceto uma consulta de água que mudou de lugar em [Tubulacao.cs](../../game/Lar/Tubulacao.cs). Por isso a medição de colisões da V0.30 não foi repetida.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.31 --headless --quit-after 60000 --script "$PWD/testes/som.gd" --fixed-fps 20 -- /tmp/gear31zip`, nos três casos de `construcoes.gd` e em 18 casos de `solar.gd`. A oficina gerou os 157 sons outra vez, byte a byte iguais. Os 21 diagramas Mermaid foram renderizados e os links relativos encontraram todos os arquivos.

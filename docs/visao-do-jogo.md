@@ -17,7 +17,7 @@ Você automatiza uma fazenda para cuidar dos seus pets. Conecta máquinas, obser
 | Controle | Evoluir até sensores, prioridades, condições e lógica programável. |
 | Pets | Os Mochis são uma espécie original, com variações de cor e personalidade. Há três formas de conhecer novos Mochis — adoção, exploração e criação de ambientes que os atraiam. |
 | Ambiente | Fazenda rural com tecnologia. A influência steampunk continua em avaliação. |
-| Construção | O jogador pode instalar vidro para acompanhar a produção de fora. Na V0.30, essa ideia virou um prédio inteiro, em que se entra a pé. Movimento e som ajudam a entender o que acontece. |
+| Construção | O jogador pode instalar vidro para acompanhar a produção de fora. Na V0.30, essa ideia virou um prédio inteiro, em que se entra a pé. Movimento e som ajudam a entender o que acontece. Desde a V0.31, cada máquina, comando e ambiente tem o próprio som. |
 
 **Identificação dos Mochis.** Os Mochis não têm nomes individuais. Use “Mochi” no singular e “Mochis” no plural. Quando for preciso distingui-los, use apenas a cor, como em “Mochi azul” ou “Mochi preto”.
 
@@ -442,3 +442,25 @@ O jogador escolhe o lugar das máquinas da mina, repete as que precisar e traça
 **Ideias descartadas.** Uma segunda grade só para o galpão repetiria a câmera que o desenvolvedor pediu para manter única. Um trator para vários campos pediria rotas e desvios antes de saber se o trigo agrada. Cobrar energia das torres junto com a grade poderia parar a cozinha em um dia de chuva.
 
 **Tomada para o devlog.** Na V0.29, use **2**, dê a volta pela esquerda do moinho e mostre as pás girando sem função. Na V0.30, faça o mesmo caminho com o trigo entrando no anexo. Siga a farinha pela esteira até o galpão, entre pela porta com a ponte rolante passando e corte para os Mochis à mesa.
+
+## V0.31 · Ouvir a fazenda
+
+**Pedido do desenvolvedor.** Fazer o som ambiente do jogo e os demais efeitos sonoros.
+
+**Decisões.**
+
+- O som conta o que acontece. Um motor só soa enquanto a máquina trabalha, e o fim de um lote tem o próprio toque. Ver [ADR 029](adr/029-som.md).
+- Os materiais são os da fazenda: madeira, latão, cobre, pedra, vidro, água e terra. Os agudos são contidos, porque o jogador passa horas ali.
+- Todas as notas são da mesma escala. Muitas máquinas juntas formam um acorde.
+- Os Mochis têm voz, sem palavras. Eles chamam, agradecem, bebem, comem e dormem.
+- A casa abafa o quintal. Com a porta aberta, parte dele entra.
+- O próprio projeto cria os sons por código. Nenhuma gravação ou pacote foi usado.
+- Não há música nesta versão.
+
+**Hipóteses abertas.** O jogador percebe pelo ouvido que uma máquina parou. O campo dá vontade de caminhar sem pressa. Os sons que mais se repetem não cansam depois de meia hora. Sons sintetizados combinam com o visual facetado e não soam falsos.
+
+**Verificado.** Os 101 sons tocam com a ação certa, a contagem é a mesma de 5 a 144 quadros por segundo e ouvir a fazenda não muda o que ela produz. Os volumes foram medidos na saída do jogo em 14 cenas. Os números estão no [protocolo](arquitetura/performance.md#v031--som). Falta o principal, que é alguém ouvir.
+
+**Ideias descartadas.** Pacotes de sons prontos juntariam timbres de muitas origens e não teriam nada para os Mochis. Deixar todas as máquinas soarem ao mesmo tempo viraria um muro de ruído em uma fazenda de 200 estufas, então tocam só as 14 fontes mais fortes. Bipes para avisar que uma máquina parou dariam a sensação de alarme em um jogo calmo.
+
+**Tomada para o devlog.** Na V0.30, saia da entrada, passe pela clareira e entre na casa com chuva, sem falar nada. Repita o mesmo percurso na V0.31. Mostre as duas tomadas lado a lado, primeiro sem som e depois com ele. Para explicar como foi feito, mostre a [folha de ondas](v0.31-sons.png) enquanto cada som toca.

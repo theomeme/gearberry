@@ -5,7 +5,9 @@ namespace Gearberry;
 public partial class Casa : Node3D
 {
     SalaDosPets pets = null!;
-    Sons sons = null!;
+    SomDaFazenda sons = null!;
+    public void Sinal(Som som) => sons.Sinal(som);
+    public void Silenciar() => sons.Silenciar();
     readonly Label titulo = new(), ajuda = new();
     readonly CanvasLayer painel = new();
     public float Sensibilidade { get; set; } = 1;
@@ -35,18 +37,20 @@ public partial class Casa : Node3D
     }
     public override void _Ready()
     {
-        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.30";
+        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.31";
         AddChild(exterior);
         var casa = Oficina.Grupo(this, "Chale", Ambientes.Origem);
         var sala = Oficina.Grupo(this, "SalaDosPets", Ambientes.Origem + new Vector3(8.6f, 0, 0), -90);
         var f = new Oficina(simples: true);
         porta = new Ambientes(f, cobertura, externas).Construir(casa, sala);
         energia = externas[0].LightEnergy;
-        sons = new Sons(this);
+        // Entra antes dos painéis para ouvir todos os botões.
+        AddChild(sons = new(exterior, porta));
         pets = new SalaDosPets(f, sala, sons);
         exterior.ExporMesa = pets.Mesa.Expor;
         AddChild(painel);
         demo = new DemoSolar(this, sala, new Oficina(), sons, Visitar, exterior);
+        sons.Acompanhar(demo, pets);
         foreach (var texto in new[] { titulo, ajuda })
         {
             painel.AddChild(texto);
@@ -118,7 +122,7 @@ public partial class Casa : Node3D
         {
             case Key.Key1: case Key.Key2: case Key.Key3: Visitar(k.Keycode); break;
             case Key.C when !demo.Ativa: exterior.Agachado = !exterior.Agachado; break;
-            case Key.E when !demo.Ativa: pets.Ciclo.Alternar(); sons.Clicar(); break;
+            case Key.E when !demo.Ativa: pets.Ciclo.Alternar(); sons.Agir(pets.Ciclo.Ligado ? Mistura.Liga : Mistura.Desliga); break;
             case Key.F: pets.Jogar(); break;
             case Key.Tab when !demo.Ativa: painel.Visible = !painel.Visible; break;
             case Key.Escape: Input.MouseMode = Input.MouseModeEnum.Visible; break;
@@ -129,7 +133,7 @@ public partial class Casa : Node3D
     {
         float dt = (float)delta;
         demo.Avancar(dt);
-        pets.Perto = exterior.Dentro && !demo.Aerea;
+        pets.Perto = exterior.Dentro && !demo.Aerea && exterior.Local.X > 4.35f;
         pets.Reagir(dt);
         if (demo.Ativa) pets.Atualizar(dt * demo.Velocidade, demo.Fazenda);
         else pets.Atualizar(dt);

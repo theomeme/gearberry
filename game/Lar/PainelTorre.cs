@@ -23,22 +23,21 @@ public sealed partial class DemoSolar
         {
             if (Fazenda.Industria.PorId(exterior.MaquinaProxima) is {} m)
             {
-                if (m.TemOutraReceita) TrocarReceita(m); else Avisar($"{Nome(m.Tipo)} tem uma receita só.");
-                sons.Clicar();
+                if (m.TemOutraReceita) TrocarReceita(m); else Recusar($"{Nome(m.Tipo)} tem uma receita só.");
                 AtualizarInterface();
                 return;
             }
-            if (!exterior.NaEstufa && exterior.Modulo<0 && !exterior.NoCeleiro) Avisar("Para mudar o destino, vá à estufa (0) ou ao celeiro (3).");
-            else if (h.Etapa != MontagemRural.Completa) Avisar("Termine a montagem do poço (9) e da estufa (0) antes de escolher o destino.");
+            if (!exterior.NaEstufa && exterior.Modulo<0 && !exterior.NoCeleiro) Recusar("Para mudar o destino, vá à estufa (0) ou ao celeiro (3).");
+            else if (h.Etapa != MontagemRural.Completa) Recusar("Termine a montagem do poço (9) e da estufa (0) antes de escolher o destino.");
             else
             {
                 h.AlternarDestino();
+                Chave(h.EnviarRede);
                 Avisar(h.EnviarRede ? "Destino geral • Celeiro     V   Conferir esteiras" : "Destino geral • Venda");
             }
         }
         else if (exterior.Foco == Passeio.Alvo.Bebedouro)
         {
-            sons.Clicar();
             AbrirTubos(Camada.Agua);
             return;
         }
@@ -51,56 +50,94 @@ public sealed partial class DemoSolar
         else if (exterior.Foco == Passeio.Alvo.Mesa)
         {
             int n = Fazenda.Servir();
+            sons.Agir(n>0 ? Mistura.Colocar : Mistura.Recusa);
             Avisar(n>0 ? $"{Porcoes(n)} na mesa dos Mochis." : Fazenda.Mesa.Proxima?.Dica ?? "Morango, pão e torta vão à mesa.",n>0 ? 3 : 5);
         }
         else if (Fazenda.Industria.LavouraPorId(exterior.ObraProxima) is {} campo)
         {
             int n = Fazenda.Colher(campo.Id);
+            sons.Agir(n>0 ? Mistura.Pegar : Mistura.Recusa);
             Avisar(n>0 ? $"+{Quantos(n,Insumo.Trigo)} no inventário" : "O pórtico ainda não colheu nada.");
         }
         else if (Fazenda.Industria.GalpaoPorId(exterior.ObraProxima) is {} galpao)
         {
             var (saiu,entrou)=Fazenda.Atender(galpao);
+            Carregar(saiu,entrou);
             Avisar(saiu+entrou==0 ? "Nada para carregar agora." : Carregado(saiu,saiu==1 ? "1 item" : $"{saiu} itens",entrou,"no balcão"));
         }
         else if ((exterior.Foco == Passeio.Alvo.Moinho ? Fazenda.Industria.Moinho : Fazenda.Industria.PorId(exterior.MaquinaProxima)) is {} maquina)
         {
             var produto=maquina.Produto.Tipo;
             var (saiu,entrou)=Fazenda.Atender(maquina);
+            Carregar(saiu,entrou);
             Avisar(saiu+entrou==0 ? maquina.Armazena ? "O silo está vazio." : maquina.Falta() is {} falta ? $"Sem {Nome(falta)} no inventário." : "Nada para carregar agora." :
                 Carregado(saiu,Quantos(saiu,produto),entrou,"na entrada"));
         }
         else if (exterior.ExtratorProximo is {} tipo)
         {
-            if (Fazenda.Bolsa.Acionar(tipo) is {} erro) Avisar(erro);
+            if (Acionar(tipo) is {} erro) Recusar(erro);
             exterior.AtualizarColeta(Fazenda,false);
         }
         else if (exterior.NaBancada) AbrirBolsa(true);
         else if (exterior.AlvoColeta is {} ponto)
         {
-            var erro=Fazenda.Bolsa.Coletar(ponto.Id,ponto.Tipo,Fazenda.Tempo);
-            Avisar(erro ?? $"+{Inventario.Rendimento(ponto.Tipo)} {ponto.Tipo}    •    I   Inventário     H   Bancada");
+            if (Fazenda.Bolsa.Coletar(ponto.Id,ponto.Tipo,Fazenda.Tempo) is {} erro) Recusar(erro);
+            else
+            {
+                Colher(ponto.Tipo==Insumo.Madeira ? Mistura.Machado : Mistura.Picareta);
+                Avisar($"+{Inventario.Rendimento(ponto.Tipo)} {ponto.Tipo}    •    I   Inventário     H   Bancada");
+            }
             exterior.AtualizarColeta(Fazenda,false);
         }
-        else if (exterior.Modulo >= 0) Fazenda.Linha.Modulos[exterior.Modulo].AlternarModulo();
+        else if (exterior.Modulo >= 0)
+        {
+            var estufa=Fazenda.Linha.Modulos[exterior.Modulo];
+            estufa.AlternarModulo();
+            Chave(!estufa.PausaLocal);
+        }
         else if (exterior.NoDistribuidor) AbrirLogistica();
         else if (exterior.NaTorre) ExibirTorre(true);
         else if (exterior.NoPoco)
         {
+            bool obra = h.Etapa < MontagemRural.Aspersores;
             h.UsarPoco();
+            if (obra) sons.Agir(Mistura.Construir); else Chave(h.BombaLigada);
             if (h.Etapa == MontagemRural.Aspersores && h.BombaLigada)
                 Avisar("Poço ligado!   •   Use P para traçar os tubos até a estufa.");
         }
         else if (exterior.NaEstufa)
         {
             if (h.Etapa < MontagemRural.Aspersores)
-                Avisar("Falta ligar o poço.   •   Pressione 9 e depois E para concluir a montagem.", 5);
-            else h.UsarEstufa();
+                Recusar("Falta ligar o poço.   •   Pressione 9 e depois E para concluir a montagem.", 5);
+            else
+            {
+                bool obra = h.Etapa < MontagemRural.Completa;
+                h.UsarEstufa();
+                if (obra) sons.Agir(Mistura.Construir); else Chave(h.CultivoLigado);
+            }
         }
-        else if (exterior.NoCeleiro) Fazenda.Celeiro.Alternar();
-        else Avisar("Aproxime-se e olhe para o objeto que deseja usar.");
-        sons.Clicar();
+        else if (exterior.NoCeleiro)
+        {
+            Fazenda.Celeiro.Alternar();
+            Chave(Fazenda.Celeiro.Automatico);
+        }
+        else Recusar("Aproxime-se e olhe para o objeto que deseja usar.");
         AtualizarInterface();
+    }
+
+    // A ferramenta bate e o material chega à mão logo depois.
+    void Colher(Som ferramenta)
+    {
+        sons.Agir(ferramenta);
+        sons.Agir(Mistura.Pegar,espera:.24f);
+    }
+
+    void Carregar(int saiu,int entrou)
+    {
+        if (entrou>0) sons.Abastecer();
+        if (saiu>0) sons.Agir(Mistura.Pegar);
+        if (entrou>0) sons.Agir(Mistura.Colocar,espera:saiu>0 ? .2f : 0);
+        if (saiu+entrou==0) sons.Sinal(Mistura.Recusa);
     }
 
     static string Carregado(int saiu,string produto,int entrou,string onde) =>
@@ -119,7 +156,7 @@ public sealed partial class DemoSolar
     void Retirar(string nome,System.Func<string?> acao)
     {
         var erro=acao();
-        sons.Clicar();
+        sons.Agir(erro==null ? Mistura.Desmontar : Mistura.Recusa,LugarDaObra());
         exterior.AtualizarColeta(Fazenda,vista.Ativa);
         AtualizarInterface();
         Avisar(erro ?? $"{nome} saiu do terreno. Custo e materiais voltaram ao inventário.");
@@ -127,6 +164,7 @@ public sealed partial class DemoSolar
 
     void ExibirTorre(bool abrir)
     {
+        sons.Sinal(abrir ? Mistura.Abrir : Mistura.Fechar);
         FecharPaginas();
         exterior.PainelAberto = torre.Visible = abrir;
         Input.MouseMode = abrir ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
@@ -147,7 +185,7 @@ public sealed partial class DemoSolar
             case 7: c.MudarReserva(); break;
             case 8: Fazenda.Horta.AlternarDestino(); break;
         }
-        sons.Clicar();
+        sons.Sinal(Mistura.Toque);
         AtualizarTorre();
     }
 
@@ -162,6 +200,7 @@ public sealed partial class DemoSolar
             bool mostrar = !monitor.Visible;
             FecharPaginas();
             monitor.Visible = mostrar;
+            sons.Sinal(Mistura.Aba);
             alternarPainel.Text = monitor.Visible ? "Regras" : "Máquinas";
             AtualizarTorre();
         });

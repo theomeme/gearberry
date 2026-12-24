@@ -8,11 +8,26 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 ## Arquitetura e decisões
 
-O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
+O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos, sons e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
+
+## V0.31 · Som da fazenda
+
+Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. Fones ajudam, porque cada som vem do lado certo.
+
+1. **Campo.** Fique parado na entrada por um minuto. Há vento, grilos, rajadas e pássaros que cantam das árvores que você corta. No lago, a água e os sapos.
+2. **Passos.** Ande pela trilha, pela grama e pela sala, e depois corra com **Shift**. O galpão e o piso de vidro da esteira elevada têm os próprios passos.
+3. **Máquinas.** Chegue perto da bomba, da clareira, da mina ou do moinho. Cada máquina tem o próprio motor, que para quando ela espera por material. O fim de um lote também soa.
+4. **Casa.** Na chuva, atravesse a porta verde. O quintal fica abafado e a chuva passa para o telhado. Sob o vidro da estufa ou do galpão, ela muda de novo.
+5. **Comandos.** Construir, plantar, ligar, girar, desmontar e errar soam diferentes. Uma obra feita do alto soa no lugar dela.
+6. **Volumes.** Em [Ajustes](docs/v0.31-ajustes.png), **Ambiente** controla campo, chuva e cômodos. **Efeitos** controla máquinas, passos, Mochis e botões. O volume geral vale para tudo.
+
+**Espaço** para as máquinas e deixa o campo soando. Com **R**, os motores sobem um pouco de tom. O jogo ainda não tem música.
+
+Para ouvir os 157 arquivos fora do jogo e marcar os que não agradarem, abra [sons/ouvir.html](sons/ouvir.html) no navegador. O [guia dos sons](sons/README.md) explica como refazer um deles. Partidas da V0.30 continuam valendo, sem nenhuma mudança.
 
 ## V0.30 · Galpão de vidro, torre de cultivo, trigo e moinho
 
-Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. **F1** mostra [todos os comandos](docs/v0.30-comandos.png). Os materiais vêm da mina, conforme o guia da V0.27 abaixo.
+Execute `./Jogar.command --versao V0.30` e escolha **Explorar fazenda** ou continue uma partida. **F1** mostra [todos os comandos](docs/v0.30-comandos.png). Os materiais vêm da mina, conforme o guia da V0.27 abaixo.
 
 1. Pressione **B** e depois **N** para abrir as [obras](docs/v0.30-obras.png). **Q** alterna entre Cultivo e Indústria, e **1–6** escolhem a peça. O cartão mostra quantas o inventário permite.
 2. **Trigo.** Escolha o campo e [arraste de um canto ao outro](docs/v0.30-arrasto.png). Ele cresce em 45 segundos, ou na metade do tempo com chuva, e o [pórtico](docs/v0.30-campo.png) colhe tudo de uma passada.

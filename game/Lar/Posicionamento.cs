@@ -39,6 +39,7 @@ public sealed partial class DemoSolar
     Vector2I? esquina;
     int? canto;
     bool arrastando;
+    (int,int) medida;
 
     static int Pagina(Peca p) => p<Peca.Perfuratriz ? 0 : 1;
     static Extrator? Maquina(Peca p) => p switch
@@ -260,6 +261,7 @@ public sealed partial class DemoSolar
         if (vista.Ativa || SoDoAlto(nova)) { PlanejarDoAlto(nova,serie); return; }
         bool bancada=mochila.Visible;
         if (bancada) AbrirBolsa(false);
+        sons.Sinal(Mistura.Abrir);
         if (torre.Visible) ExibirTorre(false);
         camada.Show();
         Escolher(nova);
@@ -277,6 +279,7 @@ public sealed partial class DemoSolar
     void PlanejarDoAlto(Peca nova,bool serie)
     {
         bool daGrade=Editando || voltarAGrade;
+        sons.Sinal(Mistura.Aba);
         if (mochila.Visible) AbrirBolsa(false);
         if (torre.Visible) ExibirTorre(false);
         FecharCamadas();
@@ -352,11 +355,20 @@ public sealed partial class DemoSolar
         if (previa.Visible && esquina!=null) { SoltarCanto(); AtualizarObra(); return true; }
         if (FecharCamada()) return true;
         if (!previa.Visible) return false;
+        sons.Sinal(Mistura.Fechar);
+        GuardarPrevia();
+        return true;
+    }
+
+    void GuardarPrevia()
+    {
         previa.Visible=false;
         exterior.Mirar(Fazenda,false);
         AtualizarInterface();
-        return true;
     }
+
+    // Do alto, as obras soam sob o cursor. A pé, à frente do jogador.
+    Vector3? LugarDaObra() => vista.Ativa && Apontado() is var p ? new(p.X,1,p.Y) : null;
 
     // --- Mira ---
 
@@ -462,7 +474,13 @@ public sealed partial class DemoSolar
         var modelo=Previa(peca,dentro);
         foreach (var outra in previas.Values) outra.Visible=outra==modelo;
         previa.Transform=SetorCultivo.Transformar(e.Lugar).Translated(Vector3.Up*(Maquina(peca)==null ? 0 : Campo.Altura(e.Lugar.X,e.Lugar.Z)));
-        if (e.Campo is {} l) Moldar(modelo,l);
+        if (e.Campo is {} l)
+        {
+            Moldar(modelo,l);
+            // Cada metro que o campo ganha ou perde sob o cursor dá um toque.
+            if (esquina!=null && (l.Largura,l.Fundura)!=medida) sons.Sinal(Mistura.Arrasto);
+            medida=(l.Largura,l.Fundura);
+        }
         AcenderVagas();
         var cor=new Color(e.Erro==null ? "70ef9d" : "ff705d");
         contorno.AlbedoColor=cor;
@@ -578,6 +596,7 @@ public sealed partial class DemoSolar
         var q=Apontado();
         esquina=new(RoundToInt(q.X),RoundToInt(q.Y));
         arrastando=true;
+        sons.Sinal(Mistura.Toque);
         duracaoAviso=0;
         AtualizarObra();
     }
@@ -591,7 +610,7 @@ public sealed partial class DemoSolar
         if (Esbocar().Erro is not {} erro) { ConfirmarObra(); return; }
         // O gesto termina aqui. O próximo clique começa outro campo.
         SoltarCanto();
-        Avisar(erro);
+        Recusar(erro);
         AtualizarObra();
     }
 
@@ -605,8 +624,9 @@ public sealed partial class DemoSolar
             Peca.Trigo => Fazenda.Plantar(e.Campo!),
             _ => Fazenda.Montar(Maquina(peca)!.Value,e.Lugar)
         };
-        if (recusa!=null) { AtualizarObra(); return; }
-        sons.Clicar();
+        if (recusa!=null) { sons.Sinal(Mistura.Recusa); AtualizarObra(); return; }
+        sons.Agir(peca switch { Peca.Estufa or Peca.Galpao => Mistura.ConstruirGrande, Peca.Trigo => Mistura.Plantar, _ => Mistura.Construir },
+            vista.Ativa ? new(e.Lugar.X,1,e.Lugar.Z) : null);
         SoltarCanto();
         exterior.AtualizarColeta(Fazenda,vista.Ativa);
         bool alto=vista.Ativa;
@@ -623,12 +643,13 @@ public sealed partial class DemoSolar
         }
         if (alto) { AtualizarInterface(); Avisar(feito); AtualizarObra(); return; }
         if (emSerie && Possiveis>0) { AtualizarObra(); return; }
-        CancelarObra();
+        GuardarPrevia();
         Avisar(feito,5);
     }
 
     void Trocar(Peca nova)
     {
+        sons.Sinal(Mistura.Aba);
         int zona=Zona();
         bool girar=(peca==Peca.Estufa)!=(nova==Peca.Estufa);
         emSerie=false;
@@ -642,6 +663,8 @@ public sealed partial class DemoSolar
 
     bool TeclaObra(Key tecla)
     {
+        if (tecla==Key.R) sons.Sinal(Mistura.Girar);
+        else if (tecla is Key.X or Key.J) sons.Sinal(Mistura.Toque);
         switch(tecla)
         {
             case Key.X when peca==Peca.Estufa: encaixe=!encaixe; break;
@@ -656,7 +679,7 @@ public sealed partial class DemoSolar
             case >= Key.Key1 and <= Key.Key9 when tecla-Key.Key1<paginas[Pagina(peca)].Length: Trocar(paginas[Pagina(peca)][tecla-Key.Key1]); break;
             case Key.Delete: case Key.Backspace:
                 if (!vista.Ativa) return true;
-                if (SobCursor() is {} alvo) Retirar(alvo.Nome,alvo.Acao); else Avisar("Aponte para a construção que deseja desmontar.");
+                if (SobCursor() is {} alvo) Retirar(alvo.Nome,alvo.Acao); else Recusar("Aponte para a construção que deseja desmontar.");
                 break;
             case Key.E: case Key.Enter: ConfirmarObra(); return true;
             case Key.N: SoltarCanto(); CancelarObra(); return true;

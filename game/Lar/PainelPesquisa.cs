@@ -24,6 +24,7 @@ public sealed partial class DemoSolar
         bool abrir=!pesquisa.Visible;
         FecharPaginas();
         pesquisa.Visible=abrir;
+        sons.Sinal(Mistura.Aba);
         abaPesquisa.Text=abrir ? "U   Regras" : "U   Pesquisa";
         avisoPesquisa.Text="";
         AtualizarTorre();
@@ -78,9 +79,9 @@ public sealed partial class DemoSolar
     void Descobrir(Descoberta d)
     {
         var p=Fazenda.Pesquisa;
-        if (d==Descoberta.PostoTroca && p.Tem(d)) p.AlternarTroca();
-        else if (d==Descoberta.BrinquedoMecanico && p.Tem(d)) p.AlternarMecanicos();
-        else if (Fazenda.Pesquisar(d) is {} erro) { avisoPesquisa.Text=erro; return; }
+        if (d==Descoberta.PostoTroca && p.Tem(d)) { p.AlternarTroca(); Chave(p.Trocar); }
+        else if (d==Descoberta.BrinquedoMecanico && p.Tem(d)) { p.AlternarMecanicos(); Chave(p.Mecanicos); }
+        else if (Fazenda.Pesquisar(d) is {} erro) { avisoPesquisa.Text=erro; sons.Sinal(Mistura.Recusa); return; }
         else avisoPesquisa.Text=d switch
         {
             Descoberta.SaidaRapida => "Saída rápida pronta. O celeiro abastece a grade em metade do tempo.",
@@ -90,7 +91,6 @@ public sealed partial class DemoSolar
             Descoberta.BrinquedoMecanico => "Brinquedo mecânico pronto. A oficina usa um componente do inventário em cada brinquedo.",
             _ => "Esteira elevada pronta. Na mina, use L e depois X. Suba pela escada para ver a carga sob os pés."
         };
-        sons.Clicar();
         AtualizarTorre();
     }
 

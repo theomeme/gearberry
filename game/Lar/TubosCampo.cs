@@ -108,16 +108,8 @@ sealed class TubosCampo
     public bool Atualizar(Fazenda f)
     {
         if(anterior!=f.Tubos || revisao!=f.Tubos.Revisao || total!=f.Linha.Total || cobertos!=(f.Industria.Galpoes.Count,f.Industria.Lavouras.Count)) Montar(f);
-        bool bombear=f.Bebedouro.Enchendo(f,f.Chuva);
-        if(!bombear && f.Horta.BombaLigada && !f.Chuva)
-            for(int i=0;i<total;i++)
-            {
-                var h=i==0 ? f.Horta : f.Linha.Modulos[i-1];
-                if(!h.PausaLocal && h.Agua<Irrigacao.Capacidade && f.Tubos.Ligada(f.Linha,i))
-                { bombear=true; break; }
-            }
-        agua.Visible=bombear;
-        if(!bombear) return false;
+        agua.Visible=f.Tubos.Corre(f);
+        if(!agua.Visible) return false;
         float t=(float)((f.Tempo+f.Fracao)*2%4);
         var grupo=ondas[(int)t%4];
         agua.Multimesh.VisibleInstanceCount=grupo.Count;

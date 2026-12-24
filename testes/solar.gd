@@ -134,7 +134,8 @@ func preparar():
     var args = OS.get_cmdline_user_args()
     fotos = args[0] if args.size() else ""
     if fotos: DirAccess.make_dir_recursive_absolute(fotos)
-    pasta = OS.get_temp_dir().path_join("gearberry-fazenda-" + str(Time.get_ticks_usec()))
+    # O número do processo separa a pasta das que um teste interrompido deixou para trás.
+    pasta = OS.get_temp_dir().path_join("gearberry-fazenda-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
     DirAccess.make_dir_recursive_absolute(pasta)
     await abrir()
     return args
@@ -146,7 +147,7 @@ func terminar(mensagem):
     if DisplayServer.get_name()=="headless":
         OS.delay_msec(400)
         await esperar()
-    DirAccess.remove_absolute(pasta.path_join("partida08.json"))
+    for arquivo in ["partida08.json","preferencias.cfg"]: DirAccess.remove_absolute(pasta.path_join(arquivo))
     DirAccess.remove_absolute(pasta)
     quit(1 if falhou else 0)
 

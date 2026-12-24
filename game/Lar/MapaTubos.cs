@@ -17,6 +17,7 @@ public sealed partial class MapaTubos : Control
     ShaderMaterial linhas=null!;
     Label resumo=null!;
     System.Action<string> dizer=null!;
+    System.Action<Som> soar=null!;
     Vector2 mouse;
     bool vertical, sobre;
     Ferramenta ferramenta;
@@ -47,13 +48,14 @@ public sealed partial class MapaTubos : Control
     // Os testes clicam no mesmo ponto que o jogador vê.
     public Vector2 PontoNaTela(float x,float z) => Tela(new Vector2(x,z));
 
-    public void Montar(VistaAerea camera,ShaderMaterial grade,Font letra,Label estado,System.Action<string> aviso)
+    public void Montar(VistaAerea camera,ShaderMaterial grade,Font letra,Label estado,System.Action<string> aviso,System.Action<Som> som)
     {
         vista=camera;
         linhas=grade;
         fonte=letra;
         resumo=estado;
         dizer=aviso;
+        soar=som;
     }
 
     public void Abrir(Fazenda f,Camada camada,System.Predicate<Junta> passagem)
@@ -121,7 +123,15 @@ public sealed partial class MapaTubos : Control
     void Alterar(List<Cano> partes,bool apagar)
     {
         var feitos=Rede.Editar(partes,apagar);
-        if(feitos.Count>0) historico.Push((feitos,apagar));
+        if(feitos.Count==0) return;
+        historico.Push((feitos,apagar));
+        soar(apagar ? Mistura.Desmontar : Esteiras ? Mistura.LigarEsteira : Mistura.LigarTubo);
+    }
+
+    void Recusar(string motivo)
+    {
+        aviso=motivo;
+        soar(Mistura.Recusa);
     }
 
     bool Impedido(Junta de,Junta para) => Mina ? Bloqueado(de,para) :
@@ -152,6 +162,7 @@ public sealed partial class MapaTubos : Control
         ferramenta=ferramenta==nova ? Ferramenta.Tracar : nova;
         elevando=false;
         inicio=null;
+        soar(Mistura.Aba);
     }
 
     void Remover()
@@ -166,9 +177,9 @@ public sealed partial class MapaTubos : Control
         aviso="";
         switch(tecla)
         {
-            case Key.None: ferramenta=Ferramenta.Tracar; elevando=false; inicio=null; break;
-            case Key.R: vertical=!vertical; break;
-            case Key.Q when Esteiras: fazenda.Horta.AlternarDestino(); break;
+            case Key.None: ferramenta=Ferramenta.Tracar; elevando=false; inicio=null; soar(Mistura.Aba); break;
+            case Key.R: vertical=!vertical; soar(Mistura.Girar); break;
+            case Key.Q when Esteiras: fazenda.Horta.AlternarDestino(); soar(fazenda.Horta.EnviarRede ? Mistura.Liga : Mistura.Desliga); break;
             case Key.Delete: case Key.Backspace:
                 if(SobMouse()==null && (!Mina || PonteSobMouse()==null)) Escolher(Ferramenta.Remover); else Remover();
                 break;
@@ -176,6 +187,7 @@ public sealed partial class MapaTubos : Control
             case Key.X when Mina: AlternarPonte(); break;
             case Key.Z:
                 inicio=null;
+                soar((Mina ? copias.Count : historico.Count)>0 ? Mistura.Desfazer : Mistura.Recusa);
                 if(Mina) DesfazerMina();
                 else if(historico.TryPop(out var ultima)) Rede.Editar(ultima.trechos,!ultima.apagar);
                 break;
@@ -204,8 +216,8 @@ public sealed partial class MapaTubos : Control
         if(b.ButtonIndex==MouseButton.Right)
         {
             // Primeiro solta a ponta, depois a ferramenta, e só então remove uma peça.
-            if(inicio!=null) inicio=null;
-            else if(ferramenta!=Ferramenta.Tracar || elevando) { ferramenta=Ferramenta.Tracar; elevando=false; }
+            if(inicio!=null) { inicio=null; soar(Mistura.Toque); }
+            else if(ferramenta!=Ferramenta.Tracar || elevando) { ferramenta=Ferramenta.Tracar; elevando=false; soar(Mistura.Aba); }
             else Remover();
         }
         else if(b.ButtonIndex==MouseButton.Left)
@@ -217,11 +229,11 @@ public sealed partial class MapaTubos : Control
             else if(Mina) CliqueMina(p);
             else if(inicio is {} de)
             {
-                if(Impedido(de,p)) aviso="Há uma construção no caminho.   R   Inverte a curva. Você também pode marcar mais curvas.";
+                if(Impedido(de,p)) Recusar("Há uma construção no caminho.   R   Inverte a curva. Você também pode marcar mais curvas.");
                 else Alterar(RedeCampo.Tracar(de,p,vertical),false);
                 if(aviso=="") inicio=terminais.Contains(p) || p==de ? null : p;
             }
-            else inicio=p;
+            else { inicio=p; soar(Mistura.Toque); }
         }
         Atualizar();
         AcceptEvent();
