@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 using static Gearberry.Passeio;
 
 namespace Gearberry;
@@ -16,7 +17,8 @@ public sealed partial class DemoSolar
     readonly Label tituloAlvo=new() { Name="Nome" }, estadoAlvo=new(), acaoAlvo=new() { Name="Acao" }, extraAlvo=new();
     readonly ProgressBar barraAlvo=new(), barraMeta=new();
     readonly Line2D conector=new() { Width=2, DefaultColor=new Color("fff0c9cf") };
-    const int LarguraAtalhos=496;
+    const int LarguraAtalhos=592;
+    readonly Label fichaFeira=new();
     Panel cartao=null!, ponto=null!, mira=null!, painelMeta=null!, recursos=null!, atalhos=null!, relogio=null!, ajudaHud=null!, alerta=null!;
 
     static Panel BlocoHud(Control pai,string nome,int largura,int altura,string fundo="123630f2",string borda="8fb59baf",int raio=14)
@@ -42,19 +44,19 @@ public sealed partial class DemoSolar
         for(int i=0;i<5;i++)
         {
             figurasHud[i]=Figura(recursos,null,14+92*i,8,24,24);
-            Texto(recursos,recursosHud[i],43+92*i,4,58,32,20);
+            Texto(recursos,recursosHud[i],43+92*i,4,63,32,20);
             Texto(recursos,nomesHud[i],5+92*i,36,92,20,13,Claro,HorizontalAlignment.Center);
         }
         // As mesmas fichas da vista de cima, em tamanho menor.
         atalhos=BlocoHud(hud,"Ferramentas",LarguraAtalhos,62);
-        (string Tecla,string Nome,string Figura)[] telas=[("I","Inventário","mochila"),("B","Construir","obras"),("U","Pesquisa","pesquisa"),("G","Logística","logistica"),("F1","Comandos","comandos")];
+        (string Tecla,string Nome,string Figura)[] telas=[("I","Inventário","mochila"),("B","Construir","obras"),("O","Feira","feira"),("U","Pesquisa","pesquisa"),("G","Logística","logistica"),("F1","Comandos","comandos")];
         for(int i=0;i<telas.Length;i++)
         {
             var tecla=BlocoHud(atalhos,"Tecla"+i,telas[i].Tecla.Length>1 ? 28 : 22,22,"315b50","789f87",6);
             tecla.Position=new(12+96*i,8);
             Texto(tecla,new(),0,0,(int)tecla.Size.X,22,13,Ouro,HorizontalAlignment.Center,telas[i].Tecla);
             Figura(atalhos,Icones.Figura(telas[i].Figura),44+96*i,7,24,24);
-            Texto(atalhos,new(),8+96*i,34,96,22,14,Creme,HorizontalAlignment.Center,telas[i].Nome);
+            Texto(atalhos,telas[i].Tecla=="O" ? fichaFeira : new(),8+96*i,34,96,22,14,Creme,HorizontalAlignment.Center,telas[i].Nome);
         }
         ajudaHud=BlocoHud(hud,"Guia",300,40);
         Texto(ajudaHud,guiaHud,6,0,288,40,14,Claro,HorizontalAlignment.Center);
@@ -157,16 +159,30 @@ public sealed partial class DemoSolar
         var industria=f.Industria;
         var galpao=industria.GalpaoPorId(exterior.NoGalpao);
         bool cultivo=exterior.VistaCultivo, fabrica=exterior.VistaMina || cultivo || galpao!=null;
+        var banho=exterior.NoLago;
+        bool naAgua=banho>=Banho.Vau, noLago=banho!=Banho.Fora;
         // A faixa da esquerda só aparece quando o lugar tem comandos próprios.
         guiaHud.Text=exterior.Dentro ? "6   Mochis      7   Casa      8   Varanda" :
+            exterior.NaFeira ? "O   Encomendas      L   Ligar esteiras" :
+            naAgua ? "Shift   Nadar rápido      C   Mergulhar" :
             fabrica ? "N   Construir      L   Ligar esteiras" :
             exterior.VistaExtracao ? "H   Bancada      M   Mina" :
             pronto ? "" : "WASD   Andar      Mouse   Olhar      E   Usar";
         ajudaHud.Visible=guiaHud.Text!="";
-        metaHud.Text=exterior.Dentro ? "Casa dos Mochis" : galpao!=null ? NomeDoGalpao(galpao) : cultivo ? "Cultivo" : exterior.VistaMina ? "Indústria" : exterior.VistaExtracao ? "Extração" : pronto ? $"Fazenda   ·   {f.Linha.Total} estufa"+(f.Linha.Total==1?"":"s") : $"Primeira colheita   ·   {(int)h.Etapa+1}/5";
+        var feira=f.Feira;
+        int esperando=feira.Fregueses.Count(static c=>c.NoBalcao), naBolsa=f.PodeEntregar();
+        metaHud.Text=exterior.Dentro ? "Casa dos Mochis" : exterior.NaFeira ? "Feira da porteira" : noLago ? "Lago da fazenda" : galpao!=null ? NomeDoGalpao(galpao) : cultivo ? "Cultivo" : exterior.VistaMina ? "Indústria" : exterior.VistaExtracao ? "Extração" : pronto ? $"Fazenda   ·   {f.Linha.Total} estufa"+(f.Linha.Total==1?"":"s") : $"Primeira colheita   ·   {(int)h.Etapa+1}/5";
         bool casaLigada=Bebedouro.Ligado(f), daGrade=Bebedouro.PelaGrade(f), comSede=!casaLigada && !daGrade;
         passoHud.Text=exterior.Dentro ? !comSede ? $"Água {f.Bebedouro.Agua}/{Bebedouro.Capacidade}     •     "+(f.Mesa.Total>0 ? $"Mesa {Porcoes(f.Mesa.Total)}" : "F   Bolinha") :
                 poco ? "9   Montar o poço     •     F   Bolinha" : "P   Ligar o poço à tigela" :
+            exterior.NaFeira ? feira.Aberta ? $"No balcão {esperando}/{feira.Lugares}     •     Entregas {feira.Entregas}" : "Abre com a primeira colheita de comida" :
+            noLago ? banho switch
+            {
+                Banho.Mergulho => "Solte C para voltar à superfície",
+                Banho.Nadando => "Segure C para ver o fundo",
+                Banho.Vau => "Ainda dá pé. O fundo desce para o meio",
+                _ => "Entre na água para nadar"
+            } :
             galpao!=null ? $"{Vagas(galpao)}     •     Ponte {galpao.Uso:0%}" :
             cultivo ? f.Mesa.Proxima is {} meta ? $"Meta   •   {meta.Nome}" : $"{f.Mesa.Lanches} lanches servidos" :
             exterior.VistaMina ? $"Componentes {b.Quantidade(Insumo.Componente)}   •   "+(f.Industria.Parados>0 ? $"{f.Industria.Parados} na fila" : $"{f.Industria.Volumes.Count} em trânsito") :
@@ -178,22 +194,26 @@ public sealed partial class DemoSolar
             pronto ? $"Colheitas {h.Colheitas}   •   Celeiro {c.Estoque}/{Celeiro.Capacidade}" :
             $"{etapa}     •     {(poco ? "9   Ir ao poço" : "0   Ir à estufa")}";
         barraMeta.Value=pronto ? (double)c.Estoque/Celeiro.Capacidade : (int)h.Etapa/5.0;
-        barraMeta.Visible=!exterior.Dentro && !exterior.VistaExtracao && !fabrica;
+        barraMeta.Visible=!exterior.Dentro && !exterior.NaFeira && !noLago && !exterior.VistaExtracao && !fabrica;
         bool comida=cultivo || galpao!=null && System.Array.Exists(industria.Dentro(galpao),m=>m?.Tipo==Extrator.Padaria);
-        var lista=exterior.Dentro ? cultivo ? NaMesa : NaFazenda : comida ? NoCultivo : fabrica ? NaMina : NaFazenda;
+        var lista=exterior.NaFeira ? NaMesa : exterior.Dentro ? cultivo ? NaMesa : NaFazenda : comida ? NoCultivo : fabrica ? NaMina : NaFazenda;
         for(int i=0;i<4;i++)
         {
             bool material=i<lista.Length;
             nomesHud[i].Text=material ? Rotulo(lista[i]) : "Créditos";
-            recursosHud[i].Text=(material ? b.Quantidade(lista[i]) : f.Creditos).ToString();
+            recursosHud[i].Text=material ? b.Quantidade(lista[i]).ToString() : Resumir(f.Creditos);
             figurasHud[i].Texture=Icones.Figura(material ? Icones.De(lista[i]) : "creditos");
         }
+        recursosHud[3].AddThemeFontSizeOverride("font_size",recursosHud[3].Text.Length>5 ? 17 : 20);
         figurasHud[4].Texture=Icones.Figura("inspiracao");
         // O brilho avisa que os dois custos de alguma descoberta já estão pagos.
         nomesHud[4].Text="Inspiração";
         recursosHud[4].Text=f.Pesquisa.Inspiracao.ToString();
         int prontas=Disponiveis;
         recursosHud[4].AddThemeColorOverride("font_color",new Color(prontas>0 ? Ouro : Creme));
+        // O número é de quem espera. O brilho avisa que você já tem algo do pedido.
+        fichaFeira.Text=esperando>0 ? $"Feira  {esperando}" : "Feira";
+        fichaFeira.AddThemeColorOverride("font_color",new Color(naBolsa>0 ? Ouro : Creme));
         tempoHud.Text=$"Espaço  {(pausada ? "Retomar" : "Pausa")}    R  {ritmo}×    Esc  Menu";
         PosicionarFoco();
         void Mostrar(string nome,string estado,string usar,string extra,double valor=-1)
@@ -297,6 +317,13 @@ public sealed partial class DemoSolar
                     mesa.Falta>0 ? $"{Porcoes(mesa.Total)}   ·   Lanche em {System.Math.Ceiling(mesa.Falta)} s" : $"{Porcoes(mesa.Total)}   ·   Chamando os Mochis",
                     cabem>0 ? $"Servir {Porcoes(cabem)}" : "Nada para servir",mesa.Proxima is {} proxima ? $"Meta   ·   {proxima.Nome}   ·   +{proxima.Premio} cr" : $"{mesa.Lanches} lanches servidos",
                     mesa.Total/(double)(Mesa.Limite*Mesa.Cardapio.Length));
+                break;
+            case Alvo.Feira:
+                var quem=feira.Fregueses.Find(c=>c.Lugar==exterior.LugarProximo && c.NoBalcao);
+                string usar=naBolsa>0 ? $"Entregar {Itens(naBolsa)}" : esperando>0 ? "Nada do pedido com você" : "Ninguém no balcão";
+                if (quem==null) Mostrar("Feira",feira.Aberta ? LugarVazio(exterior.LugarProximo).Replace("\n","   ·   ") : "Abre com a primeira colheita",usar,"O   Encomendas");
+                else Mostrar(Barraca.Nome(quem),string.Join("   ·   ",quem.Itens.Select(static i=>$"{i.Tem}/{i.Pede} {Nome(i.Tipo,i.Pede)}")),usar,
+                    $"{Prazo(quem)}   ·   {quem.Valor+(quem.Resta>0 ? quem.Gorjeta : 0)} cr",quem.Resta/quem.Prazo);
                 break;
             case Alvo.Extrator:
                 var tipo=exterior.ExtratorProximo!.Value;

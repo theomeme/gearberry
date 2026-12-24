@@ -64,6 +64,7 @@ public static class Mistura
     public static readonly Som ChuvaNoVidro = Fundo("chuva_vidro", Pista.Ambiente, -5);
     public static readonly Som DentroDeCasa = Fundo("casa", Pista.Ambiente, -9);
     public static readonly Som DentroDaEstufa = Fundo("estufa", Pista.Ambiente, -7);
+    public static readonly Som Submerso = Fundo("submerso", Pista.Ambiente, -2);
     public static readonly Som Lago = Motor("lago", -5, 3, 24, Pista.Ar);
     public static readonly Som Rajada = Golpe("rajada", 3, -11, 12, 40, Pista.Ar);
     public static readonly Som Passaro = Golpe("passaro", 5, -12, 10, 52, Pista.Ar, .02f);
@@ -109,12 +110,27 @@ public static class Mistura
     public static readonly Som Caixa = Golpe("caixa", 2, -2, 2.2f, 20, pausa: .3f, cansa: true);
     public static readonly Som Processador = Motor("processador", -8, 1.8f, 11);
 
+    // --- Feira ---
+    public static readonly Som Sineta = Golpe("sineta", 0, -5, 4, 34, pausa: 1);
+    public static readonly Som Cesta = Golpe("cesta", 3, -5, 2.2f, 18, solto: .06f, pausa: .1f);
+    public static readonly Som Roletes = Golpe("roletes", 0, -9, 2.4f, 18, pausa: .9f, cansa: true);
+    public static readonly Som FreguesOi = Golpe("fregues_oi", 2, -7, 2.4f, 16, solto: .05f, pausa: .3f);
+    public static readonly Som FreguesFeliz = Golpe("fregues_feliz", 2, -6, 2.4f, 18, solto: .05f, pausa: .3f);
+    public static readonly Som FreguesTriste = Golpe("fregues_triste", 0, -7, 2.4f, 16, solto: .05f, pausa: .3f);
+
     // --- Jogador ---
     public static readonly Som PassoNaGrama = Golpe("passo_grama", 5, -9, 2, 12, Pista.Efeitos, .06f);
     public static readonly Som PassoNaTerra = Golpe("passo_terra", 5, -9, 2, 12, Pista.Efeitos, .06f);
     public static readonly Som PassoNaMadeira = Golpe("passo_madeira", 5, -9, 2, 12, Pista.Efeitos, .06f);
     public static readonly Som PassoNaPedra = Golpe("passo_pedra", 4, -10, 2, 12, Pista.Efeitos, .06f);
     public static readonly Som PassoNoVidro = Golpe("passo_vidro", 4, -10, 2, 12, Pista.Efeitos, .06f);
+    public static readonly Som PassoNaAgua = Golpe("passo_agua", 4, -9, 2, 12, Pista.Efeitos, .06f);
+    public static readonly Som Bracada = Golpe("bracada", 4, -8, 2, 12, Pista.Efeitos, .06f);
+    public static readonly Som BracadaFunda = Golpe("bracada_funda", 3, -7, 2, 12, Pista.Efeitos, .06f);
+    public static readonly Som EntrarNaAgua = Golpe("entrar_na_agua", 0, -6, 3, 16, Pista.Efeitos, .04f, 1.5f);
+    public static readonly Som Mergulhar = Golpe("mergulhar", 0, -4, 3, 16, Pista.Efeitos, .03f, .4f);
+    public static readonly Som Emergir = Golpe("emergir", 0, -5, 3, 16, Pista.Efeitos, .03f, .4f);
+    public static readonly Som Bolhas = Golpe("bolhas", 3, -12, 2, 10, Pista.Efeitos, .08f);
     public static readonly Som PortaAbre = Golpe("porta_abre", 0, -8, 3, 16, Pista.Efeitos, pausa: .25f);
     public static readonly Som PortaFecha = Golpe("porta_fecha", 0, -4, 3, 16, Pista.Efeitos, pausa: .25f);
     public static readonly Som Machado = Golpe("machado", 3, 0, 6, 40, Pista.Efeitos);
@@ -164,6 +180,7 @@ public static class Mistura
     public static readonly Som Recusa = Sinal("recusa", -4, 5, .15f);
     public static readonly Som Credito = Sinal("credito", -8, 5, 2.5f, cansa: true);
     public static readonly Som Inspiracao = Sinal("inspiracao", -7, 6, 1);
+    public static readonly Som Venda = Sinal("venda", -4, 6, .5f);
     public static readonly Som Salvo = Sinal("salvo", -5, 6);
     public static readonly Som Meta = Sinal("meta", -3, 7);
     public static readonly Som Descoberta = Sinal("descoberta", -2, 8);

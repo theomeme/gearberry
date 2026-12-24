@@ -307,6 +307,7 @@ public sealed partial class DemoSolar
         MontarBarraObras();
         MontarHud();
         MontarBolsa();
+        MontarFeira();
         MontarTorre();
         MontarLogistica();
         MontarPesquisa();
@@ -330,6 +331,7 @@ public sealed partial class DemoSolar
         obra.Position = new((area.X - obra.Size.X) / 2, area.Y - obra.Size.Y - 24);
         PosicionarHud(area);
         mochila.Position = (area - mochila.Size) / 2;
+        quadro.Position = (area - quadro.Size) / 2;
         torre.Position = (area - torre.Size) / 2;
         comandos.Position = (area - comandos.Size) / 2;
         pedido.Position = new(14, 14);
@@ -394,11 +396,12 @@ public sealed partial class DemoSolar
         legenda.Visible = redes;
         foreach (var (barra, rede, deObras) in barras) barra.Visible = deObras ? obras : redes && mapaTubos.Camada == rede;
         obra.Visible = previa.Visible && !vista.Ativa;
-        hud.Visible = !vista.Ativa && !previa.Visible && !torre.Visible && !mochila.Visible && !comandos.Visible;
+        hud.Visible = !vista.Ativa && !previa.Visible && !ComPainel && !comandos.Visible;
         if (vista.Ativa) AtualizarAlto(redes, obras);
         if (redes) { mapaTubos.AtualizarResumo(); AtualizarFerramentas(); return; }
         if (previa.Visible) return;
         if (mochila.Visible) { AtualizarBolsa(); return; }
+        if (quadro.Visible) { AtualizarFeira(); return; }
         if (torre.Visible) { AtualizarTorre(); return; }
         if (!Editando) { AtualizarPasseio(); return; }
         if (duracaoAviso <= 0)
@@ -481,7 +484,8 @@ public sealed partial class DemoSolar
         acelerar.TooltipText = "R   Alternar a velocidade";
         acelerar.SetPressedNoSignal(ritmo == 3);
         passeio.Text = modo == 0 ? "B  Passear" : voltarAGrade ? "Esc  Grade" : "Esc  Passear";
-        valores[0].Text = f.Creditos.ToString();
+        valores[0].Text = Resumir(f.Creditos);
+        valores[0].AddThemeFontSizeOverride("font_size", valores[0].Text.Length > 5 ? 14 : 16);
         bool falta = f.Consumo > f.Geracao && f.Energia <= 0;
         valores[1].Text = $"{f.Geracao:0}/{f.Consumo:0}";
         valores[1].AddThemeColorOverride("font_color", new Color(falta ? Coral : Creme));

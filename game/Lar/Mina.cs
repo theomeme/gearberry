@@ -105,6 +105,7 @@ public partial class Passeio
         AtualizarCampos(fazenda);
         AtualizarMoinho(fazenda,(float)GetProcessDeltaTime());
         ExporMesa?.Invoke(fazenda,vitrine);
+        barraca?.Expor(fazenda,vitrine);
         donaMina=mina;
         foreach (var m in mina.Maquinas)
         {

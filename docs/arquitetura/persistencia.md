@@ -19,6 +19,7 @@ flowchart TD
     IN -. opcional .-> LA[Lavouras - medidas, crescimento e caçamba]
     IN -. opcional .-> MO2[Moinho - insumos, progresso e farinha]
     F -. opcional .-> ME[Mesa - comida, lanche e metas]
+    F -. opcional .-> FE[Feira - banca, fregueses e contas]
     F -. opcional .-> PQ[Pesquisa - inspiração e descobertas]
     F --> H[Horta - Irrigacao]
     F -. opcional em versões antigas .-> TB[Tubos - segmentos A e B em XZ]
@@ -31,7 +32,7 @@ flowchart TD
     F --> D[Celeiro - estoque, espera, modo, vez e totais]
     S --> G[Grade, ritmo e pausa]
     S -. opcional .-> A[Caminhada]
-    A --> B[Pose no mundo e indicador de interior]
+    A --> B[Pose no mundo, indicador de interior, metros além da cerca e profundidade]
 ```
 
 ## Gravação
@@ -136,3 +137,21 @@ O formato da partida não mudou. As classes que ela grava são as mesmas da V0.3
 | `efeitos` | 0 a 100, com 100 na primeira vez | Máquinas, passos, Mochis e botões |
 
 `volume` continua como volume geral e vale para os dois. Um valor fora da faixa ou de outro tipo volta para dentro dela. A V0.30 lê o mesmo arquivo e conserva as chaves que não conhece. Ver o [ADR 029](../adr/029-som.md).
+
+## V0.32 · Feira, pátio e mergulho
+
+`Fazenda.Feira` é um campo novo. Uma partida sem ele recebe uma feira fechada, que abre sozinha se a fazenda já produz algo que ela compra.
+
+| Campo | O que guarda |
+| --- | --- |
+| `Banca` | Quantidade de cada produto, de 0 a 12 |
+| `Fregueses` | Até três, cada um com `Numero`, `Lugar`, `Itens`, `Relogio` desde a saída da vila, `Saida` do balcão e `Pago` |
+| `Itens` de um freguês | `Tipo`, `Pede` e `Tem`, o que já está na cesta |
+| `Aberta`, `Espera` e `Vez` | Se a feira começou e quanto falta para o próximo freguês e para o próximo item |
+| `Pedidos`, `Entregas`, `NoPrazo` e `Ganho` | Contas da feira. `Entregas` decide quantos lugares o balcão tem |
+
+A validação recusa produto que a feira não vende, banca ou cesta acima do limite, mais entregas que pedidos, freguês com número futuro ou repetido, dois no mesmo lugar, pagamento sem saída e saída no futuro. Itens que ainda rolam até a banca, moedas e o painel aberto são transitórios.
+
+`Solar.Passeio` ganha dois números, com zero quando faltam. `Alem` conta os metros depois da cerca, e o `Z` gravado para em 18, que é o limite das versões anteriores. `Fundo` guarda a descida de quem mergulha. A leitura aceita até 8 m além da cerca e até 3 m de descida.
+
+**Ida e volta com a V0.31.** A mesma partida foi aberta na V0.32, gravada, aberta e gravada na V0.31 e aberta de novo na V0.32. Máquinas, campo, 98 peças de esteira, itens e créditos continuaram iguais. A V0.31 põe quem estava no lago no quintal e quem estava no pátio junto à cerca. Gravar por lá descarta `Feira`, `Alem` e `Fundo`, então a banca e os pedidos em andamento se perdem, e a feira recomeça com um lugar no balcão. Os créditos ganhos ficam. Ver os ADRs [030](../adr/030-feira.md) e [031](../adr/031-lago-nadavel.md).

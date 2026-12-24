@@ -46,4 +46,4 @@ A inspiração dos lanches se acumula rápido. Seis descobertas custam um total 
 
 ## Quando rever
 
-Rever os valores se a mesa tornar a ração e os brinquedos irrelevantes. Rever a dica se jogadores travarem no "Lanche completo". Dar um prato preferido a cada Mochi quando as necessidades individuais entrarem no jogo.
+Rever os valores se a mesa tornar a ração e os brinquedos irrelevantes. Rever a dica se jogadores travarem no "Lanche completo". Desde a V0.32, a [feira](030-feira.md) disputa a mesma comida, e vale observar se alguém deixa de servir a mesa. Dar um prato preferido a cada Mochi quando as necessidades individuais entrarem no jogo.

@@ -45,6 +45,8 @@ public sealed class Fazenda : IJsonOnDeserialized
     public Industria Industria { get => industria ??= new(); init => industria=value ?? throw new System.Text.Json.JsonException(); }
     Mesa? mesa;
     public Mesa Mesa { get => mesa ??= new(); init => mesa=value ?? throw new System.Text.Json.JsonException(); }
+    Feira? feira;
+    public Feira Feira { get => feira ??= new(); init => feira=value ?? throw new System.Text.Json.JsonException(); }
 
     void IJsonOnDeserialized.OnDeserialized()
     {
@@ -241,6 +243,11 @@ public sealed class Fazenda : IJsonOnDeserialized
         return n;
     }
 
+    // Quanto do inventário completa as cestas de quem espera na feira.
+    public int PodeEntregar() => Feira.Bens.Sum(tipo=>Math.Min(Feira.Falta(tipo),Bolsa.Quantidade(tipo)));
+    public int Entregar() => Feira.Entregar(this);
+    public string? Dispensar(int numero) => Feira.Dispensar(numero,Bolsa);
+
     void Esvaziar(MaquinaMina m)
     {
         foreach (var (tipo,n) in m.Entrada) Bolsa.Guardar(tipo,n);
@@ -365,7 +372,7 @@ public sealed class Fazenda : IJsonOnDeserialized
 
     Pedido Atual => Pedidos[Etapa];
     [JsonIgnore] public string Objetivo => Concluida ? "Festa completa!" : Atual.Nome;
-    [JsonIgnore] public string Dica => !Concluida ? Atual.Dica : Mesa.Proxima is {} meta ? $"{meta.Nome}: {meta.Dica}" : "Continue criando sua fazenda.";
+    [JsonIgnore] public string Dica => !Concluida ? Atual.Dica : Mesa.Proxima is {} meta ? $"{meta.Nome}: {meta.Dica}" : Feira.Dica;
     [JsonIgnore] public int Premio => Concluida ? 0 : Atual.Premio;
     [JsonIgnore] public string Libera => Etapa switch
     {
@@ -525,6 +532,7 @@ public sealed class Fazenda : IJsonOnDeserialized
             Linha.Avancar(this, Passo, chuva);
             if (Bebedouro.Avancar(Passo, chuva, this)) Pesquisa.Inspirar(Pesquisa.PorRodada);
             Pesquisa.Inspirar(Mesa.Avancar(Passo, this));
+            Feira.Avancar(Passo, this);
             foreach (var l in Ligacoes) l.Fluxo = Math.Max(0, l.Fluxo - Passo);
             foreach (var m in Maquinas)
             {
@@ -626,7 +634,7 @@ public sealed class Fazenda : IJsonOnDeserialized
     }
 
     [JsonIgnore] public bool Valida =>
-        Esteiras.Valida() && Tubos.Valida() && Bebedouro.Valido && Mesa.Valida && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
+        Esteiras.Valida() && Tubos.Valida() && Bebedouro.Valido && Mesa.Valida && Feira.Valida && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
         (Industria.Filtros.Count == 0 || Pesquisa.Tem(Descoberta.Separador)) && (Industria.Elevadas.Count == 0 || Pesquisa.Tem(Descoberta.EsteiraElevada)) &&
         Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Linha != null && Linha.Valida(this) &&
         Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&

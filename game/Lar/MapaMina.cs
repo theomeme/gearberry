@@ -65,10 +65,11 @@ public sealed partial class MapaTubos
             postos.Add(new($"Galpão {i+1}",g.Planta,[g.Entrada],g.Saida,[..rede.Dentro(g).OfType<MaquinaMina>().Select(m=>m.Produto.Tipo).Distinct()]));
         }
         foreach(var l in rede.Lavouras) postos.Add(new("Campo de trigo",l.Planta,[],l.Porta,[Insumo.Trigo]));
-        // O moinho e a mesa sempre aceitam esteiras. Eles só contam no resumo e no enquadramento quando há o que levar.
+        // O moinho, a mesa e a feira sempre aceitam esteiras. Eles só contam no resumo e no enquadramento quando há o que levar.
         bool trigo=rede.Lavouras.Count>0 || rede.Moinho.Saida>0;
         postos.Add(new("Moinho",Area.Em(-13,-5,2.4f,2.4f),rede.Moinho.Entradas,rede.Moinho.PortaSaida,trigo ? [Insumo.Farinha] : []));
         postos.Add(new("Mesa dos Mochis",Area.Em(3,-1.1f,1.5f,.9f),[Mesa.Porta],null,[]));
+        postos.Add(new("Feira",Area.Em(-4.3f,22,1.2f,2.4f),[Feira.Porta],null,[]));
     }
 
     // Cantos das construções que a câmera precisa mostrar.

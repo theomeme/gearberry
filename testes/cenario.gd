@@ -113,14 +113,13 @@ const FORMAS = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
 uniform bool chao = false;
-uniform bool agua = false;
 uniform sampler2D alturas : filter_linear, repeat_disable;
 uniform vec4 area;
 void fragment() {
     vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
     float base = texture(alturas, (p.xz - area.xy) / area.zw).r * 10.0 - 2.0;
     // Uma face vista por dentro indica o interior de um volume cortado na altura dos olhos.
-    float cheio = agua || !FRONT_FACING || p.y - base > .35 ? 1.0 : 0.0;
+    float cheio = !FRONT_FACING || p.y - base > .35 ? 1.0 : 0.0;
     ALBEDO = chao ? vec3((p.y + 2.0) / 10.0) : vec3(cheio);
     // A base das paredes encosta no piso. Sem esta folga, um ou outro aparece por sorteio.
     DEPTH = FRAGCOORD.z + (FRONT_FACING ? 0.0 : .0001);
@@ -131,10 +130,15 @@ void fragment() {
 func colisao():
     await comparar("casa",Rect2(-7.5,-12.5,19.5,13),24,Vector2(0,-4.4),1.2,.6)
     await comparar("fazenda",Rect2(-23.9,-28.9,45.8,46.8),14,Vector2(0,-4.4),30.0,6.0)
+    # Só o lado de dentro da cerca do pátio, que faz parte da paisagem escondida.
+    await comparar("feira",Rect2(-7.15,18.95,9.6,6.8),24,Vector2(.4,21),1.0,.4)
 
 func comparar(nome,area,px,dentro,invisivel,atravessa):
     if DisplayServer.get_name() == "headless": return
     var medida = await medir(nome,area,px,dentro)
+    # Um erro no meio da medição devolve nulo e não encerra o teste sozinho.
+    conferir(medida != null,"A medição de "+nome+" não terminou")
+    if medida == null: return
     print("%s  parede invisível %.1f m²  atravessa objeto %.1f m²  isolada %.1f m²" % [nome,medida[0],medida[1],medida[2]])
     conferir(medida[0] <= invisivel,"Parede invisível demais em "+nome)
     conferir(medida[1] <= atravessa,"Objetos sem contorno em "+nome)
@@ -201,17 +205,19 @@ func medir(nome,area,px,dentro):
     var tinta = ShaderMaterial.new()
     tinta.shader = shader
     tinta.set_shader_parameter("area",Vector4(area.position.x,area.position.y,area.size.x,area.size.y))
-    var molhada = tinta.duplicate()
-    molhada.set_shader_parameter("agua",true)
     # O pórtico do campo se move e não prende quem está no trigo.
     # Capim, trigo, flores, paisagem distante e Mochis não seguram o passeio. O jogador contorna os Mochis.
     var soltos = [exterior.get_node_or_null("Paisagem"),jogo.get_node("Casa/SalaDosPets/Mochis"),jogo.get_node("Casa/SalaDosPets/Novelo")]
     var escondidos = []
     var formas = []
     for m in jogo.find_children("*","GeometryInstance3D",true,false):
-        if not m.is_visible_in_tree(): continue
+        # O estúdio das miniaturas vive em outro mundo e some nos primeiros quadros.
+        if not m.is_visible_in_tree() or m.get_world_3d() != root.world_3d: continue
         var solto = str(m.name).begins_with("Mato") or m.name == "Trigo" or m.get_parent().name in ["Portico","Molinete"]
         for g in soltos: solto = solto or g != null and g.is_ancestor_of(m)
+        # Quem nada atravessa a água, as folhas, as plantas e o que há no fundo. A prainha segura o passo.
+        var lagoa = exterior.get_node_or_null("Lagoa")
+        if lagoa != null and lagoa.is_ancestor_of(m): solto = m.name != "Prainha"
         if solto:
             escondidos.append(m)
             m.visible = false
@@ -236,7 +242,6 @@ func medir(nome,area,px,dentro):
     tinta.set_shader_parameter("chao",false)
     for m in formas:
         m.visible = true
-        if m.name == "Lago": m.material_override = molhada
     # Fora das encostas, o corte fica na altura dos olhos.
     alto.position.y = 1.6 if nome == "casa" else 1.75
     await esperar(3)

@@ -1,6 +1,6 @@
 # System Design do Gearberry
 
-**Referência jogável · V0.31** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
+**Referência jogável · V0.32** — [Visão do jogo](../visao-do-jogo.md) · [Como executar](../../README.md) · [Versões arquivadas](../../versoes/README.md)
 
 A pergunta central é se o jogador consegue construir uma rede, caminhar até o abrigo e reconhecer o efeito da produção nos Mochis. A arquitetura mantém uma única fazenda por partida ativa. Uma câmera acompanha o passeio da entrada aos Mochis enquanto a produção continua. Outra, vista de cima, serve a toda construção. O jogo é local e para um jogador.
 
@@ -30,6 +30,12 @@ flowchart LR
     IN -->|morango, pão e torta| ME[Mesa]
     ME -->|lanche servido| PQ
     ME -->|horário do lanche| S
+    IN -->|farinha, morango, pão e torta| FE[Feira - pedidos, banca e gorjeta]
+    N -->|entrega à mão| FE
+    FE -->|sobra e cestas devolvidas| N
+    FE -->|créditos| F
+    FE -->|fregueses e lousas| BQ[Barraca, Praca e PainelFeira]
+    BQ -->|dispensar ou entregar| FE
     GP --> PV[Pavilhao, Plantio e Verticais]
     LV --> PV
     N -->|materiais disponíveis| D
@@ -74,6 +80,9 @@ flowchart LR
     A -->|posição válida| PB
     F -->|chuva| CL[Clima]
     P --> PG[Paisagem e Prado]
+    P -->|chão e tecla C| NA[Nado - corpo na água]
+    NA -->|altura dos olhos e ritmo| O
+    P --> LG[Lagoa - água, leito e peixes]
     C --> H[Chalé no terreno]
     C -->|captura| A[Partida]
     A -->|restaura| C
@@ -90,7 +99,7 @@ As setas indicam responsabilidade e circulação dos dados. Por exemplo, quem pa
 
 ## Direção de construção
 
-Na V0.22 a posição de cada nova estufa é independente da ordem de produção. A prévia e a confirmação usam as mesmas verificações de espaço. Na V0.23 o jogador traça os tubos até as entradas orientadas das estufas. Na V0.24 o editor também define os trajetos até o celeiro. Cada estufa mostra a própria reserva lateral. Na V0.25 as caixas ocupam espaço na esteira e formam fila quando o celeiro enche. Na V0.26 a mina produz componentes para acelerar o celeiro ou as máquinas. Na V0.27 as máquinas da mina podem ser repetidas, posicionadas e ligadas por esteiras com sentido. Na V0.28 as entregas aos Mochis e os componentes pagam descobertas na torre. Na V0.29 uma vista aérea única serve a toda construção, a varanda leva ao quintal e o poço abastece a tigela dos Mochis. Na V0.30 a mesma rede da indústria liga campos de trigo, moinho, torres de cultivo e galpões de vidro à mesa dos Mochis. Na V0.31 cada máquina, ambiente e comando ganha som, e nenhuma regra muda. Consulte o [roadmap](../roadmap.md).
+Na V0.22 a posição de cada nova estufa é independente da ordem de produção. A prévia e a confirmação usam as mesmas verificações de espaço. Na V0.23 o jogador traça os tubos até as entradas orientadas das estufas. Na V0.24 o editor também define os trajetos até o celeiro. Cada estufa mostra a própria reserva lateral. Na V0.25 as caixas ocupam espaço na esteira e formam fila quando o celeiro enche. Na V0.26 a mina produz componentes para acelerar o celeiro ou as máquinas. Na V0.27 as máquinas da mina podem ser repetidas, posicionadas e ligadas por esteiras com sentido. Na V0.28 as entregas aos Mochis e os componentes pagam descobertas na torre. Na V0.29 uma vista aérea única serve a toda construção, a varanda leva ao quintal e o poço abastece a tigela dos Mochis. Na V0.30 a mesma rede da indústria liga campos de trigo, moinho, torres de cultivo e galpões de vidro à mesa dos Mochis. Na V0.31 cada máquina, ambiente e comando ganha som, e nenhuma regra muda. Na V0.32 as esteiras também chegam a uma feira do lado de fora da porteira, em que Mochis da vila pagam por encomendas, e o lago passa a ser nadável. Consulte o [roadmap](../roadmap.md).
 
 ## Onde começar uma mudança
 
@@ -102,6 +111,8 @@ Na V0.22 a posição de cada nova estufa é independente da ordem de produção.
 | De onde vem a energia da torre de cultivo? | [Fluxo](fluxo-de-dados.md) | [026 · Torre de cultivo](../adr/026-torre-de-cultivo.md) |
 | Como o trigo cresce, é colhido e vira farinha? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [027 · Trigo e moinho](../adr/027-trigo-e-moinho.md) |
 | Como a comida chega aos Mochis? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [028 · Mesa dos Mochis](../adr/028-mesa-dos-mochis.md) |
+| Quem compra a produção e quanto paga? | [Fluxo](fluxo-de-dados.md#v032--da-linha-ao-freguês) e [gravação](persistencia.md) | [030 · Feira da porteira](../adr/030-feira.md) |
+| Como o jogador entra na água, nada e mergulha? | [Fluxo](fluxo-de-dados.md#v032--da-margem-ao-fundo) e [renderização](renderizacao.md) | [031 · Lago nadável](../adr/031-lago-nadavel.md) |
 | Como construir visto de cima? | [Fluxo](fluxo-de-dados.md) e [renderização](renderizacao.md) | [022 · Vista aérea](../adr/022-vista-aerea.md) |
 | Como a água do poço chega aos Mochis? | [Fluxo](fluxo-de-dados.md) e [gravação](persistencia.md) | [023 · Água na casa](../adr/023-agua-na-casa.md) |
 | Por onde se anda dentro da casa? | [Renderização](renderizacao.md) e [gravação](persistencia.md) | [020 · Planta da casa](../adr/020-planta-da-casa.md) |

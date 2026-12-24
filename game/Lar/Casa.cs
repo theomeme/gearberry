@@ -37,7 +37,7 @@ public partial class Casa : Node3D
     }
     public override void _Ready()
     {
-        GetWindow().Title = "Gearberry  ·  Jardim Solar  ·  V0.31";
+        GetWindow().Title = $"Gearberry  ·  Jardim Solar  ·  {PainelMenu.Versao}";
         AddChild(exterior);
         var casa = Oficina.Grupo(this, "Chale", Ambientes.Origem);
         var sala = Oficina.Grupo(this, "SalaDosPets", Ambientes.Origem + new Vector3(8.6f, 0, 0), -90);

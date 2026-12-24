@@ -281,6 +281,8 @@ public sealed class Paisagem
                 pinheiros.Add((Plantada(q.X, q.Y, new(3, 7.4f, 3)), new Color("35695a")));
             }
         }
+        // O sorteio acima não muda. O pátio da feira só retira o que caiu nele.
+        foreach (var lista in new[] { carvalhos, pinheiros, frutiferas, moitas }) lista.RemoveAll(static i => Praca.Clareira(i.Item1.Origin.X, i.Item1.Origin.Z));
         Lote("Carvalhos", Arvore("tree_oak"), carvalhos);
         Lote("Pinheiros", Arvore("tree_pine"), pinheiros);
         Lote("Pomares", Arvore("tree_oak"), frutiferas);
@@ -373,14 +375,14 @@ public sealed class Paisagem
         Vector2[] cantos = [new(Campo.Oeste - Folga, Campo.Norte - Folga), new(Campo.Leste + Folga, Campo.Norte - Folga),
             new(Campo.Leste + Folga, Campo.Sul + Folga), new(Campo.Oeste - Folga, Campo.Sul + Folga)];
         List<Transform3D> formas = [];
-        for (int lado = 0; lado < 4; lado++)
+        void Fila(Vector2 a, Vector2 b)
         {
-            Vector2 a = cantos[lado], b = cantos[(lado + 1) % 4];
-            int partes = RoundToInt(a.DistanceTo(b) / Passo);
+            int partes = Max(1, RoundToInt(a.DistanceTo(b) / Passo));
             for (int i = 0; i < partes; i++)
             {
                 Vector2 p = a.Lerp(b, (float)i / partes), q = a.Lerp(b, (i + 1f) / partes), meio = (p + q) / 2;
-                if (lado == 2 && Abs(meio.X) < 2.6f) continue;
+                // O vão da porteira.
+                if (Abs(meio.Y - Campo.Sul - Folga) < .1f && Abs(meio.X) < 2.6f) continue;
                 if (obstaculos.Exists(o => o.Centro.DistanceTo(meio) < 1.25f)) continue;
                 var de = new Vector3(p.X, Campo.Altura(p.X, p.Y), p.Y);
                 var para = new Vector3(q.X, Campo.Altura(q.X, q.Y), q.Y);
@@ -388,6 +390,13 @@ public sealed class Paisagem
                 formas.Add(new(new Basis(eixo, Vector3.Up, eixo.Cross(Vector3.Up).Normalized()), de));
             }
         }
+        for (int lado = 0; lado < 4; lado++) Fila(cantos[lado], cantos[(lado + 1) % 4]);
+        // O pátio da feira, com o vão da cancela para a estrada.
+        float norte = Campo.Sul + Folga;
+        Fila(new(Praca.Oeste, norte), new(Praca.Oeste, Praca.Sul));
+        Fila(new(Praca.Oeste, Praca.Sul), new(Praca.VaoOeste, Praca.Sul));
+        Fila(new(Praca.VaoLeste, Praca.Sul), new(Praca.Leste, Praca.Sul));
+        Fila(new(Praca.Leste, Praca.Sul), new(Praca.Leste, norte));
         var lote = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = t.Commit(), InstanceCount = formas.Count };
         for (int i = 0; i < formas.Count; i++) lote.SetInstanceTransform(i, formas[i]);
         raiz.AddChild(new MultiMeshInstance3D { Name = "Cerca", Multimesh = lote, MaterialOverride = new StandardMaterial3D { AlbedoColor = new("b77f4c"), Roughness = .9f } });
@@ -402,9 +411,11 @@ public sealed class Paisagem
         {
             f.Caixa(g, new(s * 2.45f, 1.55f, 0), new(.26f, 3.5f, .26f), Oficina.Madeira);
             f.Caixa(g, new(s * 2.45f, 3.36f, 0), new(.4f, .12f, .4f), "d79a60");
-            for (int i = 0; i < 4; i++) f.Caixa(g, new(s * 1.2f, .3f + i * .3f, 0), new(2.3f, .11f, .07f), Oficina.Pinho);
-            f.Caixa(g, new(s * 1.2f, .75f, .02f), new(2.4f, .11f, .06f), Oficina.Pinho).RotateZ(s * .4f);
-            f.Caixa(g, new(s * .1f, .75f, 0), new(.11f, 1.2f, .1f), Oficina.Madeira);
+            // As folhas ficam abertas para fora: a do lado da feira dobra junto da cerca e a outra acompanha o pátio.
+            var folha = Oficina.Grupo(g, "Folha", new(s * 2.33f, 0, .12f), s < 0 ? -170 : 97);
+            for (int i = 0; i < 4; i++) f.Caixa(folha, new(-s * 1.13f, .3f + i * .3f, 0), new(2.3f, .11f, .07f), Oficina.Pinho);
+            f.Caixa(folha, new(-s * 1.13f, .75f, .02f), new(2.4f, .11f, .06f), Oficina.Pinho).RotateZ(s * .4f);
+            f.Caixa(folha, new(-s * 2.23f, .75f, 0), new(.11f, 1.2f, .1f), Oficina.Madeira);
         }
         f.Caixa(g, new(0, 2.98f, 0), new(5.2f, .2f, .2f), Oficina.Madeira);
         f.Caixa(g, new(0, 2.5f, 0), new(2.7f, .62f, .1f), "26705e");

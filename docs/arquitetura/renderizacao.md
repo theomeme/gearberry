@@ -10,6 +10,8 @@ O [projeto](../../game/project.godot) usa Forward+, Metal no macOS, MSAA 2× e �
 flowchart LR
     F <--> K[Clareira e bancada]
     K <--> EX[Serraria e pedreira]
+    K <--> PR[Porteira] <--> PF[Pátio da feira]
+    F <-->|trilha da casa| LA[Lago]
     F[Portão] <--> P[Alpendre]
     A[Ala oeste] <--> E
     E -->|esteiras elevadas| B[Celeiro] --> D[Distribuidor] --> G
@@ -22,7 +24,7 @@ flowchart LR
 ```
 
 - [Ambientes](../../game/Lar/Ambientes.cs) posiciona o chalé em (-1,8 m, 0,035 m, -4,65 m). O pequeno desnível do piso evita sobreposição com a grama. A porta está em X = 0 e Z = -0,65 m no mundo. Os vãos das janelas mostram a própria fazenda.
-- [Passeio](../../game/Lar/Passeio.cs) aplica o movimento no plano XZ e consulta os obstáculos do terreno e da planta. A posição local é a posição da câmera menos a origem do chalé. Os olhos ficam a 1,55 m do terreno em pé e 0,78 m ao abaixar. Atravessar preserva altura, orientação, campo de visão e câmera.
+- [Passeio](../../game/Lar/Passeio.cs) aplica o movimento no plano XZ e consulta os obstáculos do terreno e da planta. A posição local é a posição da câmera menos a origem do chalé. Os olhos ficam a 1,55 m do terreno em pé e 0,78 m ao abaixar. Dentro do lago, quem define essa altura é o [Nado](#v032--um-lago-visto-dos-dois-lados). Atravessar preserva altura, orientação, campo de visão e câmera.
 - [PortaDaFazenda](../../game/Lar/PortaDaFazenda.cs) desliza duas folhas por proximidade em ambos os sentidos. A passagem é um vão na colisão da parede. As folhas são visuais. O arco e a varanda usam o mesmo sistema de movimento. Desde a V0.29, a [planta](../../game/Lar/PlantaBaixa.cs) mantém porta, sala, varanda e quintal no mesmo eixo.
 
 ## Custo e validação
@@ -134,3 +136,19 @@ A prévia do galpão usa a mesma malha do prédio pronto, com a estrutura em ver
 As fotos dos cartões e do inventário são tiradas dos próprios modelos ao abrir o jogo, uma por quadro, atrás do menu. Um estúdio só serve às dez peças e é descartado no fim. Na primeira versão, cada cartão mantinha a sua cena com suavização, e a memória de vídeo subiu de 369 para mais de 510 MiB. Com o estúdio único, ela fica em 353 MiB na mesma partida.
 
 Abrir a camada de esteiras consulta milhares de pontos do terreno. As colisões agora ficam separadas em faixas de 4 m, e a consulta lê as construções uma vez só. O resultado é o mesmo, ponto a ponto, e a abertura com a fazenda completa caiu de 91 para 36 ms. As [medições](performance.md#v030--galpão-torre-trigo-e-mesa) comparam as duas versões.
+
+## V0.32 · Pátio da feira
+
+[Praca](../../game/Lar/Praca.cs) aplaina o terreno depois da cerca dentro da mesma função de altura de [Campo](../../game/Lar/Campo.cs). A malha, a colisão, o mato e os objetos leem a mesma superfície, e nada muda do lado de dentro. As árvores que cairiam no pátio ou na estrada somem, mas o número de cada uma continua reservado para as partidas salvas.
+
+A [barraca](../v0.32-feira.png), os roletes e a carroça são malhas únicas feitas por [Molde](../../game/Lar/Molde.cs). As lousas mostram figura e conta de cada produto, e a barra amarela é o prazo da gorjeta. Os fregueses copiam o modelo do Mochi branco e recebem outra tinta no material, que multiplica a textura e conserva a sombra da barriga. A posição de cada um sai do relógio dele, sobre um caminho de pontos entre a carroça e o balcão.
+
+O toldo entrou na lista de áreas cobertas da [chuva](../../game/Lar/Chuva.gdshader), que passou de dez para onze. De cima, a porta da feira aparece como uma entrada **E** na [camada de esteiras](../v0.32-esteira.png).
+
+## V0.32 · Um lago visto dos dois lados
+
+O disco opaco virou quatro camadas: terreno escavado, leito, superfície e o que vive entre eles. O vértice da superfície já traz a fundura da água naquele ponto. Por isso o shader [Agua](../../game/Lar/Agua.gdshader) escurece e fica opaco com a distância sem ler a imagem nem a profundidade do quadro. Por cima, ele desenha ondas, brilhos, a beira branca, gotas de chuva e as marolas de quem nada. Por baixo, mostra o céu em uma janela sobre a cabeça.
+
+A luz que ondula no fundo é calculada em [Leito](../../game/Lar/Leito.gdshader) por duas malhas de células que se cruzam. Bastam as quatro células em volta de cada ponto. Plantas e peixes são dois MultiMesh com o mesmo shader de balanço, [Corrente](../../game/Lar/Corrente.gdshader). Folhas e boia saem da frente de quem nada, e os peixes fogem.
+
+Com os olhos abaixo da superfície, o [Clima](../../game/Lar/Clima.cs) troca a neblina por uma que fecha em 13 m, esconde a chuva e colore o céu. Um véu em 2D, o shader [Mergulho](../../game/Lar/Mergulho.gdshader), traz faixas de luz do alto e fecha as bordas da vista. O [antes e depois](../v0.32-antes.png) compara o lago e a porteira nas duas versões, e as fotos mostram o [nado](../v0.32-nado.png) e o [mergulho](../v0.32-mergulho.png). As [medições](performance.md#v032--feira-e-lago) trazem o custo de cada vista.

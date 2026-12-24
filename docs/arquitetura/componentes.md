@@ -52,6 +52,8 @@ flowchart TD
     P --> PG[Paisagem - colinas, vegetação, casas e nuvens]
     P --> PD[Mato - MultiMesh]
     P --> CV[Chuva - MultiMesh]
+    P --> FE[Feira - barraca, lousas e fregueses]
+    P --> LG[Lagoa - água, leito, plantas e peixes]
     S --> AC[Registro, cano de vidro e tigela]
     S --> MS[Mesa e portinhola]
     D --> CO[Comandos - painel F1]
@@ -74,6 +76,8 @@ flowchart TD
 | [Lavoura](../../game/Lar/Lavoura.cs) | Crescimento, colheita e caçamba em C# puro. [Plantio](../../game/Lar/Plantio.cs) desenha o campo, o pórtico e o anexo do moinho. [ADR 027](../adr/027-trigo-e-moinho.md). |
 | [Verticais](../../game/Lar/Verticais.cs) | Aparência da torre de cultivo e do silo. As regras ficam em Industria e a energia vem de Fazenda. [ADR 026](../adr/026-torre-de-cultivo.md). |
 | [Mesa](../../game/Lar/Mesa.cs) | Comida, horário do lanche e metas em C# puro. [MesaDosMochis](../../game/Lar/MesaDosMochis.cs) desenha a mesa e conduz os quatro Mochis. [ADR 028](../adr/028-mesa-dos-mochis.md). |
+| [Feira](../../game/Lar/Feira.cs) | Pedidos, banca, prazo, pagamento e desistência em C# puro. [Barraca](../../game/Lar/Barraca.cs) desenha a banca, as lousas e os Mochis da vila. [Praca](../../game/Lar/Praca.cs) define o terreno e o espaço do pátio, e [PainelFeira](../../game/Lar/PainelFeira.cs) mostra as encomendas. [ADR 030](../adr/030-feira.md). |
+| [Nado](../../game/Lar/Nado.cs) | Fundo do lago, altura dos olhos e ritmo de quem está na água, em C# puro. [Banho](../../game/Lar/Banho.cs) liga essa regra ao Passeio, e [Lagoa](../../game/Lar/Lagoa.cs) desenha o lago. [ADR 031](../adr/031-lago-nadavel.md). |
 | [Foco](../../game/Lar/Foco.cs) e [HudPasseio](../../game/Lar/HudPasseio.cs) | Passeio resolve o alvo. DemoSolar apresenta os comandos e o estado em uma camada de interface. [ADR 012](../adr/012-foco.md). |
 | [Escuta](../../game/Lar/Escuta.cs), [Ambiencia](../../game/Lar/Ambiencia.cs) e [Mistura](../../game/Lar/Mistura.cs) | O que se ouve, onde e em que volume, em C# puro. Leem a Fazenda e não a alteram. [SomDaFazenda](../../game/Lar/SomDaFazenda.cs) toca o resultado, e [Ouvido](../../game/Lar/Ouvido.cs) informa o piso, o céu e o lugar das máquinas fixas. [ADR 029](../adr/029-som.md). |
 | [DemoSolar](../../game/Lar/DemoSolar.cs) | Classe C# que liga a interface à Fazenda e atualiza [QuintalSolar](../../game/Lar/QuintalSolar.cs), responsável pela representação da grade. |
@@ -144,3 +148,14 @@ Sem novas dependências. Ver os ADRs [025](../adr/025-galpao-de-vidro.md), [026]
 - **Testes.** [som.gd](../../testes/som.gd) tem os roteiros `menu`, `comandos`, `maquinas` e `mundo`. Sem nome, ele roda os quatro e exige que todos os sons da mesa tenham tocado.
 
 [Sons.cs](../../game/Sons.cs) continua só nas cenas históricas. Sem novas dependências no jogo. Ver o [ADR 029](../adr/029-som.md).
+
+## Feira e lago da V0.32
+
+- **Regras.** [Feira](../../game/Lar/Feira.cs) e [Nado](../../game/Lar/Nado.cs) não conhecem o Godot. [Industria](../../game/Lar/Industria.cs) leva os itens até a porta da feira, como faz com a mesa, e guarda na bancada o que não couber. [Fazenda](../../game/Lar/Energia.cs) avança a feira no passo fixo e soma os créditos.
+- **Pátio.** [Praca](../../game/Lar/Praca.cs) nivela o terreno depois da porteira e diz por onde se anda. [Barraca](../../game/Lar/Barraca.cs) monta a construção e põe cada freguês no lugar que o relógio dele indica. Por isso a cena continua do mesmo ponto depois de uma pausa ou de reabrir a partida.
+- **Interface.** [PainelFeira](../../game/Lar/PainelFeira.cs) abre com **O**. O cartão de **E** no balcão, o bloco do HUD e o botão **Ir à feira** usam o mesmo estado. A vista aérea mostra a entrada da feira na camada **L**.
+- **Água.** [Banho](../../game/Lar/Banho.cs) é a parte do Passeio que trata o jogador dentro do lago. [Lagoa](../../game/Lar/Lagoa.cs) usa quatro shaders próprios: [Agua](../../game/Lar/Agua.gdshader) para a superfície vista dos dois lados, [Leito](../../game/Lar/Leito.gdshader) para o fundo com luz ondulante, [Corrente](../../game/Lar/Corrente.gdshader) para o balanço de plantas e peixes e [Mergulho](../../game/Lar/Mergulho.gdshader) para o véu sobre a vista.
+- **Som.** [Mistura](../../game/Lar/Mistura.cs) passou a 116 sons, com 15 novos. `SomDaFazenda` ganhou uma oitava camada de fundo, para quem está debaixo da água.
+- **Testes.** [feira.gd](../../testes/feira.gd) tem os roteiros `feira` e `lago`. [som.gd](../../testes/som.gd) ganhou roteiros com os mesmos nomes, e a parte `colisao` de [cenario.gd](../../testes/cenario.gd) mede o pátio.
+
+Sem novas dependências. Ver os ADRs [030](../adr/030-feira.md) e [031](../adr/031-lago-nadavel.md).

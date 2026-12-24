@@ -6,7 +6,7 @@ namespace Gearberry;
 public partial class PainelMenu : Control
 {
     readonly TextureRect fundo = Foto("Fundo"), proxima = Foto("Proxima");
-    readonly Texture2D[] fotos = new Texture2D[6];
+    readonly Texture2D[] fotos = new Texture2D[7];
     int indice;
     float tempo;
 
@@ -37,16 +37,19 @@ public partial class PainelMenu : Control
     Comandos? quadro;
     readonly Label aviso = new();
     readonly TextureRect sombra = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize };
-    readonly Label versao = new() { Text = "V0.31   •   DEMO" };
+    // O número fica só em project.godot. O menu, as janelas e o painel F3 leem dali.
+    public static string Versao => ProjectSettings.GetSetting("gearberry/versao").AsString();
+    readonly Label versao = new() { Text = $"{Versao}   •   DEMO" };
     readonly Font serifada = new SystemFont { FontNames = ["Georgia", "DejaVu Serif", "Times New Roman"], FontWeight = 700 };
     readonly Font fonte = new SystemFont { FontNames = ["Avenir Next", "Trebuchet MS", "DejaVu Sans"], FontWeight = 600 };
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        string[] vistas = ["entrada", "galpao", "mochis", "campo", "moinho", "lago"];
+        // O nome traz a versão em que a foto foi tirada.
+        string[] vistas = ["v0.30-entrada", "v0.32-feira", "v0.30-galpao", "v0.30-mochis", "v0.32-lago", "v0.30-campo", "v0.30-moinho"];
         for (int i = 0; i < vistas.Length; i++)
-            fotos[i] = GD.Load<Texture2D>($"res://Capas/v0.30-{vistas[i]}.png");
+            fotos[i] = GD.Load<Texture2D>($"res://Capas/{vistas[i]}.png");
         foreach (var foto in new[] { fundo, proxima })
         {
             AddChild(foto);

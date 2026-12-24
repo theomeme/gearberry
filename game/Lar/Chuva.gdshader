@@ -8,7 +8,7 @@ uniform float altura = 13.0;
 uniform float espessura = 1.0;
 uniform float forca : hint_range(0.0, 1.0) = 0.0;
 // Telhados em x e z. A chuva não entra na casa nem nos galpões.
-uniform vec4 cobertas[10];
+uniform vec4 cobertas[11];
 uniform int quantas = 4;
 
 void vertex() {

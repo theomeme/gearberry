@@ -34,6 +34,7 @@ static class Icones
         "inspiracao" => "<path fill='#f7a8cf' d='M12 2a7 7 0 0 1 4 12.700V17H8v-2.300A7 7 0 0 1 12 2z'/><path fill='none' stroke='#b04f86' stroke-width='1.500' stroke-linecap='round' stroke-linejoin='round' d='M9.700 9.500l2.300 2 2.300-2M12 11.500V17'/><path stroke='#fff2d5' stroke-width='1.900' stroke-linecap='round' d='M9 19.500h6M10.800 22h2.400'/>",
         "coracao" => "<path fill='#ff7d9c' stroke='#fff2d5' stroke-width='1.600' stroke-linejoin='round' d='M12 20.500C5.500 15.800 2.500 12.500 2.500 8.800a4.800 4.800 0 0 1 9.500-1.300 4.800 4.800 0 0 1 9.500 1.300c0 3.700-3 7-9.500 11.700z'/>",
         "mochila" => $"<path {Traco} d='M6 10a6 6 0 0 1 12 0v10H6zM9.500 4.500V3h5v1.500M9 20v-6h6v6M9 10h6'/>",
+        "feira" => $"<path {Traco} d='M5 11.500V20.500h14v-9M4 3.500h16l1.500 5a2.400 2.400 0 0 1-4.750 0 2.400 2.400 0 0 1-4.750 0 2.400 2.400 0 0 1-4.750 0 2.400 2.400 0 0 1-4.750 0z'/>",
         "pesquisa" => $"<path {Traco} d='M9 17v-2.300a6.500 6.500 0 1 1 6 0V17zM10 21h4M9.700 9.500l2.300 2 2.300-2M12 11.500V17'/>",
         "logistica" => $"<path {Traco} d='M2.500 12H8l5-6h7.500M8 12l5 6h7.500M17.500 3l3 3-3 3M17.500 15l3 3-3 3'/>",
         "comandos" => $"<path {Traco} d='M2.500 6h19v12h-19zM6.500 10h.01M10.200 10h.01M13.900 10h.01M17.500 10h.01M8 14h8'/>",

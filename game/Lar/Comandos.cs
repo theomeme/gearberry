@@ -9,8 +9,8 @@ sealed partial class Comandos : Panel
     [
         [
             ("A pé", [("WASD", "Andar"), ("Shift", "Correr"), ("Mouse", "Olhar"), ("E", "Usar o que está na mira"), ("Q", "Trocar destino ou receita"),
-                ("Del", "Desmontar construção"), ("C", "Abaixar"), ("F", "Jogar a bolinha"), ("Tab", "Esconder a interface")]),
-            ("Telas", [("I", "Inventário"), ("U", "Pesquisa"), ("G", "Logística"), ("Espaço", "Pausar o tempo"), ("R", "Acelerar o tempo"), ("Esc", "Fechar ou abrir o menu")])
+                ("Del", "Desmontar construção"), ("C", "Abaixar ou mergulhar"), ("F", "Jogar a bolinha"), ("Tab", "Esconder a interface")]),
+            ("Telas", [("I", "Inventário"), ("U", "Pesquisa"), ("G", "Logística"), ("O", "Encomendas da feira"), ("Espaço", "Pausar o tempo"), ("R", "Acelerar o tempo"), ("Esc", "Fechar ou abrir o menu")])
         ],
         [
             ("Lugares", [("1", "Entrada"), ("2", "Moinho"), ("3", "Celeiro"), ("4", "Lago"), ("5", "Pátio da grade"), ("6", "Sala dos Mochis"), ("7", "Casa"),
@@ -25,7 +25,7 @@ sealed partial class Comandos : Panel
         ]
     ];
 
-    public static readonly Vector2 Tamanho = new(716, 582);
+    public static readonly Vector2 Tamanho = new(716, 610);
 
     public Comandos(Font fonte, Font serifada)
     {

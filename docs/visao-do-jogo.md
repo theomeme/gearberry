@@ -10,7 +10,7 @@ Você automatiza uma fazenda para cuidar dos seus pets. Conecta máquinas, obser
 | --- | --- |
 | Mecânica principal | Automatizar a produção e a distribuição de recursos. As necessidades dos pets dão ao jogador motivos para construir e melhorar os sistemas da fazenda. |
 | Organização da fazenda | Dar liberdade para montar uma fazenda bonita de observar. Vale escolher uma rota mais longa se ela deixar a fruta e o pet à vista da varanda. |
-| Mundo | Uma fazenda central conecta diferentes regiões exploráveis. |
+| Mundo | Uma fazenda central conecta diferentes regiões exploráveis. O pátio da feira, na V0.32, é a primeira área de passeio fora da cerca. |
 | Jogador | Experiência individual. A construção usa uma câmera vista de cima desde a V6. Na V0.29, essa câmera passou a atender a grade, as obras e as redes. O desenvolvedor aprovou essa vista, e construções novas entram nela, sem outra câmera nem mapa plano. Durante a produção, o jogador pode caminhar em primeira pessoa. |
 | Recursos | Cultivar, cortar madeira, minerar, processar materiais e automatizar a extração ao longo do jogo. |
 | Máquinas | Instalar unidades prontas e conectar suas entradas e saídas. A complexidade vem de combinar máquinas, organizar o fluxo e programar regras. |
@@ -459,8 +459,29 @@ O jogador escolhe o lugar das máquinas da mina, repete as que precisar e traça
 
 **Hipóteses abertas.** O jogador percebe pelo ouvido que uma máquina parou. O campo dá vontade de caminhar sem pressa. Os sons que mais se repetem não cansam depois de meia hora. Sons sintetizados combinam com o visual facetado e não soam falsos.
 
-**Verificado.** Os 101 sons tocam com a ação certa, a contagem é a mesma de 5 a 144 quadros por segundo e ouvir a fazenda não muda o que ela produz. Os volumes foram medidos na saída do jogo em 14 cenas. Os números estão no [protocolo](arquitetura/performance.md#v031--som). Falta o principal, que é alguém ouvir.
+**Verificado.** Os 101 sons tocam com a ação certa, a contagem é a mesma de 5 a 144 quadros por segundo e ouvir a fazenda não muda o que ela produz. Os volumes foram medidos na saída do jogo em 14 cenas. Os números estão no [protocolo](arquitetura/performance.md#v031--som). O desenvolvedor aprovou os sons em 24/12/2026. Falta observar outros jogadores.
 
 **Ideias descartadas.** Pacotes de sons prontos juntariam timbres de muitas origens e não teriam nada para os Mochis. Deixar todas as máquinas soarem ao mesmo tempo viraria um muro de ruído em uma fazenda de 200 estufas, então tocam só as 14 fontes mais fortes. Bipes para avisar que uma máquina parou dariam a sensação de alarme em um jogo calmo.
 
 **Tomada para o devlog.** Na V0.30, saia da entrada, passe pela clareira e entre na casa com chuva, sem falar nada. Repita o mesmo percurso na V0.31. Mostre as duas tomadas lado a lado, primeiro sem som e depois com ele. Para explicar como foi feito, mostre a [folha de ondas](v0.31-sons.png) enquanto cada som toca.
+
+## V0.32 · Vender na porteira e nadar no lago
+
+**Pedido do desenvolvedor.** Fazer a feira e deixar o lago da fazenda nadável.
+
+**Decisões.**
+
+- Vender é atender alguém. Mochis da vila chegam com uma cesta e pedem só o que a fazenda já sabe fazer. Ver [ADR 030](adr/030-feira.md).
+- O atraso custa a gorjeta e nada mais. Ninguém perde créditos, e a comida da cesta de quem desiste volta para o inventário.
+- A feira fica do lado de fora da porteira. A esteira chega até lá, e a vista aérea continua uma só.
+- A mesa dos Mochis não mudou. O jogador decide quanto vai para dentro de casa e quanto vai para fora.
+- Os fregueses seguem a regra dos outros Mochis. Eles não têm nome e se distinguem só pela cor.
+- Nadar é passeio. Entra-se andando, **C** mergulha, e não há fôlego, perigo nem prêmio. Ver [ADR 031](adr/031-lago-nadavel.md).
+
+**Hipóteses abertas.** Pedidos com prazo dão motivo para ampliar a linha, sem pressa demais. Escolher entre a mesa e a feira é uma decisão interessante. Os preços fazem a torta valer o trabalho. Um lago em que se pode entrar dá vontade de parar um pouco ao lado da produção.
+
+**Verificado.** A feira é a mesma de 5 a 144 quadros por segundo, e nenhum item se perde entre a esteira, a banca, a cesta e o inventário. Um campo, uma torre e duas padarias renderam 524 créditos em 25 minutos simulados sem ninguém na feira, e 950 com uma visita por minuto. O percurso real vai da margem ao fundo do lago e volta. Partidas da V0.31 abrem. Os números estão no [protocolo](arquitetura/performance.md#v032--feira-e-lago). Falta observar uma pessoa jogando.
+
+**Ideias descartadas.** Uma caixa que compra qualquer coisa dispensaria o pedido, e bastaria produzir sempre a comida mais cara. Fôlego limitado traria uma barra na tela e um perigo que o jogo não tem em outro lugar. Um píer com escada deixaria o resto da margem fechado. A loja de decoração espera a resposta sobre a feira.
+
+**Tomada para o devlog.** Na V0.31, pressione **4** e segure **W**. A caminhada para na margem. Na V0.32, faça o mesmo sem cortar, e mergulhe com **C** quando a água cobrir a vista. Depois, nas duas versões, pressione **1**, dê meia-volta e ande até a porteira, fechada na primeira e com a feira na segunda. Para fechar, siga uma torta do galpão até a cesta de um freguês. O [antes e depois](v0.32-antes.png) serve de miniatura.

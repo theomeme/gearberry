@@ -7,7 +7,8 @@ namespace Gearberry;
 // Céu, neblina, luz e chuva em um só lugar. A simulação informa apenas se está chovendo.
 public sealed class Clima
 {
-    static readonly Color Sol = new("ffdcae"), SolFraco = new("b4cde8"), Longe = new("bcdcef"), LongeMolhado = new("8c9ea9");
+    static readonly Color Sol = new("ffdcae"), SolFraco = new("b4cde8"), Longe = new("bcdcef"), LongeMolhado = new("8c9ea9"),
+        Submersa = new("2c8f98"), SubmersaMolhada = new("3b6872");
     readonly Environment ambiente;
     readonly DirectionalLight3D luz;
     readonly ShaderMaterial ceu, gotas;
@@ -15,6 +16,7 @@ public sealed class Clima
     readonly MultiMeshInstance3D chuva;
     readonly float sombra;
     float molhado = -1, recuoAnterior = -1;
+    bool submersoAntes;
 
     // De sol, em 0, a chuva, em 1.
     public float Molhado => Max(0, molhado);
@@ -58,9 +60,9 @@ public sealed class Clima
         Pintar(0);
     }
 
-    // Casa, abrigo, celeiro e estufa principal, e depois deles os galpões da partida.
+    // Casa, abrigo, celeiro, estufa principal e barraca da feira. Depois deles, os galpões da partida.
     static readonly Vector4[] telhados =
-        [new(-6.9f, -9.3f, 11.3f, .3f), new(-6.5f, -11.5f, 2.9f, -8.9f), new(12, -10.4f, 20.2f, -1.6f), new(-17.9f, .6f, -13.9f, 4.7f)];
+        [new(-6.9f, -9.3f, 11.3f, .3f), new(-6.5f, -11.5f, 2.9f, -8.9f), new(12, -10.4f, 20.2f, -1.6f), new(-17.9f, .6f, -13.9f, 4.7f), new(-5.6f, 19.5f, -2.45f, 24.5f)];
 
     public void Cobrir(List<Area> galpoes)
     {
@@ -75,15 +77,17 @@ public sealed class Clima
     public void Reiniciar() => molhado = -1;
 
     // A câmera aérea informa a distância até o chão. A neblina e as sombras começam depois dela.
-    public void Atualizar(bool chovendo, float dt, Vector3 centro, float recuo = 0)
+    // Dentro do lago, a mesma neblina faz a água fechar a vista em poucos metros.
+    public void Atualizar(bool chovendo, float dt, Vector3 centro, float recuo = 0, bool submerso = false)
     {
         bool aereo = recuo > 0;
         gotas.SetShaderParameter("centro", centro);
         gotas.SetShaderParameter("lado", aereo ? 58f : 34f);
         gotas.SetShaderParameter("espessura", aereo ? 3f : 1f);
         float alvo = chovendo ? 1 : 0;
-        if (molhado == alvo && recuo == recuoAnterior) return;
+        if (molhado == alvo && recuo == recuoAnterior && submerso == submersoAntes) return;
         recuoAnterior = recuo;
+        submersoAntes = submerso;
         luz.DirectionalShadowMaxDistance = aereo ? Clamp(recuo * 1.9f, sombra, 330) : sombra;
         // Do alto, tudo está quase à mesma distância. Um mapa só tem a mesma nitidez e custa menos que quatro.
         luz.DirectionalShadowMode = aereo ? DirectionalLight3D.ShadowMode.Orthogonal : DirectionalLight3D.ShadowMode.Parallel4Splits;
@@ -93,7 +97,7 @@ public sealed class Clima
     void Pintar(float quanto, float recuo = 0)
     {
         molhado = quanto;
-        chuva.Visible = molhado > 0;
+        chuva.Visible = molhado > 0 && !submersoAntes;
         gotas.SetShaderParameter("forca", molhado);
         ceu.SetShaderParameter("chuva", molhado);
         ((ShaderMaterial)nuvens).SetShaderParameter("chuva", molhado);
@@ -104,5 +108,12 @@ public sealed class Clima
         ambiente.FogDepthEnd = recuo + Lerp(700, 210, molhado);
         ambiente.FogDepthCurve = Lerp(1, .8f, molhado);
         ambiente.FogDensity = Lerp(.7f, .97f, molhado);
+        ambiente.FogSkyAffect = submersoAntes ? 1 : 0;
+        if (!submersoAntes) return;
+        ambiente.FogLightColor = Submersa.Lerp(SubmersaMolhada, molhado);
+        ambiente.FogDepthBegin = 0;
+        ambiente.FogDepthEnd = 13;
+        ambiente.FogDepthCurve = .75f;
+        ambiente.FogDensity = .98f;
     }
 }

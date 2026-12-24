@@ -10,9 +10,30 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos, sons e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.32 · Feira da porteira e lago para nadar
+
+Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. O [antes e depois](docs/v0.32-antes.png) compara a porteira e o lago com os da V0.31.
+
+**No lago**
+
+1. Pressione **4** e segure **W**. A água sobe pelo corpo até você [boiar](docs/v0.32-nado.png). A pé, siga a trilha à direita da casa até a placa.
+2. Segure **C** para [mergulhar](docs/v0.32-mergulho.png) e solte para voltar à superfície. Não há limite de fôlego. **Shift** nada mais rápido.
+
+**Na feira**
+
+1. Saia pela porteira, no lado oposto ao da casa, ou pressione **O** e depois **F**. A feira abre com a primeira farinha, morango, pão ou torta da fazenda, conforme o guia da V0.30 abaixo.
+2. Um Mochi da vila chega com uma cesta. A lousa acima dele e o [painel de encomendas](docs/v0.32-encomendas.png), em **O**, mostram o que falta e quanto tempo resta para a gorjeta.
+3. Para entregar à mão, recolha os produtos nas máquinas e use **E** no [balcão](docs/v0.32-feira.png).
+4. Para entregar sozinho, pressione **L** e termine uma esteira na entrada **E** [da porteira](docs/v0.32-esteira.png). A barraca guarda 12 de cada produto, e a sobra vai para o inventário.
+5. Com três entregas, abre outro lugar no balcão. Com oito, o terceiro.
+
+O atraso custa só a gorjeta, que é metade do valor. Quem espera demais vai embora sem pagar, e o que estava na cesta volta para o inventário. O botão **Dispensar** faz isso na hora.
+
+Partidas da V0.31 continuam valendo. Os 29 sons novos foram medidos, mas ninguém os ouviu ainda. Eles estão no fim da [página de escuta](sons/ouvir.html), nos grupos Feira e Água.
+
 ## V0.31 · Som da fazenda
 
-Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. Fones ajudam, porque cada som vem do lado certo.
+Execute `./Jogar.command --versao V0.31` e escolha **Explorar fazenda** ou continue uma partida. Fones ajudam, porque cada som vem do lado certo.
 
 1. **Campo.** Fique parado na entrada por um minuto. Há vento, grilos, rajadas e pássaros que cantam das árvores que você corta. No lago, a água e os sapos.
 2. **Passos.** Ande pela trilha, pela grama e pela sala, e depois corra com **Shift**. O galpão e o piso de vidro da esteira elevada têm os próprios passos.
@@ -23,7 +44,7 @@ Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida
 
 **Espaço** para as máquinas e deixa o campo soando. Com **R**, os motores sobem um pouco de tom. O jogo ainda não tem música.
 
-Para ouvir os 157 arquivos fora do jogo e marcar os que não agradarem, abra [sons/ouvir.html](sons/ouvir.html) no navegador. O [guia dos sons](sons/README.md) explica como refazer um deles. Partidas da V0.30 continuam valendo, sem nenhuma mudança.
+Para ouvir os arquivos fora do jogo e marcar os que não agradarem, abra [sons/ouvir.html](sons/ouvir.html) no navegador. O [guia dos sons](sons/README.md) explica como refazer um deles. Partidas da V0.30 continuam valendo, sem nenhuma mudança.
 
 ## V0.30 · Galpão de vidro, torre de cultivo, trigo e moinho
 

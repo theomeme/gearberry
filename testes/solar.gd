@@ -203,7 +203,7 @@ func iniciar():
         return
     await foto("menu")
     var fundo = jogo.get_node("Menu").find_child("Fundo", true, false)
-    for nome in ["entrada", "galpao", "mochis", "campo", "moinho", "lago", "entrada"]:
+    for nome in ["entrada", "feira", "galpao", "mochis", "lago", "campo", "moinho", "entrada"]:
         conferir(nome in fundo.texture.resource_path, "Foto do menu incorreta " + nome)
         if nome != "entrada": await foto("menu-" + nome)
         fundo.get_parent()._process(6.0)

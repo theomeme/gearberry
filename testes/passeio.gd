@@ -52,8 +52,9 @@ func testar():
         await process_frame
         var fim = camera.position
         print(i+1, " ", inicio, " -> ", fim)
+        # Na última, o caminho entra no lago e termina a nado, com os olhos rente à água.
         var destinos = [Vector3(0,1.48,-4.75), Vector3(-14.6,1.62,-2.49),
-            Vector3(15.19,1.62,-1.82), Vector3(7.08,1.55,12.62)]
+            Vector3(15.19,1.62,-1.82), Vector3(14.59,.04,9.68)]
         if fim.distance_to(destinos[i]) > 0.7:
             push_error("Deslocamento ou colisão incorreta na vista " + str(i+1))
             quit(1)
