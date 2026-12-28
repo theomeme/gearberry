@@ -26,14 +26,23 @@ O objetivo é fazer a fazenda produzir os recursos necessários para sua própri
 | V0.30 | Entregue | Plantar trigo por área e moer no moinho, montar máquinas dentro de um galpão de vidro, colher morangos em uma torre e servir o lanche dos Mochis. |
 | V0.31 | Entregue | Ouvir o campo, a chuva, os passos, cada máquina e a resposta de cada comando, com volumes separados para ambiente e efeitos. |
 | V0.32 | Entregue | Vender farinha, morangos, pães e tortas a Mochis da vila, por esteira ou à mão, em uma feira depois da porteira. Nadar e mergulhar no lago. |
+| V0.33 | Entregue | Gastar créditos em oito enfeites na loja da feira, montar um jardim pela vista de cima ou a pé e devolver as peças pelo mesmo preço. |
 
 ## Próximos experimentos
 
 O desenvolvedor aprovou os sons da V0.31 em 24/12/2026, sem pedir ajustes.
 
-**Primeiro passo.** O desenvolvedor joga a V0.32 com fones. Os 29 sons da feira e da água foram medidos, e ninguém os ouviu. Preços, gorjeta e prazos saíram de contas e de simulação, e não de uma partida.
+**Primeiro passo.** O desenvolvedor joga a V0.33 com fones, da feira ao jardim. Os 29 sons da feira e da água foram medidos, e ninguém os ouviu. Preços, gorjeta e prazos da feira e preços dos enfeites saíram de contas e de simulação, e não de uma partida.
 
-Depois, observar duas ou três partidas antes de definir a próxima versão. A V0.32 deixa cinco perguntas para essas sessões.
+Depois, observar duas ou três partidas antes de definir a próxima versão. A V0.33 deixa cinco perguntas para essas sessões.
+
+1. A pessoa encontra a loja sozinha? Compra antes de terminar os pedidos ou só quando sobram créditos?
+2. Ela monta um jardim ou compra uma peça de cada e para?
+3. Ela devolve enfeites para pagar máquinas?
+4. Ela espera que os Mochis usem o jardim?
+5. Depois do jardim, os créditos continuam sobrando? A resposta indica quando vale começar sementes e terrenos.
+
+A V0.32 deixa outras cinco.
 
 1. A pessoa descobre sozinha que pode sair pela porteira e entrar no lago? Descobre que **C** mergulha?
 2. Ela liga uma esteira à feira ou leva tudo à mão?
@@ -65,7 +74,7 @@ As perguntas da V0.29 sobre a água da casa, a varanda e a primeira descoberta t
 - Pomar com árvores plantadas pelo jogador e colheita própria. Fez parte das propostas da V0.30 e ficou para depois.
 - Necessidades individuais e evolução dos Mochis. O rodízio de água da V0.29 e o lanche da V0.30 são iguais para todos. Um prato preferido por Mochi seria o próximo passo.
 - Projetos reutilizáveis e construção automatizada.
-- Terrenos, sementes e decoração como usos de créditos. Ficou mais importante na V0.32, porque a feira continua rendendo créditos depois do décimo pedido.
+- Terrenos e sementes como outros usos de créditos. A decoração chegou na V0.33. O desenvolvedor deixou os terrenos para depois, porque mudam mais o jogo.
 - Algo para fazer no lago, como pescar ou levar um Mochi para nadar. Na V0.32 ele é só passeio.
 
 Rever preços, receitas e vazão do celeiro após observar jogadores. A [arquitetura atual](arquitetura/system-design.md) mantém automáticas as saídas do celeiro para a grade.

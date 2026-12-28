@@ -141,14 +141,13 @@ public sealed class Barraca
         for (int i=0;i<Feira.Balcao;i++) visitantes[i]=Chamar(raiz,mochis,cesta,i);
     }
 
-    // Todos partem do Mochi branco. A tinta multiplica a textura dele e conserva a sombra da barriga.
-    static Visitante Chamar(Node3D raiz,PackedScene mochis,Mesh cesta,int i)
+    // Quem é da vila parte do Mochi branco. A tinta multiplica a textura dele e conserva a sombra da barriga.
+    public static (Node3D Cena,BaseMaterial3D[] Tintas) Pintavel(Node3D raiz,PackedScene mochis,string nomeDaCena)
     {
         var cena=mochis.Instantiate<Node3D>();
-        cena.Name=$"Freguês{i+1}";
+        cena.Name=nomeDaCena;
         foreach (var outro in new[]{"Amarelo","Azul","Cinza","Preto"}) cena.GetNode(outro).Free();
         raiz.AddChild(cena);
-        cena.Hide();
         Dictionary<Material,BaseMaterial3D> copias=new();
         List<BaseMaterial3D> tintas=new();
         foreach (MeshInstance3D m in cena.FindChildren("*","MeshInstance3D",true,false))
@@ -164,12 +163,19 @@ public sealed class Barraca
             }
             m.MaterialOverride=copia;
         }
+        return (cena,[..tintas]);
+    }
+
+    static Visitante Chamar(Node3D raiz,PackedScene mochis,Mesh cesta,int i)
+    {
+        var (cena,tintas)=Pintavel(raiz,mochis,$"Freguês{i+1}");
+        cena.Hide();
         var alca=new MeshInstance3D { Name="Cesta",Mesh=cesta,TopLevel=true };
         cena.AddChild(alca);
         var moedas=new Label3D { FontSize=60,PixelSize=.0042f,Modulate=new("ffd45a"),OutlineModulate=new("5a3413"),OutlineSize=14,
             Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,Visible=false };
         raiz.AddChild(moedas);
-        return new() { Cena=cena,Corpo=new(cena,"Branco"),Tintas=[..tintas],Cesta=alca,Moedas=moedas };
+        return new() { Cena=cena,Corpo=new(cena,"Branco"),Tintas=tintas,Cesta=alca,Moedas=moedas };
     }
 
     // Apoia um objeto no declive, com a frente em +Z.
@@ -380,14 +386,14 @@ public sealed class Barraca
             MaterialOverride=new StandardMaterial3D { VertexColorUseAsAlbedo=true,VertexColorIsSrgb=true,Roughness=1,CullMode=BaseMaterial3D.CullModeEnum.Disabled } };
     }
 
-    static Label3D Escrever(Node3D pai,Vector3 p,int tamanho,float pixel,string cor,string texto="")
+    public static Label3D Escrever(Node3D pai,Vector3 p,int tamanho,float pixel,string cor,string texto="")
     {
         var t=new Label3D { Position=p,Text=texto,FontSize=tamanho,PixelSize=pixel,Modulate=new(cor),OutlineSize=0,DoubleSided=false };
         pai.AddChild(t);
         return t;
     }
 
-    static Sprite3D Figura(Node3D pai,Vector3 p,float lado,string nome)
+    public static Sprite3D Figura(Node3D pai,Vector3 p,float lado,string nome)
     {
         var textura=Icones.Figura(nome);
         var s=new Sprite3D { Position=p,Texture=textura,PixelSize=lado/textura.GetWidth(),DoubleSided=false,AlphaCut=SpriteBase3D.AlphaCutMode.Discard };

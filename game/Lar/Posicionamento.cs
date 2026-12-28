@@ -4,8 +4,9 @@ using static Godot.Mathf;
 
 namespace Gearberry;
 
-// O que a tecla N constrói, na ordem das fichas. As quatro primeiras são da página do cultivo.
-enum Peca { Estufa, Torre, Trigo, Silo, Perfuratriz, Draga, Forno, Montadora, Padaria, Galpao }
+// O que a tecla N constrói, na ordem das fichas e das páginas. As últimas seguem a ordem de Enfeite.
+enum Peca { Estufa, Torre, Trigo, Silo, Perfuratriz, Draga, Forno, Montadora, Padaria, Galpao,
+    Pedras, Cerca, Vaso, Banco, Lampiao, Arco, Chafariz, Estatua }
 
 public sealed partial class DemoSolar
 {
@@ -13,8 +14,9 @@ public sealed partial class DemoSolar
     readonly record struct Esboco(Terreno Lugar,Lavoura? Campo,string? Erro);
 
     static readonly Peca[][] paginas = [[Peca.Estufa,Peca.Torre,Peca.Trigo,Peca.Silo],
-        [Peca.Perfuratriz,Peca.Draga,Peca.Forno,Peca.Montadora,Peca.Padaria,Peca.Galpao]];
-    static readonly string[] nomesDasPaginas = ["Cultivo","Indústria"];
+        [Peca.Perfuratriz,Peca.Draga,Peca.Forno,Peca.Montadora,Peca.Padaria,Peca.Galpao],
+        [Peca.Pedras,Peca.Cerca,Peca.Vaso,Peca.Banco,Peca.Lampiao,Peca.Arco,Peca.Chafariz,Peca.Estatua]];
+    static readonly string[] nomesDasPaginas = ["Cultivo","Indústria","Enfeites"];
     readonly Node3D previa=new() { Name="PreviaEstufa",Visible=false };
     // Cada peça tem uma prévia ao ar livre e, se couber no galpão, outra para a vaga.
     readonly Dictionary<(Peca,bool),Node3D> previas=new();
@@ -30,7 +32,7 @@ public sealed partial class DemoSolar
     // Com um passe, as peças de trás somam cor e a prévia vira uma mancha.
     readonly ShaderMaterial corpoObra=new() { Shader=new() { Code="shader_type spatial;\nrender_mode unshaded,depth_draw_always,shadows_disabled;\nvoid fragment() { ALPHA = 0.0; }" } };
     readonly StandardMaterial3D tintaObra=new() { Transparency=BaseMaterial3D.TransparencyEnum.Alpha,RenderPriority=1,Roughness=1,EmissionEnabled=true,EmissionEnergyMultiplier=.22f };
-    readonly Peca[] ultimas=[Peca.Estufa,Peca.Perfuratriz];
+    readonly Peca[] ultimas=[Peca.Estufa,Peca.Perfuratriz,Peca.Pedras];
     Peca peca;
     bool emSerie, encaixe=true;
     int rotacao;
@@ -41,7 +43,7 @@ public sealed partial class DemoSolar
     bool arrastando;
     (int,int) medida;
 
-    static int Pagina(Peca p) => p<Peca.Perfuratriz ? 0 : 1;
+    static int Pagina(Peca p) => p<Peca.Perfuratriz ? 0 : p<Peca.Pedras ? 1 : 2;
     static Extrator? Maquina(Peca p) => p switch
     {
         Peca.Torre => Extrator.Torre,
@@ -62,8 +64,9 @@ public sealed partial class DemoSolar
         Peca.Trigo => "Campo de trigo",
         Peca.Silo => "Silo de trigo",
         Peca.Galpao => "Galpão de vidro",
-        _ => p.ToString()
+        _ => Adereco(p) is {} tipo ? Nome(tipo) : p.ToString()
     };
+    // Os materiais de uma obra. Um enfeite já foi pago na loja.
     static Receita Custo(Peca p) => p switch
     {
         Peca.Estufa => Inventario.Estufa,
@@ -97,6 +100,14 @@ public sealed partial class DemoSolar
         Node3D nova;
         if (p==Peca.Estufa) nova=PreviaEstufa();
         else if (p==Peca.Trigo) nova=PreviaCampo();
+        else if (Adereco(p) is {} tipo)
+        {
+            nova=exterior.ExporEnfeite(previa,tipo,corpoObra);
+            // Exposto, o enfeite fica de frente para a câmera. No terreno, a frente segue o giro.
+            nova.Rotation=default;
+            var a=new Adorno(tipo,default).Planta;
+            Contornar(nova,a.Largura,a.Fundura,.06f);
+        }
         else if (p==Peca.Galpao)
         {
             nova=exterior.PreviaGalpao(previa,corpoObra,vidroObra);
@@ -247,14 +258,25 @@ public sealed partial class DemoSolar
         esquina=null;
         canto=null;
         arrastando=false;
+        fila=null;
+        levantado=null;
     }
 
     // A pé, cada página abre em uma peça que se posiciona da altura dos olhos.
     static Peca DeOlho(Peca p) => SoDoAlto(p) ? paginas[Pagina(p)][0] : p;
 
     // A peça mais provável de cada lugar.
-    void Planejar() => Planejar(vista.Ativa ? peca : exterior.NoGalpao>0 ? VaiNaVaga(peca) ? peca : Peca.Forno :
-        DeOlho(ultimas[exterior.VistaMina ? 1 : 0]));
+    void Planejar()
+    {
+        var d=Fazenda.Decoracao;
+        // Quem estava enfeitando continua, enquanto houver o que colocar.
+        bool enfeitando=Adereco(peca)!=null && d.Total>d.Postos.Count;
+        if (vista.Ativa) Planejar(peca);
+        // O pátio da feira fica fora da fazenda. De lá, só se enfeita de cima.
+        else if (exterior.Foco==Passeio.Alvo.Loja || enfeitando && exterior.NaFeira) LevarEnfeites();
+        else if (exterior.NoGalpao>0) Planejar(VaiNaVaga(peca) ? peca : Peca.Forno);
+        else Planejar(enfeitando ? EnfeiteNaMao() : DeOlho(ultimas[exterior.VistaMina ? 1 : 0]));
+    }
 
     void Planejar(Peca nova,bool serie=false)
     {
@@ -282,6 +304,7 @@ public sealed partial class DemoSolar
         sons.Sinal(Mistura.Aba);
         if (mochila.Visible) AbrirBolsa(false);
         if (quadro.Visible) AbrirFeira(false);
+        if (vitrine.Visible) AbrirLoja(false);
         if (torre.Visible) ExibirTorre(false);
         FecharCamadas();
         Editando=false;
@@ -309,6 +332,7 @@ public sealed partial class DemoSolar
         Peca.Perfuratriz or Peca.Draga => 1,
         Peca.Forno or Peca.Montadora => Fazenda.Industria.Galpoes.Count>0 ? 2 : 1,
         Peca.Padaria => Fazenda.Industria.Galpoes.Count>0 ? 2 : 3,
+        >= Peca.Pedras => 4,
         _ => 3
     };
 
@@ -324,6 +348,11 @@ public sealed partial class DemoSolar
                 return new(Max(Campo.Oeste,t.X-17),Clamp(t.Z-10,Campo.Norte,Campo.Sul-20),30,20);
             case 1: return new(-19,5,16,13);
             case 2: return Em(mina.Galpoes[^1].Planta,3);
+            // O primeiro enfeite costuma ficar no jardim, entre a casa e a porteira.
+            case 4 when Fazenda.Decoracao.Postos is []: return new(-13,-1,26,18);
+            case 4:
+                var ultimo=Fazenda.Decoracao.Postos[^1].Local;
+                return new(Clamp(ultimo.X-13,Campo.Oeste,Campo.Leste-26),Clamp(ultimo.Z-9,Campo.Norte,Campo.Sul-18),26,18);
         }
         (int Id,Area Planta) ultima=(0,default);
         void Ver(int id,Area planta) { if (id>ultima.Id) ultima=(id,planta); }
@@ -344,6 +373,7 @@ public sealed partial class DemoSolar
         int zona=Zona();
         if (zona==1) exterior.Ir(16);
         else if (zona==2) exterior.IrAoGalpao(Fazenda.Industria.Galpoes[^1],true);
+        else if (zona==4) exterior.Ir(1);
         else exterior.IrAoCampo();
     }
 
@@ -354,6 +384,7 @@ public sealed partial class DemoSolar
         if (mochila.Visible) { AbrirBolsa(false); return true; }
         if (torre.Visible) { ExibirTorre(false); return true; }
         if (quadro.Visible) { AbrirFeira(false); return true; }
+        if (vitrine.Visible) { AbrirLoja(false); return true; }
         if (previa.Visible && esquina!=null) { SoltarCanto(); AtualizarObra(); return true; }
         if (FecharCamada()) return true;
         if (!previa.Visible) return false;
@@ -393,7 +424,7 @@ public sealed partial class DemoSolar
         if (!vista.Ativa && VaiNaVaga(peca) && Fazenda.Industria.Galpoes.Find(g=>g.Planta.Tem(olho.X,olho.Z))?.Planta is {} piso)
             q=new(Clamp(q.X,piso.X0+.1f,piso.X1-.1f),Clamp(q.Y,piso.Z0+.1f,piso.Z1-.1f));
         if (VaiNaVaga(peca) && Fazenda.Industria.VagaPerto(q.X,q.Y) is {} vaga) return vaga;
-        float passo=peca!=Peca.Estufa || encaixe && vista.Ativa ? 1 : .25f;
+        float passo=Adereco(peca)!=null ? .5f : peca!=Peca.Estufa || encaixe && vista.Ativa ? 1 : .25f;
         if (!encaixe && !vista.Ativa && peca==Peca.Estufa) return new(q.X,q.Y,rotacao);
         return new(Round(q.X/passo)*passo,Round(q.Y/passo)*passo,rotacao);
     }
@@ -418,6 +449,7 @@ public sealed partial class DemoSolar
 
     Esboco Esbocar()
     {
+        if (Adereco(peca) is {} enfeite) return EsbocarEnfeite(enfeite);
         if (peca==Peca.Trigo)
         {
             var l=AlvoCampo();
@@ -471,11 +503,14 @@ public sealed partial class DemoSolar
 
     void AtualizarObra()
     {
+        SeguirFila();
         var e=Esbocar();
         bool dentro=NaVaga(e.Lugar);
         var modelo=Previa(peca,dentro);
         foreach (var outra in previas.Values) outra.Visible=outra==modelo;
-        previa.Transform=SetorCultivo.Transformar(e.Lugar).Translated(Vector3.Up*(Maquina(peca)==null ? 0 : Campo.Altura(e.Lugar.X,e.Lugar.Z)));
+        var enfeite=Adereco(peca);
+        previa.Transform=enfeite is {} qual ? Passeio.Assentar(new(qual,e.Lugar)) :
+            SetorCultivo.Transformar(e.Lugar).Translated(Vector3.Up*(Maquina(peca)==null ? 0 : Campo.Altura(e.Lugar.X,e.Lugar.Z)));
         if (e.Campo is {} l)
         {
             Moldar(modelo,l);
@@ -495,22 +530,32 @@ public sealed partial class DemoSolar
             MostrarObra(e);
             return;
         }
-        var custo=Custo(peca).Entradas;
-        string estoque="", nome=Titulo(peca).ToLowerInvariant();
-        foreach (var item in custo) estoque+=(estoque=="" ? "" : ", ")+Quantos(Fazenda.Bolsa.Quantidade(item.Tipo),item.Tipo);
-        gradeObra.Text=dentro ? "Vaga do galpão" : peca!=Peca.Estufa ? "Encaixe de 1 m" : encaixe ? "X   Encaixe de 25 cm" : "X   Movimento livre";
-        situacaoObra.Text=e.Erro ?? (dentro ? $"Vaga livre   ·   Construir {nome}" : emSerie ? "Terreno livre   ·   Construção em série" : $"Terreno livre   ·   Construir {nome}");
+        string nome=Titulo(peca).ToLowerInvariant();
+        gradeObra.Text=dentro ? "Vaga do galpão" : enfeite!=null ? "Encaixe de 50 cm" : peca!=Peca.Estufa ? "Encaixe de 1 m" : encaixe ? "X   Encaixe de 25 cm" : "X   Movimento livre";
+        situacaoObra.Text=e.Erro ?? (dentro ? $"Vaga livre   ·   Construir {nome}" : emSerie ? "Terreno livre   ·   Construção em série" : $"Terreno livre   ·   {(enfeite==null ? "Construir" : "Colocar")} {nome}");
         situacaoObra.AddThemeColorOverride("font_color",cor);
+        string lista="", virar=$"Q   {nomesDasPaginas[Seguinte(peca)]}";
+        if (enfeite is {} tipo)
+        {
+            var d=Fazenda.Decoracao;
+            if (e.Erro!=null && EnfeiteMirado()!=null) situacaoObra.Text+="     Del   Guardar no estoque";
+            custoObra.Text=$"Estoque   {d.Quantidade(tipo)}          No terreno   {d.NoTerreno(tipo)}          O   Loja da feira, {Adorno.Preco(tipo)} créditos cada";
+            foreach (var item in Decoracao.Catalogo) lista+=$"{(int)item+1}   {Curto(De(item))}     ";
+            pecasObra.Text=lista+virar;
+            return;
+        }
+        var custo=Custo(peca).Entradas;
+        string estoque="";
+        foreach (var item in custo) estoque+=(estoque=="" ? "" : ", ")+Quantos(Fazenda.Bolsa.Quantidade(item.Tipo),item.Tipo);
         custoObra.Text=$"Custo   {Lista(custo)}          Estoque   {estoque}";
-        string lista="";
         for (int i=0;i<paginas[Pagina(peca)].Length;i++) lista+=$"{i+1}   {Titulo(paginas[Pagina(peca)][i])}       ";
-        pecasObra.Text=lista+$"Q   {nomesDasPaginas[1-Pagina(peca)]}";
+        pecasObra.Text=lista+virar;
     }
 
     // --- Barra de fichas ---
 
     readonly List<(Peca Qual,Button Botao,Label Extra)> obras=new();
-    readonly Button[] abasDeObra=[new(),new()];
+    readonly Button[] abasDeObra=[new(),new(),new()];
     const int LarguraAba=98, FaixaDeFichas=541;
 
     void MontarBarraObras()
@@ -518,15 +563,15 @@ public sealed partial class DemoSolar
         var barra=new Panel();
         Painel(barra,"BarraObras",9+LarguraAba+7+FaixaDeFichas+9,104);
         barras.Add((barra,null,true));
-        string[] figuras=["cultivo","industria"];
-        for (int i=0;i<2;i++)
+        string[] figuras=["cultivo","industria","enfeites"];
+        for (int i=0;i<paginas.Length;i++)
         {
             int qual=i;
             abasDeObra[i].ToggleMode=true;
-            Botao(barra,abasDeObra[i],"Pagina"+i,nomesDasPaginas[i],9,8+i*46,LarguraAba,42,()=>{ Trocar(ultimas[qual]); AtualizarObra(); },14);
+            Botao(barra,abasDeObra[i],"Pagina"+i,nomesDasPaginas[i],9,8+i*30,LarguraAba,28,()=>{ Trocar(ultimas[qual]); AtualizarObra(); },14);
             Ilustrar(abasDeObra[i],figuras[i],"Q",LarguraAba);
         }
-        for (int pagina=0;pagina<2;pagina++)
+        for (int pagina=0;pagina<paginas.Length;pagina++)
         {
             int n=paginas[pagina].Length, largura=(FaixaDeFichas-5*(n-1))/n;
             for (int i=0;i<n;i++)
@@ -537,7 +582,7 @@ public sealed partial class DemoSolar
                 {
                     Peca.Estufa => (2.5f,.62f), Peca.Torre => (4.9f,.72f), Peca.Silo => (4f,.66f), Peca.Trigo => (4.4f,.2f), Peca.Galpao => (8.8f,.2f), _ => (1.75f,.62f)
                 };
-                var foto=Retrato(p=>
+                var foto=Adereco(qual) is {} enfeite ? Foto(enfeite,1.22f) : Retrato(p=>
                 {
                     if (qual==Peca.Estufa) exterior.ExporEstufa(p);
                     else if (qual==Peca.Trigo) exterior.ExporCampo(p);
@@ -545,16 +590,22 @@ public sealed partial class DemoSolar
                     else exterior.ExporMaquina(p,Maquina(qual)!.Value);
                 },tamanho,altura);
                 var botao=new Button { ToggleMode=true };
-                // Nas fichas estreitas só cabe a primeira palavra.
-                string nome=largura>110 ? Titulo(qual) : Titulo(qual).Split(' ')[0];
+                string nome=largura>110 ? Titulo(qual) : Curto(qual);
                 obras.Add((qual,botao,Ficha(barra,botao,i,"Obra"+qual,$"{i+1}",nome,foto,()=>TeclaObra(Key.Key1+numero),largura,9+LarguraAba+7)));
             }
         }
     }
 
-    // Quantas peças o inventário paga, ou o que impede a construção.
+    // Nas fichas estreitas só cabe a primeira palavra.
+    static string Curto(Peca p) => Titulo(p).Split(' ')[0];
+    // A página para onde a tecla Q leva.
+    static int Seguinte(Peca p) => (Pagina(p)+1)%paginas.Length;
+
+    // Quantas peças o inventário paga, ou o que impede a construção. De um enfeite, o estoque ou o preço na loja.
     (string Texto,bool Falta) AoAlcance(Peca p)
     {
+        if (Adereco(p) is {} tipo)
+            return Fazenda.Decoracao.Quantidade(tipo) is > 0 and var tem ? ($"tem {tem}",false) : ($"{Adorno.Preco(tipo)} cr",Fazenda.Creditos<Adorno.Preco(tipo));
         int lotes=Fazenda.Bolsa.Lotes(Custo(p));
         if (lotes==0) return ("sem material",true);
         if (p==Peca.Trigo) return ($"até {Min(8*Fazenda.Bolsa.Quantidade(Insumo.Tabua),Lavoura.MaiorLargura*Lavoura.MaiorFundura)} m²",false);
@@ -565,11 +616,11 @@ public sealed partial class DemoSolar
     void MostrarObra(Esboco e)
     {
         int pagina=Pagina(peca);
-        for (int i=0;i<2;i++)
+        for (int i=0;i<abasDeObra.Length;i++)
         {
             abasDeObra[i].SetPressedNoSignal(i==pagina);
-            // A tecla aparece só no lado para onde ela leva.
-            abasDeObra[i].GetNode<Label>("Atalho").Visible=i!=pagina;
+            // A tecla aparece só na aba para onde ela leva.
+            abasDeObra[i].GetNode<Label>("Atalho").Visible=i==Seguinte(peca);
         }
         foreach (var (qual,botao,extra) in obras)
         {
@@ -581,6 +632,9 @@ public sealed partial class DemoSolar
             Destacar(botao,qual==peca);
         }
         if (duracaoAviso>0) return;
+        // Em qualquer página, um enfeite no caminho da obra pode ser guardado com Del.
+        if (Adereco(peca)==null && e.Erro!=null && esquina==null && EnfeiteMirado() is {} posto) { Dizer($"{Nome(posto.Tipo)}   •   Del   Guardar no estoque"); return; }
+        if (Adereco(peca) is {} enfeite && (e.Erro==null || EnfeiteMirado()!=null || SobCursor()==null)) { Dizer(DicaDoEnfeite(enfeite,e),e.Erro!=null); return; }
         if (e.Erro!=null && esquina==null && SobCursor() is {} alvo) { Dizer($"{alvo.Nome}   •   {alvo.Antes ?? "Del   Desmontar e recuperar tudo"}"); return; }
         string custo=Lista((e.Campo?.Custo ?? Custo(peca)).Entradas);
         Dizer(e.Erro ?? (e.Campo is {} l ? esquina==null ? $"{Titulo(peca)}: 1 tábua a cada 8 m² e 4 de ferro.   •   Clique em um canto e arraste até o outro" :
@@ -594,6 +648,7 @@ public sealed partial class DemoSolar
     // Aperta em um canto e solta no outro. Um clique sem arrastar deixa o campo aberto até o segundo clique.
     void PressionarObra()
     {
+        if (Adereco(peca) is {} enfeite) { PressionarEnfeite(enfeite); return; }
         if (peca!=Peca.Trigo || esquina!=null) { ConfirmarObra(); return; }
         var q=Apontado();
         esquina=new(RoundToInt(q.X),RoundToInt(q.Y));
@@ -605,6 +660,7 @@ public sealed partial class DemoSolar
 
     void SoltarObra()
     {
+        if (Adereco(peca) is {} enfeite) { SoltarEnfeite(enfeite); return; }
         if (!arrastando || esquina is not {} a) return;
         arrastando=false;
         var q=Apontado();
@@ -619,6 +675,7 @@ public sealed partial class DemoSolar
     void ConfirmarObra()
     {
         var e=Esbocar();
+        if (Adereco(peca) is {} enfeite) { Colocar(enfeite,e); return; }
         string? recusa=e.Erro ?? peca switch
         {
             Peca.Estufa => Fazenda.Expandir(e.Lugar),
@@ -652,7 +709,7 @@ public sealed partial class DemoSolar
     void Trocar(Peca nova)
     {
         sons.Sinal(Mistura.Aba);
-        int zona=Zona();
+        int zona=Zona(), pagina=Pagina(peca);
         bool girar=(peca==Peca.Estufa)!=(nova==Peca.Estufa);
         emSerie=false;
         duracaoAviso=0;
@@ -661,6 +718,8 @@ public sealed partial class DemoSolar
         if (girar) rotacao=DeFrente();
         // Quem já escolheu um lugar com a câmera continua nele.
         if (vista.Ativa && zona!=Zona() && !vista.Solta) Enquadrar();
+        // O selo do alto conta o que há em cada página.
+        if (pagina!=Pagina(nova)) AtualizarInterface();
     }
 
     bool TeclaObra(Key tecla)
@@ -673,15 +732,19 @@ public sealed partial class DemoSolar
             case Key.R when peca==Peca.Trigo: canto=(AlvoCampo().Canto+1)%4; break;
             case Key.R: rotacao=(rotacao+1)%4; break;
             case Key.Q:
-                var outra=ultimas[1-Pagina(peca)];
+                var outra=ultimas[Seguinte(peca)];
                 Trocar(vista.Ativa ? outra : DeOlho(outra));
                 break;
+            case Key.O when vista.Ativa || Adereco(peca)!=null: VisitarLoja(); return true;
             case Key.J when vista.Ativa: Enquadrar(); break;
             case Key.J: IrAoLocal(); ajusteDistancia=0; rotacao=peca==Peca.Estufa ? 1 : DeFrente(); break;
             case >= Key.Key1 and <= Key.Key9 when tecla-Key.Key1<paginas[Pagina(peca)].Length: Trocar(paginas[Pagina(peca)][tecla-Key.Key1]); break;
             case Key.Delete: case Key.Backspace:
-                if (!vista.Ativa) return true;
-                if (SobCursor() is {} alvo) Retirar(alvo.Nome,alvo.Acao); else Recusar("Aponte para a construção que deseja desmontar.");
+                bool enfeitando=Adereco(peca)!=null;
+                if (!vista.Ativa && !enfeitando) return true;
+                if (EnfeiteMirado() is {} posto) Guardar(posto);
+                else if (vista.Ativa && SobCursor() is {} alvo) Retirar(alvo.Nome,alvo.Acao);
+                else Recusar(enfeitando ? "Aponte para o enfeite que deseja guardar." : "Aponte para a construção que deseja desmontar.");
                 break;
             case Key.E: case Key.Enter: ConfirmarObra(); return true;
             case Key.N: SoltarCanto(); CancelarObra(); return true;

@@ -29,6 +29,8 @@ WASD ou o botão do meio movem, a roda aproxima, E gira e F centraliza. Na camad
 
 **Na V0.30.** Obras ganhou duas páginas, Cultivo e Indústria, trocadas com **Q**. Cada peça tem um cartão com foto e quantas o inventário permite. Um [campo de trigo](027-trigo-e-moinho.md) se planta com um arrasto, e as vagas livres de um [galpão](025-galpao-de-vidro.md) acendem quando a peça escolhida cabe nelas. A camada **L** passou a se chamar Esteiras, porque atende também o cultivo e a mesa dos Mochis.
 
+**Na V0.33.** Obras ganhou a terceira página, Enfeites, com oito fichas. Pedras e cercas se colocam em fila com um arrasto, e um clique em um enfeite o levanta para mudar de lugar. Ver o [ADR 032](032-loja-de-enfeites.md).
+
 Os ícones são desenhados em [Icones](../../game/Lar/Icones.cs). A tecla F1 abre a lista de [comandos](../v0.29-comandos.png). Esc fecha primeiro o que estiver por cima.
 
 ## Consequências

@@ -325,6 +325,12 @@ public sealed partial class DemoSolar
                 else Mostrar(Barraca.Nome(quem),string.Join("   ·   ",quem.Itens.Select(static i=>$"{i.Tem}/{i.Pede} {Nome(i.Tipo,i.Pede)}")),usar,
                     $"{Prazo(quem)}   ·   {quem.Valor+(quem.Resta>0 ? quem.Gorjeta : 0)} cr",quem.Resta/quem.Prazo);
                 break;
+            case Alvo.Loja:
+                var enfeites=f.Decoracao;
+                int guardados=enfeites.Total-enfeites.Postos.Count;
+                Mostrar("Loja de enfeites",enfeites.Total==0 ? "Para o jardim, a casa e a trilha" : $"{guardados} no estoque   ·   {enfeites.Postos.Count} no terreno",
+                    "Ver enfeites","N   Colocar na fazenda");
+                break;
             case Alvo.Extrator:
                 var tipo=exterior.ExtratorProximo!.Value;
                 var maquina=b.Maquina(tipo);

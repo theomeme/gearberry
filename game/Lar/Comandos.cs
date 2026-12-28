@@ -20,8 +20,8 @@ sealed partial class Comandos : Panel
         [
             ("Construir, vista de cima", [("B", "Grade"), ("N", "Obras"), ("P", "Tubos de água"), ("V", "Esteiras da coleta"), ("L", "Esteiras da indústria"),
                 ("WASD", "Mover a câmera"), ("Roda", "Aproximar e afastar"), ("Meio", "Arrastar o terreno"), ("E", "Girar a câmera"), ("F", "Centralizar"),
-                ("Q", "Cultivo ou indústria"), ("1–6", "Escolher a peça"), ("R", "Girar a peça ou a curva"), ("Z", "Desfazer tubo ou esteira"),
-                ("Del", "Desmontar ou remover"), ("Esc", "Voltar")])
+                ("Q", "Trocar a página de obras"), ("1–8", "Escolher a peça"), ("R", "Girar a peça ou a curva"), ("Z", "Desfazer tubo ou esteira"),
+                ("O", "Loja de enfeites"), ("Del", "Desmontar ou remover"), ("Esc", "Voltar")])
         ]
     ];
 

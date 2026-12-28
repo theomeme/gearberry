@@ -46,10 +46,11 @@ Escolha o percurso pela mudança:
 
 - **Toda mudança.** Rode os três comandos de regras e integração.
 - **Movimento ou colisão.** Percorra o trecho alterado com `andar` e inclua um obstáculo com `parado`.
-- **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto. A parte `construcoes` repete a medida em volta do galpão, do campo, do silo e das torres. Desde a V0.32, a parte `colisao` também mede o pátio da feira.
+- **Móvel, parede ou construção.** Rode [cenario.gd](../../testes/cenario.gd) com janela. Ele atravessa a varanda e mede, em metros quadrados, a parede invisível e o trecho em que se atravessa um objeto. A parte `construcoes` repete a medida em volta do galpão, do campo, do silo e das torres. Desde a V0.32, a parte `colisao` também mede o pátio da feira. Desde a V0.33, a parte `enfeites` caminha até a loja e mede as oito peças.
 - **Galpão, campo, torre, moinho ou mesa.** Rode os três casos de [construcoes.gd](../../testes/construcoes.gd).
 - **Feira, porteira ou pátio.** Rode o caso `feira` de [feira.gd](../../testes/feira.gd). Ele traça uma esteira até a porteira com o mouse e falha se algo bloquear a entrada.
 - **Lago, terreno da margem ou altura da câmera.** Rode o caso `lago` do mesmo roteiro.
+- **Loja, enfeites ou outra página de obras.** Rode os quatro casos de [loja.gd](../../testes/loja.gd): `compra`, `enfeites`, `esteiras` e `chuva`.
 - **Som, comando novo ou máquina nova.** Rode [som.gd](../../testes/som.gd) sem o nome de um caso. Ele falha se um comando ficar mudo, se responder com outro som ou se um arquivo nunca for usado.
 - **Visual.** Faça as mesmas capturas antes e depois, em pastas separadas, abra as imagens e compare. Código de saída 0 não avalia a aparência.
 - **Desempenho.** Siga a seção abaixo, sem outros testes em paralelo.
@@ -631,3 +632,69 @@ Em uma janela de 1920 × 1018, o maior tamanho que a tela de teste não cobre, n
 **Regressão** — Os testes de regra e os 35 roteiros sem janela terminaram com código 0. Entre eles estão 19 casos de `solar.gd`, com a campanha e a montagem, os três de `construcoes.gd` e as cenas antigas.
 
 A cópia arquivada passou com `./Jogar.command --versao V0.32 --headless --quit-after 9000 --script "$PWD/testes/feira.gd" --fixed-fps 20 -- /tmp/gear32zip feira`, no caso `lago`, em `som.gd`, nos três casos de `construcoes.gd` e em 19 casos de `solar.gd`. Os 40 arquivos anteriores de `versoes/` continuam com a mesma soma. Os 23 diagramas Mermaid foram renderizados e os 1.437 links relativos encontraram todos os arquivos.
+
+## V0.33 · Loja de enfeites
+
+**Referência e critério** — Partir da V0.32, em que a feira rende créditos e falta em que gastá-los. Comprar, devolver, colocar, mudar de lugar, guardar e reabrir a partida sem perder créditos nem enfeites. A fazenda produz o mesmo com e sem jardim. Nenhum enfeite fecha uma porta, uma passagem ou uma esteira sem dizer por quê. Partidas da V0.32 abrem. Para os tempos de quadro, valem os limites da V0.32: até 5% a mais nas vistas que já existiam e menos de 16,7 ms nas novas. Desta vez, em uma janela de 1600 × 900.
+
+**Ambiente e reprodução** — macOS em Apple M1, Godot 4.8 .NET e .NET 10. O último comando precisa de janela.
+
+```sh
+.tools/dotnet/dotnet run --project testes/Testes.csproj
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/loja.gd" --fixed-fps 20 -- /tmp/gear33 compra
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/loja.gd" --fixed-fps 20 -- /tmp/gear33 enfeites
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/loja.gd" --fixed-fps 20 -- /tmp/gear33 esteiras
+./Jogar.command --headless --quit-after 9000 --script "$PWD/testes/loja.gd" --fixed-fps 20 -- /tmp/gear33 chuva
+./Jogar.command --headless --quit-after 60000 --script "$PWD/testes/som.gd" --fixed-fps 20 -- /tmp/gear33
+./Jogar.command --script "$PWD/testes/cenario.gd" --fixed-fps 30 -- /tmp/gear33 enfeites
+```
+
+**Testes automatizados** — Em dez mil escolhas ao acaso entre comprar, devolver, colocar e guardar, créditos, estoque e terreno somaram sempre o mesmo valor. Uma fazenda com 140 enfeites terminou igual a outra sem nenhum, a 5, 60 e 144 passos por segundo. Em 600 combinações sorteadas, a esteira e o enfeite se recusaram nos dois sentidos. Treze gravações adulteradas foram recusadas. Os números de produção dos testes anteriores não mudaram.
+
+- `compra` usa teclas, botões e **Shift**, fica sem créditos, devolve, passa pelos pedidos e pelo terreno, volta à loja e chega ao limite de 400.
+- `enfeites` coloca a pé e de cima, faz uma fila de cercas e uma trilha de pedras, muda de lugar, gira e guarda. Confere cinco recusas, para diante do chafariz e abre uma partida sem o campo novo.
+- `esteiras` passa uma esteira sobre as pedras e outra, da coleta, por cima de um vaso. As duas recusam o que não podem atravessar.
+- `chuva` confere o lampião apagado no sol e aceso na chuva.
+- `som` ganhou o caso `loja`. Os 116 sons continuam tocando pela ação certa, e nenhum arquivo é novo.
+- `cenario` foi da entrada ao balcão da loja e voltou sem atalho. As oito peças, em dois giros, não têm parede invisível nem trecho atravessável. As outras áreas ficaram dentro dos limites de antes.
+
+**Medição gráfica** — Metal Forward+, sem sincronização vertical, a mesma partida sem enfeites nas duas cópias arquivadas, em rodadas alternadas e com a câmera parada. Média em milissegundos de 100 quadros, uma por rodada.
+
+| Vista | V0.32 | V0.33 |
+| --- | --- | --- |
+| Entrada | 10,8 e 11,7 | 10,8 e 11,0 |
+| Porteira, com a loja ao fundo | 6,9 e 7,3 | 7,0 e 7,1 |
+| Pátio, diante da loja | 6,7 e 6,5 | 6,9 e 6,8 |
+| Galpão | 10,2 e 9,9 | 9,9 e 9,9 |
+| Lago, da trilha | 8,2 e 8,0 | 8,0 e 8,0 |
+| Campo aberto | 8,2 e 7,7 | 7,7 e 7,7 |
+| Obras, na vista aérea | 13,2 e 12,5 | 12,8 e 12,4 |
+
+A média das duas rodadas foi de 3% a menos a 4% a mais. Só no pátio as duas rodadas da V0.33 ficaram acima das duas da V0.32, por cerca de 0,2 ms, que é o custo da loja na tela. Ela acrescenta de 80 a 86 chamadas de desenho quando aparece. A memória de vídeo ficou entre 518 e 519 MiB nas duas versões.
+
+Com 399 enfeites no campo diante da câmera:
+
+| Vista | Sol | Chuva |
+| --- | --- | --- |
+| Campo aberto | 11,4 | 13,3 |
+| Obras, na vista aérea | 13,4 | 13,6 |
+
+O pior P95 foi de 14,0 ms, no campo aberto com chuva.
+
+**Partidas** — A mesma partida passou pela V0.33, pela V0.32 e de novo pela V0.33, gravada em cada uma. O que se perde ao gravar na V0.32 está na [persistência](persistencia.md#v033--enfeites). Com 399 enfeites, o arquivo passou de 5,5 para 28,9 kB.
+
+**O que a medição e a revisão mudaram**
+
+- Colocar uma peça em um jardim de 399 travava um quadro por 53 a 69 ms, porque cada um dos 10.654 tufos de mato era comparado com todas as peças. Agora são 11,6 ms, contra 11,5 de um quadro comum, e os tufos escondidos são os mesmos.
+- Passar da loja para os pedidos soava como fechar um painel. O caso `loja` de `som.gd` achou o defeito.
+- Os fios de água do chafariz pareciam canos no lado da sombra e ganharam um pouco de luz própria.
+- Uma esteira barrada por um vaso dizia que havia uma construção no caminho. A dica agora diz que há algo no caminho.
+- A ficha da cozinha cortava o “s” de “10 s” antes desta versão. O caso `textos` agora também confere os textos que quebram em linhas.
+
+**Inspeção visual** — As oito peças foram vistas na cena em jogo, de perto, junto da casa e pela câmera de quem caminha. A água do chafariz corre e para com a fazenda, os lampiões só acendem na chuva e não chove debaixo do toldo da loja. Conferir o [antes e depois](../v0.33-antes.png), a [loja](../v0.33-loja.png), a [vitrine](../v0.33-vitrine.png), as [obras](../v0.33-enfeites.png), o [jardim](../v0.33-jardim.png) e a [chuva](../v0.33-chuva.png).
+
+**Limites** — Ninguém jogou esta versão ainda. Os preços saíram de contas. O som do chafariz já existia, e ninguém o ouviu no jardim. As telas de 1920 × 1080 e 2560 × 1440 não foram medidas nesta versão. As medidas são de um M1 só, com a câmera parada.
+
+**Regressão** — Os testes de regra e os 38 roteiros sem janela terminaram com código 0, três por vez, em 36 segundos. Seis roteiros de cenas antigas às vezes avisam, ao fechar, que ainda havia recursos em uso. Em cinco deles, repetidos seis vezes em cada versão, o aviso saiu em 20 de 30 rodadas da V0.32 e em 20 de 30 da V0.33.
+
+A cópia arquivada passou com `./Jogar.command --versao V0.33 --headless --quit-after 9000 --script "$PWD/testes/loja.gd" --fixed-fps 20 -- /tmp/gear33zip compra`, nos mesmos 38 roteiros e, com janela, nos casos `compra` e `chuva` da loja e na parte `enfeites` do cenário. Os testes de regra também passaram a partir do pacote aberto em uma pasta vazia. Os 41 pacotes anteriores de `versoes/` continuam com a mesma soma. Os 24 diagramas Mermaid foram renderizados e os 1.522 links relativos encontraram todos os arquivos.

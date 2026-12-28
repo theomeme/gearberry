@@ -1860,14 +1860,15 @@ Console.WriteLine("V0.30 · galpão, ponte rolante, torre, trigo, silo, moinho, 
     Verificar(habito.Db==0,"Hábito sem volta");
 }
 
+static Palco PalcoDeTeste() => new() { Bomba=new(5.1f,.5f,3.55f),Estufa=new(-15.9f,1,2.65f),Serraria=new(-2.95f,1,16.1f),Pedreira=new(-6.05f,1,16.1f),Moenda=new(-14.65f,1,-7),
+    Celeiro=new(16,1,-3),Distribuidor=new(11.42f,1,-11.1f),Mesa=new(5.8f,.5f,-2.9f),Tigela=new(5.75f,.6f,-7.8f),Celula=c=>new(-60+c%10*3,1,-20+c/10*3),
+    Roletes=new(-3.4f,1.8f,19.5f),Balcao=l=>new(-3.15f,1.85f,20.6f+1.4f*l) };
 Dictionary<string,int>? eventosDeReferencia=null;
 int[]? passosDeReferencia=null;
 foreach(int fps in new[]{5,15,30,60,144})
 {
     float dt=1f/fps;
-    var palco=new Palco { Bomba=new(5.1f,.5f,3.55f),Estufa=new(-15.9f,1,2.65f),Serraria=new(-2.95f,1,16.1f),Pedreira=new(-6.05f,1,16.1f),Moenda=new(-14.65f,1,-7),
-        Celeiro=new(16,1,-3),Distribuidor=new(11.42f,1,-11.1f),Mesa=new(5.8f,.5f,-2.9f),Tigela=new(5.75f,.6f,-7.8f),Celula=c=>new(-60+c%10*3,1,-20+c/10*3),
-        Roletes=new(-3.4f,1.8f,19.5f),Balcao=l=>new(-3.15f,1.85f,20.6f+1.4f*l) };
+    var palco=PalcoDeTeste();
 
     // Passos: o mesmo número em qualquer taxa de quadros, com passada mais longa na corrida.
     if(fps>=15)
@@ -2518,3 +2519,267 @@ Console.WriteLine("V0.32 · fundo do lago, vau, nado, mergulho, saída e retomad
     finally { System.IO.File.Delete(arquivo); }
 }
 Console.WriteLine("V0.32 · passeio gravado no pátio e na água, e partida anterior OK");
+
+// --- V0.33 · loja de enfeites ---
+static Adorno Peca(Enfeite tipo,float x,float z,int giro=0) => new(tipo,new(x,z,giro));
+static Fazenda Enfeitada(int cada=20)
+{
+    var f=Plantar();
+    Equipar(f);
+    foreach(var tipo in new[]{Insumo.Tabua,Insumo.Pedra,Insumo.Ferro,Insumo.Vidro,Insumo.Componente}) f.Bolsa.Itens[tipo]=300;
+    foreach(var tipo in Decoracao.Catalogo)
+    {
+        f.Premiar(cada*Adorno.Preco(tipo));
+        Aplicar(f.Comprar(tipo,cada));
+    }
+    return f;
+}
+static int Valor(Decoracao d) => Decoracao.Catalogo.Sum(t=>Adorno.Preco(t)*(d.Quantidade(t)+d.NoTerreno(t)));
+
+// Comprar, devolver e o limite. A loja nunca fica com a diferença.
+{
+    var f=new Fazenda();
+    Verificar(f.Decoracao.Total==0 && f.Valida && Decoracao.Catalogo.Sum(Adorno.Preco)==480,"Loja nova");
+    Aplicar(f.Comprar(Enfeite.Banco));
+    Verificar(f.Creditos==25 && f.Comprar(Enfeite.Arco)=="Créditos insuficientes." && f.Creditos==25 && f.Decoracao.Quantidade(Enfeite.Arco)==0,"Compra sem créditos");
+    Aplicar(f.Comprar(Enfeite.Cerca,4));
+    Verificar(f.Creditos==1 && f.Comprar(Enfeite.Pedras)!=null && f.Devolver(Enfeite.Cerca,5)!=null && f.Decoracao.Quantidade(Enfeite.Cerca)==4,"Compra de quatro cercas");
+    Aplicar(f.Devolver(Enfeite.Cerca,4));
+    Aplicar(f.Devolver(Enfeite.Banco));
+    Verificar(f.Creditos==45 && f.Devolver(Enfeite.Banco)!=null && f.Creditos==45 && f.Decoracao.Total==0 && Reabrir(f).Creditos==45,"Devolução");
+    f.Premiar(5000);
+    Aplicar(f.Comprar(Enfeite.Pedras,Decoracao.Maximo));
+    var pedra=Peca(Enfeite.Pedras,-40,0);
+    Aplicar(f.Enfeitar(pedra));
+    // O que está no terreno conta no limite, então recolher sempre cabe no estoque.
+    Verificar(f.Comprar(Enfeite.Pedras)!=null && f.Decoracao.Total==Decoracao.Maximo && f.Valida,"Limite de enfeites");
+    Aplicar(f.Recolher(pedra));
+    Verificar(f.Recolher(pedra)!=null && f.Decoracao.Quantidade(Enfeite.Pedras)==Decoracao.Maximo && f.Valida,"Recolher");
+}
+
+// Encaixes: a cerca continua em linha, faz canto e faz T, mas não atravessa outra nem repete o lugar.
+{
+    var f=Enfeitada();
+    Aplicar(f.Enfeitar(Peca(Enfeite.Cerca,-40,0)));
+    foreach(var (nome,x,z,giro,cabe) in new (string,float,float,int,bool)[]
+    {
+        ("em linha",-38,0,0,true), ("canto",-39,1,1,true), ("canto do outro lado",-41,-1,3,true), ("em T",-40,1,1,true),
+        ("cruzada",-40,0,1,false), ("cruzada fora do meio",-40.5f,.5f,1,false), ("no mesmo lugar",-40,0,0,false), ("virada no mesmo lugar",-40,0,2,false), ("pela metade",-39,0,0,false),
+        ("ao lado",-40,.5f,0,true)
+    })
+        Verificar(f.PodeEnfeitar(Peca(Enfeite.Cerca,x,z,giro))==null==cabe,$"Cerca {nome}");
+    // Longe da origem, as contas em ponto flutuante continuam fechando.
+    for(float x=-160.5f;x<-100;x+=2) Aplicar(f.Decoracao.Quantidade(Enfeite.Cerca)==0 ? f.Comprar(Enfeite.Cerca) : null);
+    f.Premiar(2000);
+    Aplicar(f.Comprar(Enfeite.Cerca,40));
+    for(float x=-160.5f;x<-120;x+=2)
+    {
+        Aplicar(f.Enfeitar(Peca(Enfeite.Cerca,x,-20.5f)));
+        Aplicar(f.Enfeitar(Peca(Enfeite.Cerca,x+1,-19.5f,1)));
+    }
+    // As pedras passam por baixo de tudo o que está em pé e só disputam lugar entre si.
+    Aplicar(f.Enfeitar(Peca(Enfeite.Pedras,-40,0)));
+    Verificar(f.PodeEnfeitar(Peca(Enfeite.Pedras,-39.5f,0))!=null && f.PodeEnfeitar(Peca(Enfeite.Pedras,-39,0))==null,"Pedras vizinhas");
+    foreach(var tipo in Decoracao.Catalogo)
+    {
+        var a=Peca(tipo,-60+4*(int)tipo,8);
+        Aplicar(f.Enfeitar(a));
+        Verificar(f.PodeEnfeitar(a with { Local=a.Local with { Giro=1 } })!=null,$"Dois no mesmo lugar: {tipo}");
+        if(tipo!=Enfeite.Pedras) Aplicar(f.Enfeitar(Peca(Enfeite.Pedras,a.Local.X,a.Local.Z)));
+        // Quem está em pé segura o jogador. As pedras, não.
+        Verificar(a.EmPe==(a.Esbarra(a.Local.X+.95f*(tipo==Enfeite.Arco ? 1 : 0),a.Local.Z,.24f)),$"Corpo de {tipo}");
+    }
+    // Por dentro do arco dá para passar, e um quarto de volta gira a passagem.
+    var arco=Peca(Enfeite.Arco,-40,8);
+    Verificar(!arco.Esbarra(-40,8,.24f) && arco.Esbarra(-39.1f,8,.24f) && arco.Esbarra(-40.9f,8.3f,.24f),"Passagem do arco");
+    arco=arco with { Local=arco.Local with { Giro=1 } };
+    Verificar(!arco.Esbarra(-40,8,.24f) && !arco.Esbarra(-39.1f,8,.24f) && arco.Esbarra(-40,8.9f,.24f) && arco.Esbarra(-40.3f,7.1f,.24f),"Passagem do arco virado");
+    foreach(var (nome,a) in new (string,Adorno)[]
+    {
+        ("fora do encaixe",Peca(Enfeite.Vaso,-40.25f,4)), ("na cerca do sul",Peca(Enfeite.Vaso,-40,17.5f)), ("na cerca do norte",Peca(Enfeite.Vaso,-40,-28.5f)),
+        ("a oeste da fazenda",Peca(Enfeite.Vaso,-164,4)), ("a leste da fazenda",Peca(Enfeite.Vaso,21.5f,4)), ("giro",Peca(Enfeite.Vaso,-40,4,4)),
+        ("sem número",Peca(Enfeite.Vaso,float.NaN,4)), ("infinito",Peca(Enfeite.Vaso,float.NegativeInfinity,4))
+    })
+        Verificar(f.PodeEnfeitar(a)=="Fora dos limites da fazenda.",$"Enfeite {nome}");
+    Verificar(f.Valida && Reabrir(f).Decoracao.Postos.SequenceEqual(f.Decoracao.Postos),"Gravação do jardim");
+    // Sob o cursor, o banco responde antes da pedra embaixo dele.
+    Aplicar(f.Enfeitar(Peca(Enfeite.Banco,-90,0)));
+    Aplicar(f.Enfeitar(Peca(Enfeite.Pedras,-90,0)));
+    Aplicar(f.Enfeitar(Peca(Enfeite.Pedras,-90,1)));
+    Verificar(f.Decoracao.Em(-90,.1f)?.Tipo==Enfeite.Banco && f.Decoracao.Em(-90,1.1f)?.Tipo==Enfeite.Pedras && f.Decoracao.Em(-90,3)==null,"Enfeite sob o cursor");
+}
+
+// Obras, portas e esteiras. A recusa vale nos dois sentidos.
+{
+    var f=Enfeitada();
+    Aplicar(f.Expandir(new(-60,0,1)));
+    // A porta da estufa virada fica a leste, e um vaso na frente dela a fecharia.
+    Verificar(f.PodeEnfeitar(Peca(Enfeite.Vaso,-60,0))=="Muito perto de uma estufa." && f.PodeEnfeitar(Peca(Enfeite.Pedras,-60,2))!=null &&
+        f.PodeEnfeitar(Peca(Enfeite.Vaso,-57,0))=="Deixe livre a porta da estufa." && f.PodeEnfeitar(Peca(Enfeite.Pedras,-57,0))==null &&
+        f.PodeEnfeitar(Peca(Enfeite.Vaso,-57,1.5f))==null && f.PodeEnfeitar(Peca(Enfeite.Vaso,-60,3))==null,"Enfeite perto da estufa");
+    Aplicar(f.Erguer(new(-80,0,0)));
+    var g=f.Industria.Galpoes[0];
+    foreach(var porta in g.Obra.Portas)
+        Verificar(f.PodeEnfeitar(Peca(Enfeite.Vaso,porta.X,porta.Z))=="Deixe livre a frente das portas." && f.PodeEnfeitar(Peca(Enfeite.Pedras,porta.X,porta.Z))==null,"Enfeite na porta do galpão");
+    Verificar(f.PodeEnfeitar(Peca(Enfeite.Vaso,-80,0))=="Muito perto de uma construção.","Enfeite no galpão");
+    foreach(var (porta,nome) in new[]{(Industria.Doca,"bancada"),(Mesa.Porta,"mesa"),(Feira.Porta,"feira"),(new Junta(-16,-8),"moinho"),(new Junta(-16,-6),"moinho")})
+        Verificar(f.PodeEnfeitar(Peca(Enfeite.Cerca,porta.X,porta.Z)) is {} recusa && recusa.Contains(nome),$"Enfeite na entrada: {nome}");
+    // Nada é construído sobre um enfeite, nem sobre as pedras.
+    foreach(var tipo in new[]{Enfeite.Pedras,Enfeite.Vaso})
+    {
+        var a=Peca(tipo,-100,0);
+        Aplicar(f.Enfeitar(a));
+        Verificar(f.PodeExpandir(new(-101,1,0))=="Há um enfeite neste lugar." && f.PodeMontar(Extrator.Forno,new(-100,0,0))=="Há um enfeite neste lugar." &&
+            f.PodeErguer(new(-104,2,0))=="Há um enfeite neste lugar." && f.PodePlantar(new Lavoura { X=-104,Z=-3,Largura=8,Fundura=6 })=="Há um enfeite neste lugar.",$"Obra sobre {tipo}");
+        Aplicar(f.Recolher(a));
+        // A saída do forno fica fora da base dele. Só quem está em pé a fecha.
+        Aplicar(f.Enfeitar(Peca(tipo,-100.5f,-.5f)));
+        Verificar(f.PodeMontar(Extrator.Forno,new(-99,1,0))==(tipo==Enfeite.Pedras ? null : "Há um enfeite neste lugar."),$"{tipo} na porta do forno");
+        Aplicar(f.Recolher(Peca(tipo,-100.5f,-.5f)));
+        Verificar(f.PodeExpandir(new(-101,1,0))==null && f.PodeMontar(Extrator.Forno,new(-100,0,0))==null,"Lugar devolvido");
+    }
+    // Uma esteira baixa passa entre os pés do arco e sobre as pedras, e mais nada fica no caminho dela.
+    f.Industria.Tracar(new(-120,0),new(-110,0));
+    foreach(var tipo in Decoracao.Catalogo)
+        Verificar(f.PodeEnfeitar(Peca(tipo,-115,0))==null==(tipo==Enfeite.Pedras),$"{tipo} na esteira");
+    Verificar(f.PodeEnfeitar(Peca(Enfeite.Arco,-115,0,1))==null && f.PodeEnfeitar(Peca(Enfeite.Cerca,-114.5f,0,1))!=null && f.PodeEnfeitar(Peca(Enfeite.Cerca,-115,1))==null &&
+        f.PodeEnfeitar(Peca(Enfeite.Cerca,-115,.5f))!=null && f.PodeEnfeitar(Peca(Enfeite.Cerca,-108,0))==null,"Cerca e arco junto da esteira");
+    Aplicar(f.Industria.Elevar(new(-120,8),new(-112,8)));
+    Verificar(f.PodeEnfeitar(Peca(Enfeite.Vaso,-116,8))=="Há uma esteira elevada neste lugar." && f.PodeEnfeitar(Peca(Enfeite.Pedras,-116,8))==null,"Enfeite sob a elevada");
+    // Só os altos encontram as esteiras da coleta.
+    f.Esteiras.Editar(RedeCampo.Tracar(new(-130,0),new(-122,0),false));
+    foreach(var tipo in Decoracao.Catalogo)
+        Verificar((f.PodeEnfeitar(Peca(tipo,-126,0))==null)==(tipo is not (Enfeite.Arco or Enfeite.Lampiao)),$"{tipo} sob a coleta");
+    Verificar(f.PodeEnfeitar(Peca(Enfeite.Lampiao,-126,1))==null && f.PodeEnfeitar(Peca(Enfeite.Lampiao,-126,.5f))!=null,"Lampião ao lado da coleta");
+}
+
+// O que impede um enfeite sobre a esteira é o mesmo que impede a esteira sob o enfeite.
+{
+    var sorte=new Random(33);
+    int barrados=0;
+    for(int n=0;n<600;n++)
+    {
+        var tipo=Decoracao.Catalogo[sorte.Next(8)];
+        var a=Peca(tipo,-60+.5f*sorte.Next(-3,4),.5f*sorte.Next(-3,4),sorte.Next(4));
+        Junta de=new(-60+sorte.Next(-2,2),sorte.Next(-2,2)), para=de+(sorte.Next(2)==0 ? new Junta(1,0) : new Junta(0,1));
+        var f=new Fazenda();
+        f.Premiar(300);
+        Aplicar(f.Comprar(tipo));
+        f.Industria.Tracar(de,para);
+        bool cabe=f.PodeEnfeitar(a)==null;
+        var g=new Fazenda();
+        g.Premiar(300);
+        Aplicar(g.Comprar(tipo));
+        Aplicar(g.Enfeitar(a));
+        var fechados=g.Decoracao.Barrados();
+        Verificar(cabe==!(fechados.Contains(de) || fechados.Contains(para)),$"Recusa em um sentido só: {a} e {de}–{para}");
+        // Nenhuma esteira aceita encosta no corpo do enfeite.
+        for(float u=0;cabe && u<=1;u+=.05f)
+            Verificar(!a.Esbarra(de.X+u*(para.X-de.X),de.Z+u*(para.Z-de.Z),.3f),$"Esteira dentro de {a}");
+        if(!cabe) barrados++;
+    }
+    Verificar(barrados is >100 and <500,$"Sorteio com {barrados} recusas");
+}
+
+// Dez mil escolhas ao acaso: créditos, estoque e terreno sempre somam o mesmo valor.
+{
+    var sorte=new Random(1033);
+    var f=Plantar();
+    f.Premiar(3000);
+    int soma=f.Creditos, postos=0;
+    for(int n=0;n<10000;n++)
+    {
+        var tipo=Decoracao.Catalogo[sorte.Next(8)];
+        switch(sorte.Next(5))
+        {
+            case 0: f.Comprar(tipo,sorte.Next(4)==0 ? 5 : 1); break;
+            case 1: f.Devolver(tipo,sorte.Next(4)==0 ? 5 : 1); break;
+            case 2: case 3: if(f.Enfeitar(Peca(tipo,-60+.5f*sorte.Next(60),-20+.5f*sorte.Next(60),sorte.Next(4)))==null) postos++; break;
+            default: if(f.Decoracao.Postos.Count>0) Aplicar(f.Recolher(f.Decoracao.Postos[sorte.Next(f.Decoracao.Postos.Count)])); break;
+        }
+        Verificar(f.Creditos>=0 && f.Creditos+Valor(f.Decoracao)==soma,$"Créditos perdidos no passo {n}");
+        if(n%500==0) f=Reabrir(f);
+    }
+    Verificar(postos>300 && f.Decoracao.Postos.Count>20,$"Sorteio com {postos} enfeites postos e {f.Decoracao.Postos.Count} no fim");
+}
+
+// Um jardim inteiro não muda a produção, em nenhuma taxa de quadros.
+{
+    string Semear(bool jardim,int fps)
+    {
+        var f=Enfeitada(0);
+        Aplicar(f.Instalar(Tipo.Painel,0));
+        Aplicar(f.Plantar(new Lavoura { X=-45,Z=-26,Largura=12,Fundura=8 }));
+        var r=f.Industria;
+        r.Tracar(r.Lavouras[0].Porta,new(-18,-18),new(-18,-8),r.Moinho.Entradas[0]);
+        r.Tracar(r.Moinho.PortaSaida,new(-20,-6),new(-20,15),new(-1,15),Feira.Porta);
+        if(jardim)
+        {
+            f.Premiar(100*Adorno.Preco(Enfeite.Vaso)+40*Adorno.Preco(Enfeite.Chafariz));
+            Aplicar(f.Comprar(Enfeite.Vaso,100));
+            Aplicar(f.Comprar(Enfeite.Chafariz,40));
+            for(int i=0;i<100;i++) Aplicar(f.Enfeitar(Peca(Enfeite.Vaso,-150+i,10)));
+            for(int i=0;i<40;i++) Aplicar(f.Enfeitar(Peca(Enfeite.Chafariz,-155+2.5f*i,0)));
+        }
+        for(int i=0;i<300*fps;i++) f.Avancar(1.0/fps);
+        Verificar(f.Valida && f.Feira.Entregas>0,"Fazenda com jardim");
+        var no=System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(f))!.AsObject();
+        no.Remove("Decoracao");
+        no.Remove("Fracao");
+        return no.ToJsonString();
+    }
+    foreach(int fps in new[]{5,60,144}) Verificar(Semear(false,fps)==Semear(true,fps),$"O jardim mudou a produção a {fps} FPS");
+}
+
+// Gravações quebradas são recusadas. A V0.32 não conhece a loja, e a partida dela ganha uma vazia.
+{
+    var f=Enfeitada(2);
+    Aplicar(f.Enfeitar(Peca(Enfeite.Vaso,-40,0)));
+    Aplicar(f.Enfeitar(Peca(Enfeite.Cerca,-40,2,1)));
+    string inteira=JsonSerializer.Serialize(f);
+    Verificar(inteira.Contains("\"Decoracao\":{\"Estoque\":{\"Pedras\":2,\"Cerca\":1,") && inteira.Contains("\"Postos\":[{\"Tipo\":2,\"Local\":{\"X\":-40,\"Z\":0,\"Giro\":0}},"),"Formato da gravação");
+    bool Aceita(Action<System.Text.Json.Nodes.JsonObject> estragar)
+    {
+        var no=System.Text.Json.Nodes.JsonNode.Parse(inteira)!.AsObject();
+        estragar(no["Decoracao"]!.AsObject());
+        try { return JsonSerializer.Deserialize<Fazenda>(no.ToJsonString())!.Valida; }
+        catch(JsonException) { return false; }
+    }
+    System.Text.Json.Nodes.JsonObject Primeiro(System.Text.Json.Nodes.JsonObject d) => d["Postos"]![0]!.AsObject();
+    Verificar(Aceita(_=>{}),"Jardim gravado");
+    foreach(var (nome,estrago) in new (string,Action<System.Text.Json.Nodes.JsonObject>)[]
+    {
+        ("estoque negativo",n=>n["Estoque"]!["Vaso"]=-1), ("estoque enorme",n=>n["Estoque"]!["Vaso"]=int.MaxValue), ("mais que o limite",n=>n["Estoque"]!["Vaso"]=395),
+        ("enfeite desconhecido",n=>n["Estoque"]!["Piscina"]=1), ("enfeite sem nome",n=>n["Estoque"]!["9"]=1), ("sem estoque",n=>n["Estoque"]=null), ("sem lista",n=>n["Postos"]=null),
+        ("tipo desconhecido",n=>Primeiro(n)["Tipo"]=8), ("fora do encaixe",n=>Primeiro(n)["Local"]!["X"]=-40.2f), ("fora da fazenda",n=>Primeiro(n)["Local"]!["Z"]=40),
+        ("giro",n=>Primeiro(n)["Local"]!["Giro"]=4), ("repetido",n=>n["Postos"]!.AsArray().Add(Primeiro(n).DeepClone()))
+    })
+        Verificar(!Aceita(estrago),$"Aceitou loja com {nome}");
+    var velha=System.Text.Json.Nodes.JsonNode.Parse(inteira)!.AsObject();
+    Verificar(velha.Remove("Decoracao"),"Campo Decoracao ausente");
+    var nova=JsonSerializer.Deserialize<Fazenda>(velha.ToJsonString())!;
+    Verificar(nova.Valida && nova.Decoracao.Total==0 && nova.Creditos==f.Creditos,"Migração da V0.32");
+    velha["Decoracao"]=null;
+    bool aceitou=true;
+    try { JsonSerializer.Deserialize<Fazenda>(velha.ToJsonString()); } catch(JsonException) { aceitou=false; }
+    Verificar(!aceitou,"Aceitou loja nula");
+}
+
+// Cada chafariz soa de perto, com a chave dele, e se cala com a fazenda parada ou depois de guardado.
+{
+    var f=Enfeitada(3);
+    foreach(var (x,z) in new[]{(-40f,0f),(-40f,3.5f),(-36.5f,0f)}) Aplicar(f.Enfeitar(Peca(Enfeite.Chafariz,x,z)));
+    Aplicar(f.Enfeitar(Peca(Enfeite.Vaso,-38,-3)));
+    var escuta=new Escuta(PalcoDeTeste());
+    int Aguas(float x,float z,bool parada=false)
+    {
+        escuta.Observar(f,new(x,1.5f,z),parada,.05f);
+        var aguas=escuta.Continuos.Where(s=>s.Som==Mistura.AguaNoCano).ToList();
+        Verificar(aguas.Select(s=>s.Chave).Distinct().Count()==aguas.Count && aguas.All(s=>s.Ganho is >0 and <=1),"Chafarizes com a mesma voz");
+        return aguas.Count;
+    }
+    Verificar(Aguas(-38.5f,1.5f)==3 && Aguas(-38.5f,1.5f,true)==0 && Aguas(-60,0)==0 && escuta.Eventos.Count==0,"Água do chafariz");
+    Aplicar(f.Recolher(Peca(Enfeite.Chafariz,-40,3.5f)));
+    Verificar(Aguas(-38.5f,1.5f)==2,"Chafariz guardado ainda soa");
+}
+Console.WriteLine("V0.33 · compra, devolução, encaixe, portas, esteiras, jardim sem efeito na produção, gravação, migração e som do chafariz OK");

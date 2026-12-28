@@ -20,6 +20,7 @@ flowchart TD
     IN -. opcional .-> MO2[Moinho - insumos, progresso e farinha]
     F -. opcional .-> ME[Mesa - comida, lanche e metas]
     F -. opcional .-> FE[Feira - banca, fregueses e contas]
+    F -. opcional .-> DE[Decoracao - estoque e lugares]
     F -. opcional .-> PQ[Pesquisa - inspiração e descobertas]
     F --> H[Horta - Irrigacao]
     F -. opcional em versões antigas .-> TB[Tubos - segmentos A e B em XZ]
@@ -155,3 +156,20 @@ A validação recusa produto que a feira não vende, banca ou cesta acima do lim
 `Solar.Passeio` ganha dois números, com zero quando faltam. `Alem` conta os metros depois da cerca, e o `Z` gravado para em 18, que é o limite das versões anteriores. `Fundo` guarda a descida de quem mergulha. A leitura aceita até 8 m além da cerca e até 3 m de descida.
 
 **Ida e volta com a V0.31.** A mesma partida foi aberta na V0.32, gravada, aberta e gravada na V0.31 e aberta de novo na V0.32. Máquinas, campo, 98 peças de esteira, itens e créditos continuaram iguais. A V0.31 põe quem estava no lago no quintal e quem estava no pátio junto à cerca. Gravar por lá descarta `Feira`, `Alem` e `Fundo`, então a banca e os pedidos em andamento se perdem, e a feira recomeça com um lugar no balcão. Os créditos ganhos ficam. Ver os ADRs [030](../adr/030-feira.md) e [031](../adr/031-lago-nadavel.md).
+
+## V0.33 · Enfeites
+
+`Fazenda.Decoracao` é um campo novo. Uma partida sem ele recebe uma loja sem nada comprado.
+
+| Campo | O que guarda |
+| --- | --- |
+| `Estoque` | Quantidade de cada enfeite comprado e ainda não colocado, pelo nome |
+| `Postos` | Cada enfeite no terreno, com `Tipo`, pelo número, e `Local`, com `X`, `Z` e `Giro` |
+
+```json
+"Decoracao": { "Estoque": { "Vaso": 3 }, "Postos": [{ "Tipo": 1, "Local": { "X": -40, "Z": 0, "Giro": 0 } }] }
+```
+
+Um enfeite novo entra no fim da lista em [Decoracao](../../game/Lar/Decoracao.cs), para os números antigos continuarem valendo. A validação recusa quantidade negativa, mais de 400 somando os dois campos, tipo desconhecido, posição fora do encaixe de meio metro ou da fazenda, giro inválido e dois enfeites no mesmo lugar. O enfeite na mão e a página aberta são transitórios.
+
+**Ida e volta com a V0.32.** A mesma partida foi gravada na V0.33 com 19 enfeites no terreno e cinco no estoque, aberta e gravada na V0.32 e aberta de novo na V0.33. Máquinas, galpão, campo, itens, grade, ligações e créditos continuaram iguais. Gravar na V0.32 descarta os enfeites e os créditos gastos neles. Para recuperar os créditos antes, guarde as peças e devolva-as na loja. Ver o [ADR 032](../adr/032-loja-de-enfeites.md).

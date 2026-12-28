@@ -169,6 +169,7 @@ public partial class Passeio : Jardim
             // Caixotes vazios nas costas da barraca e o vaso na ponta do balcão.
             Bloco(-6.05f, 21.15f, .56f, 1.3f);
             circulos.Add((new(-2.8f, 24.78f), .44f));
+            MontarLoja();
         }
         Lago();
         Floresta();
@@ -287,7 +288,7 @@ public partial class Passeio : Jardim
 
     bool Livre(Vector2 p) => LivreFixo(p) && LivrePonte(p) && (RedeAtiva is not {} f ||
         !f.Industria.Maquinas.Exists(m=>Esbarra(m,p)) && f.Industria.Galpoes.TrueForAll(g=>LivreGalpao(g,p)) &&
-        f.Industria.Lavouras.TrueForAll(l=>LivreCampo(l,p)));
+        f.Industria.Lavouras.TrueForAll(l=>LivreCampo(l,p)) && !f.Decoracao.Postos.Exists(a=>a.Esbarra(p.X,p.Y,.24f)));
 
     bool Reservado(Vector2 p) => reservas.Exists(r => r.HasPoint(p));
     bool Ocupado(Rect2 area) => blocos.Exists(b => area.Intersects(b)) || reservas.Exists(r => area.Intersects(r));
@@ -339,6 +340,7 @@ public partial class Passeio : Jardim
     {
         (pos, giro, inclinacao) = vista switch
         {
+            19 => (new Vector2(-.1f,23.1f),-Pi/2,-.16f),
             18 => (new Vector2(.3f,20.8f),1.9f,-.1f),
             17 => VisitaMoinho(),
             16 => VisitaMina(),
@@ -357,6 +359,8 @@ public partial class Passeio : Jardim
             4 => (new Vector2(4, 13.8f), -1.2f, -.16f),
             _ => (new Vector2(0, 11.6f), 0f, Integrado ? .055f : -.045f)
         };
+        // Um enfeite pode estar onde o atalho termina. As obras não ocupam esses lugares.
+        pos = Desprender(pos) ?? pos;
         Chegar();
         if (RedeAtiva != null) AtualizarColeta(RedeAtiva,false);
     }
@@ -378,6 +382,7 @@ public partial class Passeio : Jardim
     {
         if (Integrado) correiasMina.Liberar();
         LiberarCampos();
+        LiberarEnfeites();
         molde.Liberar();
         luzDaTorre.Dispose();
         cone.Dispose();

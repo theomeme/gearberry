@@ -1,6 +1,6 @@
 extends SceneTree
 # Percurso e contorno do cenário. Uso com janela, a partir de game/:
-#   --script ../testes/cenario.gd --fixed-fps 30 -- <pasta> [sacada] [colisao] [construcoes]
+#   --script ../testes/cenario.gd --fixed-fps 30 -- <pasta> [sacada] [colisao] [construcoes] [enfeites]
 # Sem nomes, executa tudo. O mapa de colisão precisa da janela para desenhar as formas.
 const CASA = Vector2(-1.8,-4.65)
 var pasta: String
@@ -82,7 +82,7 @@ func iniciar():
     exterior = jogo.get_node("Casa/Exterior")
     camera = exterior.get_node("Olhar")
     var partes = args.slice(1)
-    if partes.is_empty(): partes = ["sacada","colisao","construcoes"]
+    if partes.is_empty(): partes = ["sacada","colisao","construcoes","enfeites"]
     for parte in partes: await call(parte)
     jogo.queue_free()
     await esperar()
@@ -179,6 +179,29 @@ func construcoes():
     await foto("construcoes")
     # Restam as bandejas das máquinas e a calha do campo, que se atravessam como as esteiras.
     await comparar("construcoes",Rect2(-56,-28,34,32),14,Vector2(-44,-4),3.0,3.5)
+
+# A caminhada da entrada até a loja, pela porteira. Depois, os oito enfeites, de frente e de lado, escritos na gravação.
+func enfeites():
+    exterior.Visitar(Vector2(0,15)-CASA,180,0)
+    for p in [["o pátio",.7,19.5],["o balcão da loja",.7,23.4],["a volta ao pátio",.7,19.5],["a entrada",0,15]]: await andar(Vector2(p[1],p[2]),p[0])
+    await tocar(KEY_ESCAPE)
+    await apertar("Salvar")
+    var arquivo = gravacao.path_join("partida08.json")
+    var postos = []
+    for tipo in 8:
+        for giro in 2: postos.append('{"Tipo":%d,"Local":{"X":%d,"Z":%d,"Giro":%d}}' % [tipo,-60+3*tipo,5*giro-1,giro])
+    var antes = '"Decoracao":{"Estoque":{},"Postos":[]}'
+    var texto = FileAccess.get_file_as_string(arquivo)
+    conferir(antes in texto,"A gravação mudou de formato")
+    var arq = FileAccess.open(arquivo,FileAccess.WRITE)
+    arq.store_string(texto.replace(antes,'"Decoracao":{"Estoque":{},"Postos":[%s]}' % ",".join(postos)))
+    arq.close()
+    await apertar("Voltar ao menu")
+    await apertar("Continuar")
+    exterior.Visitar(Vector2(-49.5,8.6)-CASA,0,-8)
+    await foto("enfeites")
+    # Os vasinhos do lampião ficam na altura do ombro, e as pedras, embaixo dos pés.
+    await comparar("enfeites",Rect2(-62,-4,26,11),24,Vector2(-49.5,1.5),.2,.2)
 
 func medir(nome,area,px,dentro):
     var w = int(area.size.x*px)

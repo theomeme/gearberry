@@ -53,10 +53,13 @@ flowchart TD
     P --> PD[Mato - MultiMesh]
     P --> CV[Chuva - MultiMesh]
     P --> FE[Feira - barraca, lousas e fregueses]
+    P --> LJ[Loja - carrinho, miniaturas e quem atende]
+    P --> JD[Jardim - um MultiMesh por enfeite e faixa]
     P --> LG[Lagoa - água, leito, plantas e peixes]
     S --> AC[Registro, cano de vidro e tigela]
     S --> MS[Mesa e portinhola]
     D --> CO[Comandos - painel F1]
+    D --> VT[Vitrine - painel da loja]
     C --> SO[Som - fundos, vozes, toques e sinais]
     SO --> OV[Ouvinte - AudioListener3D]
 ```
@@ -77,6 +80,7 @@ flowchart TD
 | [Verticais](../../game/Lar/Verticais.cs) | Aparência da torre de cultivo e do silo. As regras ficam em Industria e a energia vem de Fazenda. [ADR 026](../adr/026-torre-de-cultivo.md). |
 | [Mesa](../../game/Lar/Mesa.cs) | Comida, horário do lanche e metas em C# puro. [MesaDosMochis](../../game/Lar/MesaDosMochis.cs) desenha a mesa e conduz os quatro Mochis. [ADR 028](../adr/028-mesa-dos-mochis.md). |
 | [Feira](../../game/Lar/Feira.cs) | Pedidos, banca, prazo, pagamento e desistência em C# puro. [Barraca](../../game/Lar/Barraca.cs) desenha a banca, as lousas e os Mochis da vila. [Praca](../../game/Lar/Praca.cs) define o terreno e o espaço do pátio, e [PainelFeira](../../game/Lar/PainelFeira.cs) mostra as encomendas. [ADR 030](../adr/030-feira.md). |
+| [Decoracao](../../game/Lar/Decoracao.cs) | Preços, medidas, estoque e lugar de cada enfeite em C# puro. [Loja](../../game/Lar/Loja.cs) desenha o carrinho, e [PainelLoja](../../game/Lar/PainelLoja.cs) vende e aceita de volta. [Enfeites](../../game/Lar/Enfeites.cs) desenha o jardim, e [Jardinagem](../../game/Lar/Jardinagem.cs) coloca, move e guarda. [ADR 032](../adr/032-loja-de-enfeites.md). |
 | [Nado](../../game/Lar/Nado.cs) | Fundo do lago, altura dos olhos e ritmo de quem está na água, em C# puro. [Banho](../../game/Lar/Banho.cs) liga essa regra ao Passeio, e [Lagoa](../../game/Lar/Lagoa.cs) desenha o lago. [ADR 031](../adr/031-lago-nadavel.md). |
 | [Foco](../../game/Lar/Foco.cs) e [HudPasseio](../../game/Lar/HudPasseio.cs) | Passeio resolve o alvo. DemoSolar apresenta os comandos e o estado em uma camada de interface. [ADR 012](../adr/012-foco.md). |
 | [Escuta](../../game/Lar/Escuta.cs), [Ambiencia](../../game/Lar/Ambiencia.cs) e [Mistura](../../game/Lar/Mistura.cs) | O que se ouve, onde e em que volume, em C# puro. Leem a Fazenda e não a alteram. [SomDaFazenda](../../game/Lar/SomDaFazenda.cs) toca o resultado, e [Ouvido](../../game/Lar/Ouvido.cs) informa o piso, o céu e o lugar das máquinas fixas. [ADR 029](../adr/029-som.md). |
@@ -159,3 +163,14 @@ Sem novas dependências. Ver os ADRs [025](../adr/025-galpao-de-vidro.md), [026]
 - **Testes.** [feira.gd](../../testes/feira.gd) tem os roteiros `feira` e `lago`. [som.gd](../../testes/som.gd) ganhou roteiros com os mesmos nomes, e a parte `colisao` de [cenario.gd](../../testes/cenario.gd) mede o pátio.
 
 Sem novas dependências. Ver os ADRs [030](../adr/030-feira.md) e [031](../adr/031-lago-nadavel.md).
+
+## Loja de enfeites da V0.33
+
+- **Regras.** [Decoracao](../../game/Lar/Decoracao.cs) não conhece o Godot. Tem os preços, as medidas de cada enfeite, o estoque e o que está no terreno. [Fazenda](../../game/Lar/Energia.cs) compra, devolve, coloca e recolhe. [Industria](../../game/Lar/Industria.cs) recusa um enfeite em portas e esteiras, e recusa obras sobre um enfeite.
+- **Loja.** [Loja](../../game/Lar/Loja.cs) é a parte do Passeio que monta o carrinho, as miniaturas com preço e quem atende. [PainelLoja](../../game/Lar/PainelLoja.cs) é a vitrine aberta com **E**. O cartão de foco e a vista 19 levam ao mesmo balcão.
+- **Modelos.** [Enfeites](../../game/Lar/Enfeites.cs) monta as oito peças e as coloca no terreno. A loja, as fichas das obras e a prévia usam as mesmas malhas. O shader próprio [Chafariz](../../game/Lar/Chafariz.gdshader) move a água com o relógio da fazenda.
+- **Construção.** [Jardinagem](../../game/Lar/Jardinagem.cs) é a página de enfeites: colocar, levantar, arrastar, fazer filas e guardar. A mira, a prévia e a barra continuam em [Posicionamento](../../game/Lar/Posicionamento.cs) e [PainelConstrucao](../../game/Lar/PainelConstrucao.cs). [Obstaculos](../../game/Lar/Obstaculos.cs) confere árvores, água, inclinação e estruturas.
+- **Som.** [Escuta](../../game/Lar/Escuta.cs) trata cada chafariz como uma fonte contínua, com a água de um tubo que já existia. Nenhum som novo foi criado.
+- **Testes.** [loja.gd](../../testes/loja.gd) tem os roteiros `compra`, `enfeites`, `esteiras` e `chuva`. [som.gd](../../testes/som.gd) ganhou o roteiro `loja`, e a parte `enfeites` de [cenario.gd](../../testes/cenario.gd) caminha até o balcão e mede a colisão das oito peças.
+
+Sem novas dependências. Ver o [ADR 032](../adr/032-loja-de-enfeites.md).

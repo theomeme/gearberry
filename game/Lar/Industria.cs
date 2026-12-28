@@ -235,14 +235,35 @@ public sealed class Industria : RedeCampo
 
     // --- Construção ---
 
+    // Entradas que já existem no terreno, com o que dizer a quem tenta cobri-las.
+    IEnumerable<(Junta Porta,string Motivo)> Fixas()
+    {
+        yield return (Doca,"Deixe livre a entrada da bancada.");
+        yield return (Mesa.Porta,"Deixe livre a entrada da mesa dos Mochis.");
+        yield return (Feira.Porta,"Deixe livre a entrada da feira.");
+        foreach (var p in Moinho.Portas) yield return (p,"Deixe livres as portas do moinho.");
+    }
+
+    // Um enfeite pode encostar nas construções, mas não fecha portas nem esteiras.
+    internal string? Espaco(Adorno novo)
+    {
+        foreach (var o in Obras())
+        {
+            if (novo.Planta.Cruza(o.Planta)) return "Muito perto de uma construção.";
+            if (Array.Exists(o.Portas,novo.Barra)) return "Deixe livre a frente das portas.";
+        }
+        foreach (var (porta,motivo) in Fixas()) if (novo.Barra(porta)) return motivo;
+        foreach (var c in Canos) if (novo.Barra(c.A) || novo.Barra(c.B)) return "Há uma esteira neste lugar.";
+        foreach (var e in Elevadas)
+            if (novo.Barra(e.De) || novo.Barra(e.Para) || e.Meio().Any(novo.Barra)) return "Há uma esteira elevada neste lugar.";
+        return null;
+    }
+
     // Por que nada pode ser erguido aqui. Nulo quando o lugar está livre.
     internal string? Espaco(Obra nova)
     {
         foreach (var o in Obras()) if (nova.Conflito(o)) return "Muito perto de outra construção.";
-        if (nova.Planta.Tem(Doca,.6f)) return "Deixe livre a entrada da bancada.";
-        if (nova.Planta.Tem(Mesa.Porta,.6f)) return "Deixe livre a entrada da mesa dos Mochis.";
-        if (nova.Planta.Tem(Feira.Porta,.6f)) return "Deixe livre a entrada da feira.";
-        foreach (var p in Moinho.Portas) if (nova.Planta.Tem(p,.6f)) return "Deixe livres as portas do moinho.";
+        foreach (var (porta,motivo) in Fixas()) if (nova.Planta.Tem(porta,.6f)) return motivo;
         foreach (var c in Canos) if (nova.Planta.Tem(c.A) || nova.Planta.Tem(c.B)) return "Há uma esteira neste lugar.";
         foreach (var e in Elevadas)
             if (nova.Planta.Tem(e.De) || nova.Planta.Tem(e.Para) || e.Meio().Any(j=>nova.Planta.Tem(j))) return "Há uma esteira elevada neste lugar.";
@@ -250,7 +271,7 @@ public sealed class Industria : RedeCampo
     }
 
     // Uma estufa ocupa 4,9 m.
-    public bool Livre(Terreno estufa) => Espaco(new(Area.Em(estufa.X,estufa.Z,2.45f,2.45f),[]))==null;
+    public bool Livre(Terreno estufa) => Espaco(new Obra(Area.Em(estufa.X,estufa.Z,2.45f,2.45f),[]))==null;
 
     public (Galpao Galpao,int Vaga)? VagaEm(float x,float z)
     {
