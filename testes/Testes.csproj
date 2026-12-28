@@ -16,6 +16,7 @@
     <Compile Include="../game/Lar/Lavoura.cs" Link="Lavoura.cs" />
     <Compile Include="../game/Lar/Mesa.cs" Link="Mesa.cs" />
     <Compile Include="../game/Lar/Feira.cs" Link="Feira.cs" />
+    <Compile Include="../game/Lar/Decoracao.cs" Link="Decoracao.cs" />
     <Compile Include="../game/Lar/Nado.cs" Link="Nado.cs" />
     <Compile Include="../game/Lar/Logistica.cs" Link="Logistica.cs" />
     <Compile Include="../game/Lar/Central.cs" Link="Central.cs" />

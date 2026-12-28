@@ -7,7 +7,8 @@ namespace Gearberry;
 // Mato e flores do gramado. O desenho usa o próprio sorteio e não muda árvores nem rochas.
 public partial class Passeio
 {
-    sealed record Canteiro(MultiMesh Malha, List<Transform3D> Formas, List<Vector2> Lugares);
+    // Escondidos guarda os tufos cobertos agora, para mexer só nos que mudam.
+    sealed record Canteiro(MultiMesh Malha, List<Transform3D> Formas, List<Vector2> Lugares, HashSet<int> Escondidos);
     readonly List<Canteiro> canteiros = new();
     int construidos;
     // Resumo das áreas da indústria, refeito só quando ela muda.
@@ -108,7 +109,7 @@ public partial class Passeio
     {
         if (itens.Count == 0) return;
         var lote = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = malha, InstanceCount = itens.Count };
-        var canteiro = new Canteiro(lote, [], []);
+        var canteiro = new Canteiro(lote, [], [], []);
         for (int i = 0; i < itens.Count; i++)
         {
             var (forma, cor) = itens[i];
@@ -148,21 +149,33 @@ public partial class Passeio
             obrasAparadas = (industria, industria.Revisao, areas.ToHashCode());
         }
         resumo.Add(obrasAparadas.Resumo);
+        resumo.Add(fazenda.Decoracao);
+        resumo.Add(fazenda.Decoracao.Revisao);
         int atual = resumo.ToHashCode();
         if (atual == construidos) return;
         construidos = atual;
         List<Area> cobertas = [];
         for (int i = 0; i < linha.Modulos.Count; i++) cobertas.Add(Area.Em(linha.Local(i).X, linha.Local(i).Z, 3, 3));
         foreach (var obra in industria.Obras()) cobertas.Add(obra.Planta);
+        foreach (var enfeite in fazenda.Decoracao.Postos) cobertas.Add(enfeite.Planta);
         clima.Cobrir(industria.Galpoes.ConvertAll(static g => g.Planta));
+        // Cada tufo só olha as áreas do seu trecho de quatro metros. Comparar todos com centenas de enfeites travava um quadro.
+        const float trecho = 4, folga = .12f;
+        Dictionary<Vector2I, List<Area>> trechos = [];
+        foreach (var a in cobertas)
+            for (int x = FloorToInt((a.X0 - folga) / trecho); x <= FloorToInt((a.X1 + folga) / trecho); x++)
+                for (int z = FloorToInt((a.Z0 - folga) / trecho); z <= FloorToInt((a.Z1 + folga) / trecho); z++)
+                {
+                    if (!trechos.TryGetValue(new(x, z), out var perto)) trechos[new(x, z)] = perto = [];
+                    perto.Add(a);
+                }
         var some = new Transform3D(Basis.FromScale(Vector3.One * .0001f), Vector3.Down * 5);
         foreach (var c in canteiros)
             for (int i = 0; i < c.Lugares.Count; i++)
             {
                 var p = c.Lugares[i];
-                bool coberto = false;
-                for (int j = 0; j < cobertas.Count && !coberto; j++) coberto = cobertas[j].Tem(p.X, p.Y, .12f);
-                c.Malha.SetInstanceTransform(i, coberto ? some : c.Formas[i]);
+                bool coberto = trechos.TryGetValue(new(FloorToInt(p.X / trecho), FloorToInt(p.Y / trecho)), out var perto) && perto.Exists(a => a.Tem(p.X, p.Y, folga));
+                if (coberto ? c.Escondidos.Add(i) : c.Escondidos.Remove(i)) c.Malha.SetInstanceTransform(i, coberto ? some : c.Formas[i]);
             }
     }
 }

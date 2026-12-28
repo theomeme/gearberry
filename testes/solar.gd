@@ -1150,7 +1150,7 @@ func legivel(onde):
             var nome=c.text if "text" in c and c.text else str(c.name)
             var r=contorno(c)
             conferir(area.encloses(r) and tela.encloses(r),"%s: '%s' saiu do lugar" % [onde,nome])
-            if c is Label and c.autowrap_mode==TextServer.AUTOWRAP_OFF: conferir(r.size.x<=c.size.x+1,"%s: '%s' aparece cortado" % [onde,nome])
+            if c is Label: conferir(r.size.x<=c.size.x+1 if c.autowrap_mode==TextServer.AUTOWRAP_OFF else c.get_visible_line_count()==c.get_line_count(),"%s: '%s' aparece cortado" % [onde,nome])
             for v in vizinhos:
                 var x=r.intersection(v[1])
                 conferir(x.size.x<2 or x.size.y<2,"%s: '%s' e '%s' se cobrem" % [onde,v[0],nome])
@@ -1209,7 +1209,7 @@ func testar_textos():
         await legivel("Ficha "+pecas[i])
     clique(celula(0),MOUSE_BUTTON_RIGHT)
     await abrir_rede(KEY_N)
-    for peca in PAGINAS[0]+PAGINAS[1]:
+    for peca in PAGINAS[0]+PAGINAS[1]+PAGINAS[2]:
         await escolher(peca)
         await parada()
         await legivel("Obra "+peca)
@@ -1750,14 +1750,17 @@ func regravar(mudar):
     await clicar("Continuar")
 
 # As fichas de cada página, na ordem das teclas numéricas.
-const PAGINAS=[["Estufa","Torre","Trigo","Silo"],["Perfuratriz","Draga","Forno","Montadora","Padaria","Galpao"]]
+const PAGINAS=[["Estufa","Torre","Trigo","Silo"],["Perfuratriz","Draga","Forno","Montadora","Padaria","Galpao"],
+    ["Pedras","Cerca","Vaso","Banco","Lampiao","Arco","Chafariz","Estatua"]]
 
-# Q só é preciso quando a peça está na outra página.
+# Q passa para a página seguinte, e da última volta à primeira.
 func escolher(peca):
-    var pagina=0 if peca in PAGINAS[0] else 1
     var ape=jogo.get_node("Casa/Fazenda/Posicionamento")
-    var aberta=0 if (("Estufa" in ape.get_node("Pecas").text) if ape.visible else comando("ObraEstufa").visible) else 1
-    if aberta!=pagina: tecla(KEY_Q)
+    var pagina=0
+    var aberta=0
+    while not peca in PAGINAS[pagina]: pagina+=1
+    while not (PAGINAS[aberta][0] in ape.get_node("Pecas").text if ape.visible else comando("Obra"+PAGINAS[aberta][0]).visible): aberta+=1
+    for i in posmod(pagina-aberta,PAGINAS.size()): tecla(KEY_Q)
     tecla(KEY_1+PAGINAS[pagina].find(peca))
     await esperar()
 

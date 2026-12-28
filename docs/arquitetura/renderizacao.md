@@ -152,3 +152,13 @@ O disco opaco virou quatro camadas: terreno escavado, leito, superfície e o que
 A luz que ondula no fundo é calculada em [Leito](../../game/Lar/Leito.gdshader) por duas malhas de células que se cruzam. Bastam as quatro células em volta de cada ponto. Plantas e peixes são dois MultiMesh com o mesmo shader de balanço, [Corrente](../../game/Lar/Corrente.gdshader). Folhas e boia saem da frente de quem nada, e os peixes fogem.
 
 Com os olhos abaixo da superfície, o [Clima](../../game/Lar/Clima.cs) troca a neblina por uma que fecha em 13 m, esconde a chuva e colore o céu. Um véu em 2D, o shader [Mergulho](../../game/Lar/Mergulho.gdshader), traz faixas de luz do alto e fecha as bordas da vista. O [antes e depois](../v0.32-antes.png) compara o lago e a porteira nas duas versões, e as fotos mostram o [nado](../v0.32-nado.png) e o [mergulho](../v0.32-mergulho.png). As [medições](performance.md#v032--feira-e-lago) trazem o custo de cada vista.
+
+## V0.33 · Enfeites, loja e chafariz
+
+Cada enfeite é uma malha única feita por [Molde](../../game/Lar/Molde.cs), com a cor nos vértices. A água do chafariz, o vidro do lampião e o dourado da estátua ficam em uma segunda malha, com material próprio. No terreno, [Enfeites](../../game/Lar/Enfeites.cs) usa um MultiMesh por tipo e por faixa de 32 m, e a câmera descarta as faixas que não vê. O [carrinho](../v0.33-loja.png), a [vitrine](../v0.33-vitrine.png), as fichas e a prévia reaproveitam as mesmas malhas em outra escala.
+
+A água corre em [Chafariz](../../game/Lar/Chafariz.gdshader) com o tempo da fazenda, então **Espaço** também a para. Os fios têm um pouco de luz própria, porque pareciam canos no lado da sombra.
+
+Os [lampiões](../v0.33-chuva.png) acendem com a transição da chuva. O vidro de todos brilha, e só os oito mais próximos de quem olha têm uma luz de verdade. Na vista aérea, conta o centro da tela. O toldo da loja entrou nas áreas cobertas da [chuva](../../game/Lar/Chuva.gdshader), que passaram de onze para doze.
+
+O mato some embaixo dos enfeites e volta quando eles saem. Cada tufo consulta só as peças do seu trecho de 4 m, e só os que mudam são reescritos. Antes, cada um dos 10.654 tufos era comparado com todas as peças, e colocar uma pedra em um jardim cheio travava um quadro. As [medições](performance.md#v033--loja-de-enfeites) trazem os números, e o [antes e depois](../v0.33-antes.png) compara o pátio e a frente da casa nas duas versões.

@@ -58,6 +58,11 @@ public sealed partial class DemoSolar
             EntregarNaFeira();
             return;
         }
+        else if (exterior.Foco == Passeio.Alvo.Loja)
+        {
+            AbrirLoja(true);
+            return;
+        }
         else if (Fazenda.Industria.LavouraPorId(exterior.ObraProxima) is {} campo)
         {
             int n = Fazenda.Colher(campo.Id);

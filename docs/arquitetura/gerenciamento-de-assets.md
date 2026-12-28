@@ -122,3 +122,18 @@ Nenhum novo arquivo de modelo, textura ou som de terceiros foi importado.
 | Fotos do menu | Capturas do jogo em 1920 × 1080 | [feira](../../game/Capas/v0.32-feira.png) e [lago](../../game/Capas/v0.32-lago.png), que substitui a da V0.30 |
 
 São 29 WAVs novos, 11 da feira e 18 da água. A pasta [game/Sons](../../game/Sons) passou a ter 186 arquivos, com 12,7 MiB. Os 157 da V0.31, já aprovados, continuam iguais byte a byte. Os novos foram medidos, e ninguém os ouviu ainda.
+
+## V0.33 · Loja de enfeites
+
+Nenhum novo arquivo de modelo, textura ou som de terceiros foi importado.
+
+| Conteúdo | Origem | Arquivos |
+| --- | --- | --- |
+| Pedras, cerca, vaso, banco, lampião, arco, chafariz e estátua | Primitivas do projeto, fundidas em uma ou duas malhas por peça | [Enfeites.cs](../../game/Lar/Enfeites.cs) e [Molde.cs](../../game/Lar/Molde.cs) |
+| Carrinho, etiquetas e placa | Primitivas do projeto | [Loja.cs](../../game/Lar/Loja.cs) |
+| Mochi que atende | Cópia em memória do Mochi branco de `Mochis.glb`, com outra tinta e um chapéu de palha. O arquivo do modelo não muda | [Loja.cs](../../game/Lar/Loja.cs) e [Barraca.cs](../../game/Lar/Barraca.cs) |
+| Água do chafariz | Shader do projeto | [Chafariz](../../game/Lar/Chafariz.gdshader) |
+| Ícone da página de enfeites | SVG desenhado pelo projeto | [Icones.cs](../../game/Lar/Icones.cs) |
+| Fotos das fichas e da vitrine | Tiradas dos próprios modelos ao abrir o jogo | [PainelConstrucao.cs](../../game/Lar/PainelConstrucao.cs) |
+
+A água do chafariz toca `agua_tubo`, que já existia. A pasta [game/Sons](../../game/Sons) continua com 186 arquivos. As fotos do menu também não mudaram, porque a da feira olha para o outro lado do pátio.

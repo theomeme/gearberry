@@ -25,7 +25,7 @@ public sealed partial class MapaTubos : Control
     readonly HashSet<Junta> terminais=new();
     readonly Stack<(List<Cano> trechos,bool apagar)> historico=new();
     readonly List<Vector2> ligados=new(), soltos=new();
-    // Galpões, campos, torres e silos ocupam a altura das esteiras da coleta.
+    // Galpões, campos, torres, silos, arcos e lampiões ocupam a altura das esteiras da coleta.
     readonly List<Area> altas=new();
     static readonly Color agua=new("4fc9ee"), seco=new("ff8a66"), ouro=new("ffce77"), texto=new("fff3d2"), fundo=new("14332f");
     public Camada Camada { get; private set; }
@@ -73,6 +73,7 @@ public sealed partial class MapaTubos : Control
         if(camada==Camada.Agua) terminais.Add(Tubulacao.Casa);
         altas.Clear();
         foreach(var obra in f.Industria.Obras()) if(Esteiras && obra.Alta) altas.Add(obra.Planta);
+        foreach(var a in f.Decoracao.Postos) if(Esteiras && a.Alto) altas.Add(a.Arredores);
         PrepararMina();
         linhas.SetShaderParameter("plano",Esteiras ? 1f : 0f);
         linhas.SetShaderParameter("elevacao",Esteiras ? global::Gearberry.Esteiras.Altura : Mina ? EsteirasMina.Altura : TubosCampo.Altura);
@@ -229,7 +230,7 @@ public sealed partial class MapaTubos : Control
             else if(Mina) CliqueMina(p);
             else if(inicio is {} de)
             {
-                if(Impedido(de,p)) Recusar("Há uma construção no caminho.   R   Inverte a curva. Você também pode marcar mais curvas.");
+                if(Impedido(de,p)) Recusar("Há algo no caminho.   R   Inverte a curva. Você também pode marcar mais curvas.");
                 else Alterar(RedeCampo.Tracar(de,p,vertical),false);
                 if(aviso=="") inicio=terminais.Contains(p) || p==de ? null : p;
             }

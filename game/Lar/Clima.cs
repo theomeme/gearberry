@@ -60,9 +60,10 @@ public sealed class Clima
         Pintar(0);
     }
 
-    // Casa, abrigo, celeiro, estufa principal e barraca da feira. Depois deles, os galpões da partida.
+    // Casa, abrigo, celeiro, estufa principal, barraca da feira e loja de enfeites. Depois deles, os galpões da partida.
     static readonly Vector4[] telhados =
-        [new(-6.9f, -9.3f, 11.3f, .3f), new(-6.5f, -11.5f, 2.9f, -8.9f), new(12, -10.4f, 20.2f, -1.6f), new(-17.9f, .6f, -13.9f, 4.7f), new(-5.6f, 19.5f, -2.45f, 24.5f)];
+        [new(-6.9f, -9.3f, 11.3f, .3f), new(-6.5f, -11.5f, 2.9f, -8.9f), new(12, -10.4f, 20.2f, -1.6f), new(-17.9f, .6f, -13.9f, 4.7f), new(-5.6f, 19.5f, -2.45f, 24.5f),
+        new(1.25f, 21.9f, 2.95f, 24.8f)];
 
     public void Cobrir(List<Area> galpoes)
     {

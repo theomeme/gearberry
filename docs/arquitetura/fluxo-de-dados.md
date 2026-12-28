@@ -494,3 +494,30 @@ flowchart LR
 | Mergulho | Com **C** presa | Até 45 cm do fundo | 58% |
 
 O passeio informa a altura do chão, e `Nado` devolve o resto. Nenhuma seta volta para a Fazenda. A simulação continua no mesmo ritmo enquanto o jogador nada, e **Espaço** também para o tempo dentro da água. Ver o [ADR 031](../adr/031-lago-nadavel.md).
+
+## V0.33 · Do crédito ao jardim
+
+```mermaid
+flowchart LR
+    CR[Créditos] -->|comprar na loja| ES[Estoque]
+    ES -->|devolver pelo mesmo preço| CR
+    ES -->|colocar, de cima ou a pé| TE[Terreno]
+    TE -->|levantar ou guardar| ES
+    OB[Portas, obras e esteiras] -->|recusam o lugar| TE
+    TE -->|recusa obra e desvia esteira| OB
+    TE --> CE[Modelos, colisão e mato]
+    CH[Chuva] -->|acende os lampiões| CE
+    TE -->|chafariz| SO[Som]
+```
+
+Comprar, devolver, colocar e guardar são ações do jogador. Nada disso anda com o relógio, gasta energia ou muda uma receita. Por isso, a mesma fazenda produz o mesmo com e sem jardim.
+
+| | Pedras | Cerca, vaso, banco, chafariz e estátua | Lampião e arco |
+| --- | --- | --- | --- |
+| Quem caminha | Pisa em cima | Contorna | Contorna, ou passa por dentro do arco |
+| Esteira da indústria | Passa por cima | Contorna | Contorna, ou passa por dentro do arco |
+| Esteira da coleta, no alto | Passa por cima | Passa por cima | Contorna |
+| Porta de uma obra ou estufa | Podem ficar na frente | Recusa o lugar | Recusa o lugar |
+| Obra nova | Recusa o lugar | Recusa o lugar | Recusa o lugar |
+
+O lugar passa por três perguntas, nesta ordem. [Decoracao](../../game/Lar/Decoracao.cs) confere o limite da fazenda e os outros enfeites. [Industria](../../game/Lar/Industria.cs) e [Fazenda](../../game/Lar/Energia.cs) conferem obras, portas, esteiras e estufas. [Obstaculos](../../game/Lar/Obstaculos.cs) confere o que só a cena conhece, como árvores, água, inclinação e o próprio jogador. A primeira recusa vira a dica na tela. Ver o [ADR 032](../adr/032-loja-de-enfeites.md).

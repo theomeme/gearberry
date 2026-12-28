@@ -33,7 +33,7 @@ public sealed record Palco
 public sealed class Escuta(Palco palco)
 {
     // Máquinas, galpões e campos já dividem uma numeração na indústria. O resto fica acima dela.
-    const int Grade = 1_000_000, Estufas = 2_000_000, Fixas = 3_000_000;
+    const int Grade = 1_000_000, Estufas = 2_000_000, Fixas = 3_000_000, Chafarizes = 4_000_000;
     // Metros além dos quais nenhuma máquina é ouvida.
     const float Alcance = 40;
     const float AlturaDaColeta = 2.24f, AlturaDaPonte = 2.2f;
@@ -86,6 +86,7 @@ public sealed class Escuta(Palco palco)
         OuvirRedes(f, dt);
         OuvirMochis(f);
         OuvirFeira(f.Feira);
+        OuvirJardim(f.Decoracao);
         if (Subiu(ref etapa, f.Etapa)) Eventos.Add(new(Mistura.Objetivo, null));
         if (Subiu(ref metas, f.Mesa.Feitas)) Eventos.Add(new(Mistura.Meta, null));
         if (Subiu(ref descobertas, f.Pesquisa.Total)) Eventos.Add(new(Mistura.Descoberta, null));
@@ -400,6 +401,16 @@ public sealed class Escuta(Palco palco)
         int vieram = 0;
         foreach (var tipo in Feira.Bens) vieram += feira.Chegadas(tipo);
         if (Subiu(ref chegadas, vieram)) Soar(Mistura.Roletes, palco.Roletes);
+    }
+
+    // --- Jardim ---
+
+    // O encaixe é de meio metro, e só um chafariz cabe em cada ponto. A posição serve de chave.
+    void OuvirJardim(Decoracao d)
+    {
+        foreach (var a in d.Postos)
+            if (a.Tipo == Enfeite.Chafariz)
+                Continuar(Chafarizes + (int)((a.Local.X + 200) * 2) * 200 + (int)((a.Local.Z + 50) * 2), Mistura.AguaNoCano, Em(a.Local, .8f));
     }
 }
 

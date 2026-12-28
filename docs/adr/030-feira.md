@@ -1,6 +1,6 @@
 # ADR 030 · A feira da porteira compra o que a fazenda faz
 
-**Status** — Aceito na V0.32. Dá um segundo destino à cadeia do [ADR 028](028-mesa-dos-mochis.md) e abre ao passeio um trecho do fundo do [ADR 021](021-cenario-continuo.md). Preços, prazos e paciência são hipóteses. [System Design](../arquitetura/system-design.md) · [Fluxo](../arquitetura/fluxo-de-dados.md#v032--da-linha-ao-freguês)
+**Status** — Aceito na V0.32. Dá um segundo destino à cadeia do [ADR 028](028-mesa-dos-mochis.md) e abre ao passeio um trecho do fundo do [ADR 021](021-cenario-continuo.md). Preços, prazos e paciência são hipóteses. A loja que este registro deixou para depois chegou na V0.33, no [ADR 032](032-loja-de-enfeites.md). [System Design](../arquitetura/system-design.md) · [Fluxo](../arquitetura/fluxo-de-dados.md#v032--da-linha-ao-freguês)
 
 ## Contexto e hipótese
 

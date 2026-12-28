@@ -10,9 +10,30 @@ O [roadmap](docs/roadmap.md) separa os marcos jogáveis das propostas para as pr
 
 O [System Design](docs/arquitetura/system-design.md) reúne os diagramas Mermaid e os registros de decisão arquitetural (ADRs). Consulte as [bibliotecas de código](docs/arquitetura/componentes.md), os [modelos, sons e licenças](docs/arquitetura/gerenciamento-de-assets.md) e o [protocolo de validação](docs/arquitetura/performance.md) para comparar mudanças.
 
+## V0.33 · Loja de enfeites
+
+Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. O [antes e depois](docs/v0.33-antes.png) compara o pátio da feira e a frente da casa com os da V0.32.
+
+**Na loja**
+
+1. Saia pela porteira, no lado oposto ao da casa. O [carrinho de enfeites](docs/v0.33-loja.png) fica à esquerda, em frente à barraca da feira, e está sempre aberto.
+2. Use **E** no balcão para abrir a [vitrine](docs/v0.33-vitrine.png). **1–8** compram, e com **Shift** vão cinco de uma vez. Os 45 créditos do começo pagam um vaso, uma pedra e cinco cercas.
+3. O botão **Devolver** paga o mesmo preço da compra. Os enfeites não mudam a produção.
+
+**No jardim**
+
+1. Na loja, pressione **N** para ir à vista de cima com uma peça na mão. Longe dela, use **B**, **N** e depois **Q** até a página [Enfeites](docs/v0.33-enfeites.png).
+2. Clique para colocar e use **R** para girar. Com pedras ou cercas, arraste para fazer uma fila.
+3. Clique em um enfeite para levantá-lo e clique outra vez no lugar novo, ou arraste de um ponto ao outro. **Delete** guarda a peça no estoque, sem custo.
+4. A pé, **N** mostra a prévia à sua frente e **E** coloca. Passe por dentro do [arco](docs/v0.33-jardim.png), ouça o chafariz de perto e espere a [chuva](docs/v0.33-chuva.png) acender os lampiões.
+
+A dica na tela diz por que uma peça não cabe. Portas, passagens e esteiras ficam livres. Só as pedras podem ficar no caminho, embaixo dos pés, das esteiras e dos outros enfeites. **O**, na vista de obras, leva de volta à loja.
+
+Partidas da V0.32 continuam valendo. Ninguém jogou esta versão ainda, e os preços saíram de contas.
+
 ## V0.32 · Feira da porteira e lago para nadar
 
-Execute `./Jogar.command` e escolha **Explorar fazenda** ou continue uma partida. O [antes e depois](docs/v0.32-antes.png) compara a porteira e o lago com os da V0.31.
+Execute `./Jogar.command --versao V0.32` e escolha **Explorar fazenda** ou continue uma partida. O [antes e depois](docs/v0.32-antes.png) compara a porteira e o lago com os da V0.31.
 
 **No lago**
 

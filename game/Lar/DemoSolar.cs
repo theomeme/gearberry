@@ -62,7 +62,7 @@ public sealed partial class DemoSolar
     public void Restaurar(EstadoSolar? estado)
     {
         editorTubos.Visible=malha.Visible=previa.Visible=false;
-        mochila.Visible = quadro.Visible = exterior.PainelAberto = torre.Visible = comandos.Visible = false;
+        mochila.Visible = quadro.Visible = vitrine.Visible = exterior.PainelAberto = torre.Visible = comandos.Visible = false;
         Ativa = camada.Visible = estado != null;
         mundo.Mostrar(Ativa);
         horta.Mostrar(Ativa);
@@ -372,6 +372,7 @@ public sealed partial class DemoSolar
             else if (tecla == Key.R) Acelerar();
             return true;
         }
+        if (vitrine.Visible) return TeclaLoja(tecla);
         if (!Editando && !ComPainel && Rede(tecla) is {} qual) { AbrirTubos(qual); return true; }
         if (tecla == Key.N && !ComPainel) { Planejar(); return true; }
         if (tecla == Key.O && !vista.Ativa) { AbrirFeira(true); return true; }

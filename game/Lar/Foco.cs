@@ -4,7 +4,7 @@ namespace Gearberry;
 
 public partial class Passeio
 {
-    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator, Mina, Bebedouro, Mochi, Mesa, Galpao, Lavoura, Moinho, Feira }
+    public enum Alvo { Nenhum, Poco, Estufa, Celeiro, Torre, Distribuidor, Modulo, Bancada, Fonte, Extrator, Mina, Bebedouro, Mochi, Mesa, Galpao, Lavoura, Moinho, Feira, Loja }
     public Alvo Foco { get; private set; }
     public Vector3 Ancora { get; private set; }
     public int Modulo { get; private set; } = -1;
@@ -93,6 +93,7 @@ public partial class Passeio
             for(int i=0;i<Feira.Balcao;i++)
                 if (alguem ? feira.Fregueses.Exists(c=>c.Lugar==i && c.NoBalcao) : feira.Aberta ? i<feira.Lugares : i==1)
                     Candidato(Alvo.Feira,new(Barraca.Balcao(i).X,Barraca.Balcao(i).Z),4,Barraca.Balcao(i).Y,i);
+            Candidato(Alvo.Loja,new(BalcaoDaLoja.X,BalcaoDaLoja.Z),4,BalcaoDaLoja.Y);
         }
         Candidato(Alvo.Mesa,new(MesaDosMochis.Portinhola.X,MesaDosMochis.Portinhola.Z),2.6f,MesaDosMochis.Portinhola.Y);
         for(int i=0;i<fontes.Count;i++)

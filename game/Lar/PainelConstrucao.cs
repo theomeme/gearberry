@@ -115,12 +115,14 @@ public sealed partial class DemoSolar
     {
         Botao(barra, botao, id, "", inicio + i * (largura + 5), 8, largura, AlturaCartao, executar);
         bool foto = figura is ImageTexture;
-        int lado = foto ? 82 : 31;
+        // Uma ficha estreita mostra o meio da foto.
+        int lado = foto ? Math.Min(82, largura - 2) : 31;
         var quadro = Figura(botao, figura, (largura - lado) / 2, foto ? 2 : 13, lado, foto ? 50 : 31);
         if (foto)
         {
             quadro.Name = "Foto";
             quadro.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
+            quadro.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
         }
         Texto(botao, new() { Name = "Atalho" }, 7, 3, 34, 20, 13, Verde, texto: atalho);
         Texto(botao, new() { Name = "Titulo" }, 2, 49, largura - 4, 19, 14, Creme, HorizontalAlignment.Center, texto);
@@ -264,7 +266,7 @@ public sealed partial class DemoSolar
 
         Painel(detalhes, "Detalhes", 226, 330);
         Texto(detalhes, nome, 16, 10, 196, 32, 22);
-        Texto(detalhes, receita, 16, 42, 196, 42, 15, Claro);
+        Texto(detalhes, receita, 16, 40, 196, 46, 15, Claro);
         receita.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Texto(detalhes, situacao, 16, 86, 196, 24, 16, Ouro);
         Texto(detalhes, estoque, 16, 109, 196, 24, 15);
@@ -308,6 +310,7 @@ public sealed partial class DemoSolar
         MontarHud();
         MontarBolsa();
         MontarFeira();
+        MontarLoja();
         MontarTorre();
         MontarLogistica();
         MontarPesquisa();
@@ -332,6 +335,7 @@ public sealed partial class DemoSolar
         PosicionarHud(area);
         mochila.Position = (area - mochila.Size) / 2;
         quadro.Position = (area - quadro.Size) / 2;
+        vitrine.Position = (area - vitrine.Size) / 2;
         torre.Position = (area - torre.Size) / 2;
         comandos.Position = (area - comandos.Size) / 2;
         pedido.Position = new(14, 14);
@@ -402,6 +406,7 @@ public sealed partial class DemoSolar
         if (previa.Visible) return;
         if (mochila.Visible) { AtualizarBolsa(); return; }
         if (quadro.Visible) { AtualizarFeira(); return; }
+        if (vitrine.Visible) { AtualizarLoja(); return; }
         if (torre.Visible) { AtualizarTorre(); return; }
         if (!Editando) { AtualizarPasseio(); return; }
         if (duracaoAviso <= 0)
@@ -470,6 +475,12 @@ public sealed partial class DemoSolar
             recompensa.Text = $"+{f.Premio}";
             // A moeda encosta no valor e deixa o resto da linha para o nome do pedido.
             moeda.Position = new(288 - fonte.GetStringSize(recompensa.Text, fontSize: 15).X, 12);
+        }
+        else if (modo == 1 && Adereco(peca) != null)
+        {
+            var d = f.Decoracao;
+            objetivo.Text = "Enfeites da fazenda";
+            progresso.Text = $"{d.Postos.Count} no terreno   •   {d.Total - d.Postos.Count} no estoque\nO   Ir à loja da feira";
         }
         else if (modo == 1)
         {

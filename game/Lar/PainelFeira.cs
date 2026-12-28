@@ -17,19 +17,21 @@ public sealed partial class DemoSolar
     readonly Comanda[] comandas=new Comanda[Feira.Balcao];
     readonly Button entregar=new();
 
-    bool ComPainel => mochila.Visible || torre.Visible || quadro.Visible;
+    bool ComPainel => mochila.Visible || torre.Visible || quadro.Visible || vitrine.Visible;
     static string Itens(int n) => $"{n} {(n==1 ? "item" : "itens")}";
     // Cinco algarismos não cabem ao lado da moeda.
     static string Resumir(int n) => n<10000 ? n.ToString() : $"{n/1000} mil";
 
     void AbrirFeira(bool abrir)
     {
+        // Avisa antes de fechar o painel anterior, para a troca soar como abertura.
+        sons.Sinal(abrir ? Mistura.Abrir : Mistura.Fechar);
         if (abrir)
         {
             if (mochila.Visible) AbrirBolsa(false);
             if (torre.Visible) ExibirTorre(false);
+            if (vitrine.Visible) AbrirLoja(false);
         }
-        sons.Sinal(abrir ? Mistura.Abrir : Mistura.Fechar);
         camada.Show();
         quadro.Visible=exterior.PainelAberto=abrir;
         Input.MouseMode=abrir ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;

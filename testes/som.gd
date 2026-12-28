@@ -1,7 +1,7 @@
 extends "solar.gd"
 
 # Escuta as saídas de som e confere o que cada tela, comando, máquina e cômodo toca.
-# Casos: menu, comandos, maquinas, mundo, feira e lago. Sem nome, roda os seis e cobra o catálogo inteiro. Com --fixed-fps 20.
+# Casos: menu, comandos, maquinas, mundo, feira, loja e lago. Sem nome, roda os sete e cobra o catálogo inteiro. Com --fixed-fps 20.
 
 # Um número no fim do arquivo é uma variação do mesmo som. Estes são sons próprios.
 const PROPRIOS=["trovao1","trovao2","passaro6","novelo1","novelo2","ritmo1","ritmo3"]
@@ -39,7 +39,7 @@ func iniciar():
     microfone.dono=self
     root.add_child(microfone)
     var args=await preparar()
-    var casos=["menu","comandos","maquinas","mundo","feira","lago"]
+    var casos=["menu","comandos","maquinas","mundo","feira","loja","lago"]
     var pedidos=casos.filter(func(c): return c in args)
     for caso in casos if pedidos.is_empty() else pedidos:
         await call("ouvir_"+caso)
@@ -659,6 +659,62 @@ func ouvir_feira():
     await esperar()
     await responde("Dispensar",func(): clique(comando("Dispensar").get_global_rect().get_center()),["toque","fregues_triste"],8)
     await aperta(KEY_O,"Fechar as encomendas","fechar")
+
+# --- Loja de enfeites ---
+
+func ouvir_loja():
+    await clicar("Explorar fazenda")
+    await regravar_com(func(f):
+        f.Creditos=16
+        f.Decoracao={"Estoque":{"Cerca":6,"Chafariz":1},"Postos":[]})
+    conferir(not paused,"A fazenda com enfeites não abriu")
+    andar_ate(Vector2(-.1,23.1),-90,-9)
+    await esperar()
+    await aperta(KEY_E,"Abrir a loja","abrir")
+    # O gesto vem antes da voz de quem atende.
+    await responde("Comprar um vaso",func(): tecla(KEY_3),["pegar","fregues_feliz"],10)
+    conferir(microfone.toques[0].nome=="pegar","A compra deveria começar pelo gesto")
+    await aperta(KEY_8,"Comprar sem créditos","recusa")
+    await responde("Devolver o vaso",func(): clique(comando("DevolverVaso").get_global_rect().get_center()),"colocar")
+    await aperta(KEY_O,"Trocar a loja pelos pedidos","abrir")
+    await aperta(KEY_O,"Fechar os pedidos","fechar")
+    tecla(KEY_E)
+    await esperar()
+    # Como ao sair do inventário, o painel que fecha soa mais alto que a troca de vista.
+    await aperta(KEY_N,"Levar os enfeites para a fazenda","fechar")
+    # Vista de cima, no jardim entre a casa e a porteira.
+    await parada()
+    await escolher("Chafariz")
+    await parada()
+    var chao=func(p): return root.get_camera_3d().unproject_position(Vector3(p.x,0,p.y))
+    var no_chao=func(p):
+        conferir(livre(chao.call(p)),"Terreno coberto "+str(p))
+        apontar(chao.call(p))
+        await esperar()
+        clique(chao.call(p))
+    await responde("Colocar o chafariz",func(): await no_chao.call(Vector2(3,10)),"construir")
+    await responde("Levantar o chafariz",func(): await no_chao.call(Vector2(3,10)),"pegar")
+    await responde("Colocar o chafariz de novo",func(): await no_chao.call(Vector2(3.5,10)),"construir")
+    await responde("Clicar na água do lago",func(): await no_chao.call(Vector2(12,11)),"recusa")
+    await escolher("Cerca")
+    await responde("Colocar uma cerca",func(): await no_chao.call(Vector2(0,13)),"colocar")
+    await aperta(KEY_R,"Girar um enfeite","girar")
+    apontar(chao.call(Vector2(0,13)))
+    await esperar()
+    await aperta(KEY_DELETE,"Guardar a cerca","pegar")
+    await responde("Apontar para o vazio",func(): apontar(chao.call(Vector2(-4,13))); await esperar(); tecla(KEY_DELETE),"recusa")
+    await aperta(KEY_O,"Voltar à loja","abrir")
+    # A água do chafariz se ouve de perto e para com a fazenda.
+    tecla(KEY_ESCAPE)
+    await esperar()
+    andar_ate(Vector2(3.5,12.2),0,-10)
+    await ate(func(): return soando().has("agua_tubo"),"O chafariz está mudo:",40)
+    tecla(KEY_SPACE)
+    await ate(func(): return not soando().has("agua_tubo"),"O chafariz parado continua soando:",40)
+    tecla(KEY_SPACE)
+    await ate(func(): return soando().has("agua_tubo"),"O chafariz não voltou a soar:",40)
+    andar_ate(Vector2(-14,12),0,0)
+    await ate(func(): return not soando().has("agua_tubo"),"O chafariz se ouve de longe:",40)
 
 # --- Lago ---
 

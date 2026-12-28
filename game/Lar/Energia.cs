@@ -47,6 +47,8 @@ public sealed class Fazenda : IJsonOnDeserialized
     public Mesa Mesa { get => mesa ??= new(); init => mesa=value ?? throw new System.Text.Json.JsonException(); }
     Feira? feira;
     public Feira Feira { get => feira ??= new(); init => feira=value ?? throw new System.Text.Json.JsonException(); }
+    Decoracao? decoracao;
+    public Decoracao Decoracao { get => decoracao ??= new(); init => decoracao=value ?? throw new System.Text.Json.JsonException(); }
 
     void IJsonOnDeserialized.OnDeserialized()
     {
@@ -108,6 +110,7 @@ public sealed class Fazenda : IJsonOnDeserialized
         if (!local.Valido()) return "Fora dos limites da fazenda.";
         if (!Linha.Cabe(local)) return "Muito perto de outra estufa.";
         if (!Industria.Livre(local)) return "Há uma máquina ou esteira neste lugar.";
+        if (Decoracao.Ocupa(Estufa(local))) return HaEnfeite;
         if (!Bolsa.Construida) return "Construa a bancada com H e E.";
         if (Bolsa.Lotes(Inventario.Estufa)==0) return "Faltam tábuas ou pedras.";
         return null;
@@ -125,14 +128,18 @@ public sealed class Fazenda : IJsonOnDeserialized
         return null;
     }
 
-    // Estufas e esteiras altas também ocupam lugar. Os canos passam por baixo do piso.
+    const string HaEnfeite = "Há um enfeite neste lugar.";
+    static Area Estufa(Terreno local) => Area.Em(local.X,local.Z,2.45f,2.45f);
+
+    // Estufas, enfeites e esteiras altas também ocupam lugar. Os canos passam por baixo do piso.
     string? Vizinhanca(Obra nova)
     {
         for (int i=0;i<Linha.Modulos.Count;i++)
         {
-            var t=Linha.Local(i);
-            if (Area.Em(t.X,t.Z,2.45f,2.45f) is var estufa && (estufa.Cruza(nova.Planta) || Array.Exists(nova.Portas,p=>estufa.Tem(p)))) return "Muito perto de uma estufa.";
+            var estufa=Estufa(Linha.Local(i));
+            if (estufa.Cruza(nova.Planta) || Array.Exists(nova.Portas,p=>estufa.Tem(p))) return "Muito perto de uma estufa.";
         }
+        if (Decoracao.Ocupa(nova.Planta,nova.Portas)) return HaEnfeite;
         if (nova.Alta) foreach (var c in Esteiras.Canos)
             if (nova.Planta.Tem(c.A) || nova.Planta.Tem(c.B)) return "Uma esteira da fazenda passa por cima daqui.";
         return null;
@@ -247,6 +254,54 @@ public sealed class Fazenda : IJsonOnDeserialized
     public int PodeEntregar() => Feira.Bens.Sum(tipo=>Math.Min(Feira.Falta(tipo),Bolsa.Quantidade(tipo)));
     public int Entregar() => Feira.Entregar(this);
     public string? Dispensar(int numero) => Feira.Dispensar(numero,Bolsa);
+
+    // --- Enfeites ---
+
+    public string? PodeComprar(Enfeite tipo,int quantos=1) =>
+        Decoracao.Total+quantos>Decoracao.Maximo ? $"Limite de {Decoracao.Maximo} enfeites atingido." :
+        Creditos<quantos*Adorno.Preco(tipo) ? "Créditos insuficientes." : null;
+
+    public string? Comprar(Enfeite tipo,int quantos=1)
+    {
+        if (PodeComprar(tipo,quantos) is {} erro) return erro;
+        Creditos-=quantos*Adorno.Preco(tipo);
+        Decoracao.Somar(tipo,quantos);
+        return null;
+    }
+
+    // A loja aceita de volta pelo mesmo preço, para um enfeite nunca deixar a produção sem créditos.
+    public string? Devolver(Enfeite tipo,int quantos=1)
+    {
+        if (Decoracao.Quantidade(tipo)<quantos) return "Nenhum no estoque.";
+        Creditos+=quantos*Adorno.Preco(tipo);
+        Decoracao.Somar(tipo,-quantos);
+        return null;
+    }
+
+    public string? PodeEnfeitar(Adorno novo)
+    {
+        if (Decoracao.Quantidade(novo.Tipo)==0) return "Nenhum no estoque. A loja fica na feira.";
+        if ((Decoracao.Espaco(novo) ?? Industria.Espaco(novo)) is {} erro) return erro;
+        for (int i=0;i<Linha.Modulos.Count;i++)
+        {
+            var t=Linha.Local(i);
+            if (Estufa(t).Cruza(novo.Planta)) return "Muito perto de uma estufa.";
+            var porta=Area.Girar(0,3,t.Giro);
+            if (novo.Esbarra(t.X+porta.X,t.Z+porta.Z,.5f)) return "Deixe livre a porta da estufa.";
+        }
+        if (novo.Alto && Esteiras.Canos.Any(c=>novo.Arredores.Tem(c.A) || novo.Arredores.Tem(c.B))) return "Uma esteira da fazenda passa por cima daqui.";
+        return null;
+    }
+
+    public string? Enfeitar(Adorno novo)
+    {
+        if (PodeEnfeitar(novo) is {} erro) return erro;
+        Decoracao.Por(novo);
+        return null;
+    }
+
+    // Do terreno para o estoque, sem custo.
+    public string? Recolher(Adorno posto) => Decoracao.Tirar(posto) ? null : "Nenhum enfeite neste lugar.";
 
     void Esvaziar(MaquinaMina m)
     {
@@ -372,7 +427,8 @@ public sealed class Fazenda : IJsonOnDeserialized
 
     Pedido Atual => Pedidos[Etapa];
     [JsonIgnore] public string Objetivo => Concluida ? "Festa completa!" : Atual.Nome;
-    [JsonIgnore] public string Dica => !Concluida ? Atual.Dica : Mesa.Proxima is {} meta ? $"{meta.Nome}: {meta.Dica}" : Feira.Dica;
+    [JsonIgnore] public string Dica => !Concluida ? Atual.Dica : Mesa.Proxima is {} meta ? $"{meta.Nome}: {meta.Dica}" :
+        Feira.Aberta && Feira.ParaOutroLugar == 0 && Decoracao.Total == 0 ? "Gaste os créditos na loja de enfeites, ao lado da barraca da feira." : Feira.Dica;
     [JsonIgnore] public int Premio => Concluida ? 0 : Atual.Premio;
     [JsonIgnore] public string Libera => Etapa switch
     {
@@ -634,7 +690,7 @@ public sealed class Fazenda : IJsonOnDeserialized
     }
 
     [JsonIgnore] public bool Valida =>
-        Esteiras.Valida() && Tubos.Valida() && Bebedouro.Valido && Mesa.Valida && Feira.Valida && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
+        Esteiras.Valida() && Tubos.Valida() && Bebedouro.Valido && Mesa.Valida && Feira.Valida && Decoracao.Valida && Bolsa != null && Bolsa.Valido(Tempo) && Industria.Valida(Bolsa.Construida) && Celeiro != null && Pesquisa.Valida(Celeiro.Rapido, Bolsa.Motores) &&
         (Industria.Filtros.Count == 0 || Pesquisa.Tem(Descoberta.Separador)) && (Industria.Elevadas.Count == 0 || Pesquisa.Tem(Descoberta.EsteiraElevada)) &&
         Horta is { Valida: true } && Central != null && Central.Valida(Horta, Tempo, Refeicoes) && Linha != null && Linha.Valida(this) &&
         Etapa >= 0 && Etapa <= Pedidos.Length && Creditos >= 0 && Agua >= 0 && Refeicoes >= 0 && Brinquedos >= 0 &&

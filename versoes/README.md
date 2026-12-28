@@ -1,5 +1,7 @@
 # Comparar protótipos
 
+Na [V0.33](V0.33.zip), execute `./Jogar.command --versao V0.33`. Pressione **1**, dê meia-volta e saia pela porteira até o [carrinho de enfeites](../docs/v0.33-loja.png), à esquerda. Na V0.32, esse lado do pátio fica vazio. Use **E** e **1–8** para comprar e **N** para colocar as peças pela [vista de cima](../docs/v0.33-enfeites.png). O [antes e depois](../docs/v0.33-antes.png) mostra o pátio e a frente da casa nas duas. As duas versões abrem as mesmas partidas, mas salvar na V0.32 descarta os enfeites e os créditos gastos neles. [Guia](../README.md).
+
 Na [V0.32](V0.32.zip), execute `./Jogar.command --versao V0.32`. Pressione **4** e segure **W** para entrar no [lago](../docs/v0.32-nado.png), e depois segure **C** para mergulhar. Na V0.31, a caminhada para na margem. Pressione **1**, dê meia-volta e saia pela porteira até a [feira](../docs/v0.32-feira.png). Na V0.31, ela fica fechada. O [antes e depois](../docs/v0.32-antes.png) mostra os dois lugares. As duas versões abrem as mesmas partidas, mas salvar na V0.31 descarta os pedidos e a comida que estava na barraca. [Guia](../README.md).
 
 Na [V0.31](V0.31.zip), execute `./Jogar.command --versao V0.31`. Fique um minuto parado na entrada, ande até a clareira e entre na casa. Repita na V0.30, em que o campo, os passos e as máquinas são mudos. Abra **Ajustes** para baixar o [ambiente ou os efeitos](../docs/v0.31-ajustes.png). As duas versões abrem as mesmas partidas nos dois sentidos, e a V0.30 ignora os dois volumes novos. [Guia](../README.md).

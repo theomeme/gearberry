@@ -485,3 +485,31 @@ O jogador escolhe o lugar das máquinas da mina, repete as que precisar e traça
 **Ideias descartadas.** Uma caixa que compra qualquer coisa dispensaria o pedido, e bastaria produzir sempre a comida mais cara. Fôlego limitado traria uma barra na tela e um perigo que o jogo não tem em outro lugar. Um píer com escada deixaria o resto da margem fechado. A loja de decoração espera a resposta sobre a feira.
 
 **Tomada para o devlog.** Na V0.31, pressione **4** e segure **W**. A caminhada para na margem. Na V0.32, faça o mesmo sem cortar, e mergulhe com **C** quando a água cobrir a vista. Depois, nas duas versões, pressione **1**, dê meia-volta e ande até a porteira, fechada na primeira e com a feira na segunda. Para fechar, siga uma torta do galpão até a cesta de um freguês. O [antes e depois](v0.32-antes.png) serve de miniatura.
+
+## V0.33 · Um jardim com os créditos da feira
+
+**Pedido do desenvolvedor.** Dar usos aos créditos, com decoração, sementes e terrenos novos, e começar por uma loja de decoração na própria feira.
+
+| Parte | Situação | Motivo |
+| --- | --- | --- |
+| Loja de decoração na feira | Pedida pelo desenvolvedor | É pequena, aparece bem no devlog e não mexe no equilíbrio da produção |
+| Terrenos novos | Para depois, a pedido do desenvolvedor | Mudam mais o jogo |
+| Sementes | Em aberto | Citadas como uso de créditos, sem versão definida |
+| Carrinho, Mochi que atende e modelo de cada enfeite | Em aberto | Propostas desta versão, ainda sem a opinião do desenvolvedor |
+| Preços, devolução integral e comandos | Em aberto | Propostas desta versão, ainda sem a opinião do desenvolvedor |
+
+**Decisões.**
+
+- Enfeite é só enfeite. Ele não produz, não gasta e não dá bônus. Ver [ADR 032](adr/032-loja-de-enfeites.md).
+- A loja aceita de volta pelo mesmo preço. Montar um jardim não atrasa a próxima máquina.
+- Comprar pede uma visita à feira. Colocar usa a vista aérea aprovada na V0.29, sem outra câmera.
+- Um enfeite cabe em quase todo lugar seco da fazenda, até na trilha da casa, mas não fecha portas, passagens nem esteiras.
+- O Mochi que atende segue a regra dos outros. Ele não tem nome e se distingue pela cor.
+
+**Hipóteses abertas.** Escolher e montar um jardim dá destino aos créditos depois do décimo pedido. O jogador volta à feira por vontade própria. A estátua, a peça mais cara, dá um objetivo longo. Um jardim agrada mesmo sem mudar nada na produção.
+
+**Verificado.** Nenhum crédito ou enfeite se perde entre a loja, o estoque, o terreno e a gravação. A fazenda produz o mesmo com e sem jardim. Da entrada se vai a pé até o balcão. Partidas da V0.32 abrem. Os números estão no [protocolo](arquitetura/performance.md#v033--loja-de-enfeites). Falta observar uma pessoa jogando.
+
+**Ideias descartadas.** Lugares marcados para cada peça deixariam todas as fazendas iguais. Enfeites que rendem inspiração ou atraem fregueses fariam do jardim mais uma máquina, com uma disposição certa. Perder parte do preço ao devolver castigaria quem experimenta.
+
+**Tomada para o devlog.** Use uma partida que já tenha créditos da feira. Na V0.32, pressione **1**, dê meia-volta e ande até o pátio da feira, com os créditos à vista e nada para comprar. Repita na V0.33 e termine no carrinho. Compre um arco e algumas cercas, vá para a vista de cima com **N**, trace a fila com um arrasto e volte a pé por dentro do arco. Para fechar, filme os lampiões acendendo na chuva. O [antes e depois](v0.33-antes.png) serve de miniatura.
